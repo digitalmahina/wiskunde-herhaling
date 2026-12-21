@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Проверка: 10 вопросов</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a3f8f'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'%3E?%3C/text%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;
+  --bg:#eef0f8;--card:#fff;--ink:#1c1f3b;--soft:#565b7d;--line:#d5d9ea;--act:#3a3f8f;--on-act:#fff;--pick:#e4e6fb;
+  --g:#1f8a4c;--g-bg:#d9f2e2;--y:#8a6100;--y-bg:#fdeab0;--r:#b8246b;--r-bg:#fbd9e8}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#14162a;--card:#1e2140;--ink:#eceefb;--soft:#a9aecf;--line:#353a63;--act:#aab0ff;--on-act:#14162a;--pick:#323869;
+  --g:#7fdca4;--g-bg:#173f2a;--y:#f3cf6b;--y-bg:#453709;--r:#ff9cc6;--r-bg:#4d1a33}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:0 max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:620px;margin:0 auto}
+h1{font-size:clamp(27px,7vw,36px);line-height:1.12;letter-spacing:-.02em;margin:26px 0 8px;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 8px}
+p{margin:8px 0}
+.soft{color:var(--soft)} .small{font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+button,.btn{font:inherit;cursor:pointer;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:8px 16px;line-height:1.2;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.main{background:var(--act);border-color:var(--act);color:var(--on-act);font-weight:700}
+.btn{display:inline-grid;place-items:center;text-decoration:none}
+.wide{width:100%}
+a{color:var(--act);text-underline-offset:3px}
+.quiet{border:0;padding:0 4px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+.bar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:20px 0 8px}
+.bar b{height:10px;border-radius:4px;background:var(--line)} .bar b.on{background:var(--act)}
+.q{font-size:20px;font-weight:650;line-height:1.3;margin:6px 0 14px}
+.fig{margin:0 0 14px} .fig svg{display:block;width:100%;max-width:440px;height:auto;margin:0 auto}
+.fig img{display:block;width:100%;height:auto;border-radius:10px;background:#fff}
+.zoom{display:block;width:100%;padding:0;border:0;overflow:auto;background:#fff;border-radius:10px} .zoom[aria-pressed=true] img{width:760px;max-width:none}
+.row{padding:10px 0;border-top:1px solid var(--line)} .row:first-of-type{border-top:0}
+.row .lab{font-size:19px;font-weight:600;margin:0 0 8px}
+sup,sub{font-size:.68em;line-height:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px} .opts button{min-width:56px;font-size:18px}
+.list .opts{display:grid} .list .opts button{text-align:left}
+.opts [aria-pressed=true],.opts [aria-checked=true]{background:var(--pick);border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act);font-weight:700}
+.num{display:flex;gap:8px;align-items:center} .num .lab{margin:0;min-width:92px}
+.num input{font:inherit;font-size:20px;width:112px;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 12px}
+.num button{min-width:48px;padding:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.hint{min-height:22px;margin:8px 0 0;color:var(--soft);font-size:15px}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap} .big strong{font-size:58px;line-height:1;letter-spacing:-.03em}
+.big span{font-size:19px;font-weight:650}
+.tag{display:inline-block;border-radius:8px;padding:2px 9px;font-size:15px;font-weight:700;white-space:nowrap}
+.tag.g{background:var(--g-bg);color:var(--g)} .tag.y{background:var(--y-bg);color:var(--y)} .tag.r{background:var(--r-bg);color:var(--r)}
+.themes{list-style:none;padding:0;margin:0} .themes li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.themes li:first-child{border-top:0}
+.ans{margin:6px 0;padding:0;list-style:none} .ans li{margin:3px 0} .ans s{color:var(--r)} .ans b{color:var(--g)}
+.fb{border-left:0;margin-top:14px}
+</style>
+</head>
+<body>
+<main id="app"><p class="soft">Загружаю…</p></main>
+<script>
+const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run", STEPS=[0,1,3,7]; // дни до следующего повторения; после третьего удачного вопрос закреплён
+const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}, write=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function plus(day,n){const [y,m,d]=day.split("-").map(Number),x=new Date(y,m-1,d+n);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`}
+const nice=day=>{const [y,m,d]=day.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("ru",{day:"numeric",month:"long"})};
+const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
+const vr=n=>`${n} ${plural(n,"вопрос","вопроса","вопросов")}`;
+let index=null, key=null; const banks={};
+
+async function getKey(){
+  let k=new URLSearchParams(location.hash.slice(1)).get("k"); try{if(!k)k=localStorage.getItem(PKEY)}catch(e){}
+  if(!k||!/^[\w-]{43}$/.test(k)) return null;
+  const raw=Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0));
+  const o=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]); return {o,k};
+}
+async function bank(id){
+  if(banks[id]) return banks[id]; if(!key) return null;
+  const r=await fetch(`bank/${id}.bin`,{cache:"no-cache"}); if(!r.ok) throw new Error("net");
+  const b=new Uint8Array(await r.arrayBuffer());
+  const t=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key.o,b.slice(12));
+  try{localStorage.setItem(PKEY,key.k)}catch(e){}
+  return banks[id]=JSON.parse(new TextDecoder().decode(t));
+}
+
+// ---------- оценка ----------
+// res: 2 верно, 1 частично, 0 неверно. sure: ответ «знаю точно»
+const points=a=>a.res===2?(a.sure?1:.5):a.res===1?.5:0;
+function check(q,given){
+  if(q.type==="fill"){const n=q.rijen.filter((r,i)=>r.ok.includes(given[i])).length;return n===q.rijen.length?2:n>=q.rijen.length/2?1:0}
+  if(q.type==="num"){const n=q.rijen.filter((r,i)=>{const v=num(given[i]);return v!==null&&Math.abs(v-r.ok)<=r.marge}).length;return n===q.rijen.length?2:n>=q.rijen.length/2?1:0}
+  const s=new Set(given.filter(Boolean)), okN=q.ok.filter(o=>s.has(o)).length, wrong=[...s].filter(o=>!q.ok.includes(o)).length;
+  if(okN===q.ok.length&&!wrong) return 2; return q.type==="multi"&&okN>0&&!wrong?1:0;
+}
+function num(s){s=String(s??"").trim().replace(/[−–—]/g,"-").replace(",",".").replace(/[°\s]/g,"");return /^-?\d+(\.\d+)?$/.test(s)?Number(s):null}
+const verdict=as=>as.some(a=>a.res===0)?["r","не усвоено"]:as.every(a=>points(a)===1)?["g","усвоено"]:["y","нетвёрдо"];
+const percent=as=>Math.round(100*as.reduce((s,a)=>s+points(a),0)/as.length);
+const head=p=>p>=80?"Блок усвоен":p>=50?"Усвоен частично":"Блок пока не усвоен";
+
+// ---------- повторение ----------
+const state=()=>read(STORE,{q:{},runs:[]});
+function dueIn(st,b){const t=today();return b.vragen.filter(v=>{const s=st.q[b.id+"/"+v.id];return s&&s.due&&s.due<=t}).map(v=>v.id)}
+function record(blok,answers,mode){
+  const st=state(),t=today();
+  for(const a of answers){ const k=blok+"/"+a.id, s=st.q[k]||{box:0,due:t}; const good=points(a)===1;
+    if(good){ if(s.box===0||(s.due&&s.due<=t)){ s.box=Math.min(4,s.box+1); s.due=s.box>=4?null:plus(t,STEPS[s.box]) } }
+    else{ s.box=1; s.due=plus(t,1) }
+    s.last=t; st.q[k]=s }
+  st.runs.push({b:blok,t:Math.floor(Date.now()/60000),m:mode,a:answers}); st.runs=st.runs.slice(-60); write(STORE,st); return st;
+}
+
+// ---------- экраны ----------
+function home(){
+  const st=state(), run=read(RUN,null); let h=`<h1>Проверка по пройденным темам</h1><p class="soft">Без роликов, листов и подсказок. Бумага и карандаш можно, калькулятор нельзя.</p>`;
+  if(!key) h+=`<div class="card"><p>Вопросы открываются по семейной ссылке. Попроси её у взрослых.</p></div>`;
+  for(const b of index.blokken){
+    const done=b.vragen.filter(v=>st.q[b.id+"/"+v.id]), due=dueIn(st,b), fixed=done.filter(v=>st.q[b.id+"/"+v.id].box>=4).length;
+    const runs=st.runs.filter(r=>r.b===b.id), last=runs.filter(r=>r.m==="o").pop(), mine=run&&run.b===b.id;
+    h+=`<section class="card"><h2 style="margin-top:0">${esc(b.naam)}</h2>`;
+    if(!done.length) h+=`<p>${vr(b.vragen.length)}, ${b.themas.length} ${plural(b.themas.length,"тема","темы","тем")}, около 10 минут. В конце оценка: что усвоено, а что повторить.</p>`;
+    else{ const nx=b.vragen.map(v=>st.q[b.id+"/"+v.id]).filter(s=>s&&s.due).map(s=>s.due).sort()[0];
+      h+=`<p>${last?`Последняя оценка: <b>${percent(last.a)} %</b>, ${esc(nice(dayOf(last.t)))}. `:""}Закреплено ${fixed} из ${b.vragen.length}.</p>`;
+      h+=due.length?`<p><b>Сегодня повторить ${vr(due.length)}.</b></p>`:nx?`<p class="soft">Следующее повторение: ${esc(nice(nx))}.</p>`:`<p class="soft">Все вопросы закреплены.</p>`; }
+    if(key){ h+=`<div class="two" style="grid-template-columns:1fr">`;
+      if(mine) h+=`<button class="main" data-go="resume">Продолжить, ${run.i+1} из ${run.ids.length}</button>`;
+      if(due.length) h+=`<button class="${mine?"":"main"}" data-go="h" data-b="${esc(b.id)}">Повторить ${vr(due.length)}</button>`;
+      h+=`<button class="${mine||due.length||done.length?"":"main"}" data-go="o" data-b="${esc(b.id)}">${done.length?"Пройти всю оценку заново":"Начать оценку"}</button>`;
+      if(runs.length) h+=`<button class="quiet" data-go="last" data-b="${esc(b.id)}">Показать последний результат</button>`; h+=`</div>`; }
+    h+=`</section>`;
+  }
+  h+=`<p><a href="./">К листу с роликами</a></p>`; app.innerHTML=h; scrollTo(0,0);
+}
+const dayOf=t=>{const d=new Date(t*60000);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+async function start(id,mode){
+  const b=await bank(id), ids=mode==="h"?dueIn(state(),index.blokken.find(x=>x.id===id)):b.vragen.map(q=>q.id);
+  write(RUN,{b:id,m:mode,ids:shuffle(ids),i:0,a:[]}); ask();
+}
+let given=[];
+async function ask(){
+  const run=read(RUN,null); if(!run) return home(); if(run.i>=run.ids.length) return finish();
+  const b=await bank(run.b), q=b.vragen.find(x=>x.id===run.ids[run.i]);
+  given=q.rijen?q.rijen.map(()=>""):[];
+  let h=`<div class="bar" aria-hidden="true">${run.ids.map((_,i)=>`<b class="${i<=run.i?"on":""}"></b>`).join("")}</div><p class="soft small">Вопрос ${run.i+1} из ${run.ids.length}</p><section class="card"><p class="q" lang="nl">${q.vraag}</p>`;
+  if(q.svg) h+=`<div class="fig">${q.svg}</div>`; if(q.beeld) h+=`<div class="fig"><button type="button" class="zoom" data-zoom aria-pressed="false"><img alt="${esc(q.beeldtekst||"")}" src="${q.beeld}"></button><p class="hint">Нажми на картинку, чтобы увеличить. Увеличенную можно двигать.</p></div>`;
+  const opt=(o,i,role)=>`<button type="button" data-r="${i}" data-o="${esc(o)}" ${role}>${esc(o)}</button>`;
+  if(q.type==="fill") q.rijen.forEach((r,i)=>{h+=`<div class="row ${r.opties.some(o=>o.length>6)?"list":""}"><p class="lab">${r.label}</p><div class="opts" role="group">${r.opties.map(o=>opt(o,i,'aria-pressed="false"')).join("")}</div></div>`});
+  else if(q.type==="num") q.rijen.forEach((r,i)=>{h+=`<div class="row num"><label class="lab" for="n${i}">${r.label}</label>${r.eenheid?"":`<button type="button" data-sign="${i}" aria-label="Поменять знак">+/−</button>`}<input id="n${i}" data-n="${i}" inputmode="decimal" autocomplete="off">${r.eenheid?`<span>${esc(r.eenheid)}</span>`:""}</div>`});
+  else h+=`<div class="list"><div class="opts" role="group">${shuffle(q.opties).map(o=>opt(o,0,'aria-pressed="false"')).join("")}</div></div>`;
+  h+=`</section><p class="hint" id="hint" role="status"></p><div class="two"><button type="button" data-done="1" class="main">Знаю точно</button><button type="button" data-done="0">Сомневаюсь</button></div><p style="text-align:center"><button type="button" class="quiet" data-skip>Не знаю</button></p>`;
+  app.innerHTML=h; app.dataset.type=q.type; scrollTo(0,0);
+}
+async function answer(sure,skip){
+  const run=read(RUN,null), b=await bank(run.b), q=b.vragen.find(x=>x.id===run.ids[run.i]);
+  if(!skip){ const full=q.rijen?given.every(x=>x!==""):given.length>0; if(!full){document.getElementById("hint").textContent=q.rijen?"Заполни все строки или нажми «Не знаю».":"Выбери ответ или нажми «Не знаю»."; return}
+    if(q.type==="num"&&given.some(x=>num(x)===null)){document.getElementById("hint").textContent="Здесь нужны числа.";return} }
+  const a={id:q.id,res:skip?0:check(q,given),sure:skip?0:sure,g:skip?[]:[...given]};
+  run.a.push(a); run.i++; write(RUN,run);
+  if(run.m==="h"){ // в повторении разбор сразу
+    app.innerHTML=`<p class="soft small" style="margin-top:22px">Вопрос ${run.i} из ${run.ids.length}</p>${review(b,a)}<button class="main wide" data-next>${run.i<run.ids.length?"Дальше":"К результату"}</button>`; scrollTo(0,0) }
+  else ask();
+}
+function finish(){ const run=read(RUN,null); write(RUN,null); record(run.b,run.a,run.m); result({b:run.b,t:Math.floor(Date.now()/60000),m:run.m,a:run.a},false) }
+
+function review(b,a){
+  const q=b.vragen.find(x=>x.id===a.id); if(!q) return ""; const v=points(a)===1?["g","верно"]:a.res===2?["y","верно, но с сомнением"]:a.res===1?["y","частично"]:["r",a.g.length?"неверно":"не знаю"];
+  let l=""; if(q.rijen) q.rijen.forEach((r,i)=>{const g=a.g[i], good=q.type==="fill"?r.ok.includes(g):(num(g)!==null&&Math.abs(num(g)-r.ok)<=r.marge), ok=q.type==="fill"?r.ok.join(" или "):String(r.ok).replace("-","−")+(r.eenheid||"");
+      l+=`<li>${r.label.replace("…",'…')} ${good?`<b>${esc(String(g).replace(/^-/,"−"))}${q.type==="num"?esc(r.eenheid||""):""}</b>`:`${g?`<s>${esc(String(g).replace(/^-/,"−"))}</s> `:""}<b>${esc(ok)}</b>`}</li>`});
+  else{ const bad=a.g.filter(x=>!q.ok.includes(x)); l+=`<li>Верно: <b>${q.ok.map(esc).join("</b> и <b>")}</b></li>`; if(bad.length) l+=`<li>Отмечено лишнее: <s>${bad.map(esc).join("</s>, <s>")}</s></li>`; const miss=q.ok.filter(x=>!a.g.includes(x)); if(miss.length&&miss.length<q.ok.length) l+=`<li>Пропущено: ${miss.map(esc).join(", ")}</li>` }
+  const th=b.themas.find(t=>t.id===q.thema);
+  return `<section class="card"><span class="tag ${v[0]}">${v[1]}</span><p class="q" lang="nl" style="font-size:18px;margin-bottom:6px">${q.vraag}</p>${q.svg?`<div class="fig">${q.svg}</div>`:""}<ul class="ans">${l}</ul><p>${q.uitleg}</p><p class="small soft">${esc(q.bron)}. <a href="https://www.youtube.com/watch?v=${esc(th.video)}" target="_blank" rel="noopener noreferrer">Ролик по теме</a></p></section>`;
+}
+async function result(r,shared){
+  const meta=index.blokken.find(x=>x.id===r.b); if(!meta) return home();
+  const p=percent(r.a), when=new Date(r.t*60000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"}), full=r.m==="o";
+  const good=r.a.filter(a=>points(a)===1).length, doubt=r.a.filter(a=>a.res===2&&!a.sure).length, part=r.a.filter(a=>a.res===1).length, bad=r.a.filter(a=>a.res===0).length;
+  let h=`<h1>${shared?"Присланный результат":full?"Оценка":"Повторение"}</h1><p class="soft">${esc(meta.naam)}. Пройдено ${esc(nice(dayOf(r.t)))}, ${when}</p>
+  <section class="card"><div class="big"><strong>${p} %</strong><span>${full?head(p):`${good} из ${r.a.length} твёрдо`}</span></div>
+  <p>Твёрдо верно: ${good}. Верно с сомнением: ${doubt}. Частично: ${part}. Неверно или «не знаю»: ${bad}.</p>
+  ${full?`<p class="small soft">Это оценка на сегодня. Осталось ли надолго, покажут повторения.</p>`:""}</section>`;
+  h+=`<section class="card"><h2 style="margin-top:0">По темам</h2><ul class="themes">`;
+  const T=meta.themas.map(t=>({t,as:r.a.filter(a=>(meta.vragen.find(v=>v.id===a.id)||{}).thema===t.id)})).filter(x=>x.as.length);
+  const rank={r:0,y:1,g:2}; T.sort((x,y)=>rank[verdict(x.as)[0]]-rank[verdict(y.as)[0]]);
+  for(const {t,as} of T){const v=verdict(as); h+=`<li><span lang="nl">${v[0]==="g"?esc(t.nl):`<a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">${esc(t.nl)}</a>`}</span><span class="tag ${v[0]}">${v[1]}</span></li>`}
+  h+=`</ul>${T.some(x=>verdict(x.as)[0]!=="g")?`<p class="small soft">Названия со ссылкой ведут к ролику, который стоит пересмотреть.</p>`:""}</section>`;
+  if(!shared){ const st=state(), nx=meta.vragen.map(v=>st.q[r.b+"/"+v.id]).filter(s=>s&&s.due).map(s=>s.due).sort()[0];
+    h+=`<button class="main wide" id="send">Отправить результат</button><p class="hint" id="hint" role="status"></p>`;
+    if(nx){const n=meta.vragen.filter(v=>(st.q[r.b+"/"+v.id]||{}).due===nx).length; h+=`<p><b>Следующее повторение: ${esc(nice(nx))}, ${vr(n)}.</b> Открыть эту же страницу.</p>`} else h+=`<p><b>Все вопросы закреплены.</b></p>`; }
+  app.innerHTML=h+`<div id="more"></div><p><button class="quiet" data-go="home">Ко всем проверкам</button></p>`; scrollTo(0,0);
+  const s=document.getElementById("send"); if(s) s.onclick=()=>send(r);
+  const more=document.getElementById("more");
+  try{ const b=await bank(r.b); if(!b){ more.innerHTML=`<p class="soft">Разбор ответов виден на устройстве, где открывали семейную ссылку.</p>`; return }
+    const weak=r.a.filter(a=>points(a)<1), ok=r.a.filter(a=>points(a)===1);
+    more.innerHTML=(weak.length?`<h2>Разобрать</h2>${weak.map(a=>review(b,a)).join("")}`:"")+(ok.length?`<details><summary style="min-height:44px;cursor:pointer;color:var(--act)">Верные ответы, ${ok.length}</summary>${ok.map(a=>review(b,a)).join("")}</details>`:"");
+  }catch(e){ more.innerHTML=`<p class="soft">Разбор не загрузился. Проверь интернет и обнови страницу.</p>` }
+}
+function pack(r){const s=JSON.stringify([r.b,r.t,r.m,r.a.map(a=>[a.id,a.res,a.sure,a.g])]);return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function unpack(s){ try{ const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)))); const [b,t,m,a]=j;
+    if(typeof b!=="string"||!Number.isInteger(t)||t<0||t>1e8||!["o","h"].includes(m)||!Array.isArray(a)||!a.length||a.length>60) return null;
+    const A=a.map(([id,res,sure,g])=>{if(!Number.isInteger(id)||![0,1,2].includes(res)||!Array.isArray(g)||g.length>12) throw 0; return {id,res,sure:sure?1:0,g:g.map(x=>String(x).slice(0,40))}}); return {b,t,m,a:A} }catch(e){return null} }
+async function send(r){
+  const url=location.origin+location.pathname+"#r="+pack(r), text=`Проверка: ${percent(r.a)} %`;
+  if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:"Проверка",text,url});return}catch(e){if(e.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(url);document.getElementById("hint").textContent="Ссылка скопирована"}catch(e){prompt("Скопируй ссылку:",url)}
+}
+app.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
+  if(d.o!==undefined){ const i=+d.r, type=app.dataset.type;
+    if(type==="multi"){const on=b.getAttribute("aria-pressed")!=="true"; b.setAttribute("aria-pressed",on); given=on?[...given,d.o]:given.filter(x=>x!==d.o)}
+    else{ b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); given[i]=d.o }
+    document.getElementById("hint").textContent=""; return }
+  if(d.zoom!==undefined){const on=b.getAttribute("aria-pressed")!=="true"; b.setAttribute("aria-pressed",on); b.scrollLeft=on?(b.scrollWidth-b.clientWidth)/2:0; return}
+  if(d.sign!==undefined){const n=document.getElementById("n"+d.sign); n.value=/^[-−]/.test(n.value)?n.value.slice(1):"−"+n.value; given[+d.sign]=n.value; n.focus(); return}
+  if(d.done!==undefined) return void answer(+d.done,false); if(d.skip!==undefined) return void answer(0,true); if(d.next!==undefined) return void ask();
+  if(d.go==="home"){ if(location.hash) history.replaceState(null,"",location.pathname+location.search); return home() }
+  if(d.go==="resume") return void ask(); if(d.go==="o"||d.go==="h") return void start(d.b,d.go).catch(fail);
+  if(d.go==="last"){const r=state().runs.filter(r=>r.b===d.b).pop(); if(r) result(r,false)}
+});
+app.addEventListener("input",e=>{if(e.target.dataset.n!==undefined) given[+e.target.dataset.n]=e.target.value.trim()});
+function fail(e){ app.innerHTML=`<h1>Не открылось</h1><p>${e&&e.name==="OperationError"?"Ссылка неполная: ключ не подошёл. Попроси её ещё раз.":"Проверь интернет и обнови страницу."}</p>` }
+async function boot(){
+  try{ index=index||await (await fetch("bank/index.json",{cache:"no-cache"})).json(); key=await getKey();
+    const r=new URLSearchParams(location.hash.slice(1)).get("r");
+    if(r){const x=unpack(r); if(x) return void result(x,true); app.innerHTML=`<h1>Ссылка неполная</h1><p>Попроси прислать результат ещё раз.</p>`; return}
+    if(key) await bank(index.blokken[0].id); home();
+  }catch(e){fail(e)}
+}
+addEventListener("hashchange",boot); boot();
+</script>
+</body>
+</html>
