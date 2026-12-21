@@ -26,6 +26,14 @@ h2{font-size:21px;margin:34px 0 10px;display:flex;justify-content:space-between;
 h2 small{font-size:15px;font-weight:500;color:var(--soft);white-space:nowrap}
 p{margin:8px 0}
 .lead{color:var(--soft)}
+.pdf{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:18px 0 0}
+.pdf h2{margin:0 0 4px;font-size:18px;display:block}
+.pdf p{margin:0;color:var(--soft);font-size:15px}
+.pdf .go{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.pdf .go[hidden]{display:none}
+.pdf .go>*{flex:1 1 150px;display:grid;place-items:center;min-height:48px;border-radius:12px;padding:6px 14px;font-size:16px;font-weight:700;text-align:center;text-decoration:none;border:1.5px solid var(--act);color:var(--act)}
+.pdf .go>[hidden]{display:none}
+.pdf .go>a{background:var(--act);color:var(--on-act)}
 .view{background:var(--act);color:var(--on-act);border-radius:14px;padding:14px 16px;margin:18px 0 0}
 .view a{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-height:44px}
 ol.how{padding-left:22px;margin:14px 0 0}
@@ -71,8 +79,10 @@ body.ro .mine{display:none}
 <body>
 <main>
   <h1>Математика: восемь роликов на 21 декабря</h1>
-  <p class="lead">Час с четвертью вместе с перерывом. Нужны карандаш, геотреугольник и распечатанные страницы. Без калькулятора.</p>
+  <p class="lead">Час с четвертью вместе с перерывом. Нужны карандаш, геотреугольник и листы с заданиями. Без калькулятора.</p>
   <div id="view" class="view" hidden></div>
+  <section class="pdf"><h2>Задания на сегодня, PDF</h2><p id="pdfNote">13 листов. Напечатать или решать с экрана в тетради.</p>
+    <div class="go" id="pdfGo" hidden><a id="pdfOpen" target="_blank" rel="noopener">Открыть PDF</a><button id="pdfShare" type="button" hidden>Печать, сохранить</button></div></section>
   <ol class="how mine">
     <li>Посмотреть ролик и закрыть его.</li>
     <li>Решить упражнения под ним. Зелёная рамка в тетради – это правило, она для проверки.</li>
@@ -114,7 +124,7 @@ function decode(str){
 }
 let shared=null,state;
 function load(){
-  const h=/^#p=(.+)$/.exec(location.hash); shared=h?decode(h[1]):null;
+  const h=new URLSearchParams(location.hash.slice(1)).get("p"); shared=h?decode(h):null;
   if(shared){state=shared}
   else{ let s=null; try{s=decode(localStorage.getItem(KEY)||"")}catch(e){} state=s||empty() }
 }
@@ -169,8 +179,30 @@ $("send").addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(url);note("Ссылка скопирована")}catch(e){prompt("Скопируй ссылку:",url)}
 });
 $("reset").addEventListener("click",()=>{ if(confirm("Стереть все отметки на этом устройстве?")){state=empty();save();paint();scrollTo(0,0)} });
-addEventListener("hashchange",()=>{load();paint()});
-load();build();paint();
+addEventListener("hashchange",()=>{load();paint();if(location.hash.includes("k="))openPdf()});
+// PDF лежит зашифрованным. Ключ приходит в ссылке (#k=…) и на сервер не уходит
+const PDF="listy-2026-12-21.bin", PDF_NAME="Задания 21 декабря.pdf", PKEY="acht-2026-12-21-k";
+async function openPdf(){
+  let k=new URLSearchParams(location.hash.slice(1)).get("k");
+  try{ if(!k) k=localStorage.getItem(PKEY) }catch(e){}
+  const n=$("pdfNote");
+  if(!k||!/^[\w-]{43}$/.test(k)){ n.textContent="Листы открываются по семейной ссылке. Попроси её у взрослых."; return }
+  n.textContent="Открываю листы…";
+  try{
+    const res=await fetch(PDF); if(!res.ok) throw new Error("net");
+    const b=new Uint8Array(await res.arrayBuffer());
+    const raw=Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0));
+    const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+    const pdf=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12));
+    try{localStorage.setItem(PKEY,k)}catch(e){}
+    const file=new File([pdf],PDF_NAME,{type:"application/pdf"});
+    $("pdfOpen").href=URL.createObjectURL(file); $("pdfGo").hidden=false;
+    n.textContent="13 листов. Напечатать или решать с экрана в тетради.";
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia("(pointer:coarse)").matches){
+      const s=$("pdfShare"); s.hidden=false; s.onclick=()=>navigator.share({files:[file]}).catch(()=>{}) }
+  }catch(e){ n.textContent=e.message==="net"||e instanceof TypeError?"Листы не загрузились. Проверь интернет и обнови страницу.":"Ссылка неполная: ключ не подошёл. Попроси её ещё раз." }
+}
+load();build();paint();openPdf();
 </script>
 </body>
 </html>
