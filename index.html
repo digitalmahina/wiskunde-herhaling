@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Математика, 21 декабря: восемь роликов</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a3f8f'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'%3E8%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#eef0f8; --card:#fff; --ink:#1c1f3b; --soft:#565b7d; --line:#d5d9ea; --act:#3a3f8f; --on-act:#fff;
+  --g:#1f8a4c; --g-bg:#d9f2e2; --y:#8a6100; --y-bg:#fdeab0; --r:#b8246b; --r-bg:#fbd9e8;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#14162a; --card:#1e2140; --ink:#eceefb; --soft:#a9aecf; --line:#353a63; --act:#aab0ff; --on-act:#14162a;
+  --g:#7fdca4; --g-bg:#173f2a; --y:#f3cf6b; --y-bg:#453709; --r:#ff9cc6; --r-bg:#4d1a33;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:0 max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:660px;margin:0 auto}
+h1{font-size:clamp(28px,7vw,38px);line-height:1.12;letter-spacing:-.02em;margin:28px 0 8px;text-wrap:balance}
+h2{font-size:21px;margin:34px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h2 small{font-size:15px;font-weight:500;color:var(--soft);white-space:nowrap}
+p{margin:8px 0}
+.lead{color:var(--soft)}
+.view{background:var(--act);color:var(--on-act);border-radius:14px;padding:14px 16px;margin:18px 0 0}
+.view a{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-height:44px}
+ol.how{padding-left:22px;margin:14px 0 0}
+ol.how li{margin:4px 0}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;scroll-margin-top:12px}
+.top{display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:start}
+.num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid var(--line);color:var(--soft)}
+.item[data-c=g] .num{background:var(--g-bg);border-color:var(--g);color:var(--g)}
+.item[data-c=y] .num{background:var(--y-bg);border-color:var(--y);color:var(--y)}
+.item[data-c=r] .num{background:var(--r-bg);border-color:var(--r);color:var(--r)}
+.item h3{font-size:18px;line-height:1.25;margin:0}
+.watch{display:inline-flex;align-items:center;min-height:44px;color:var(--act);font-weight:650;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.page{margin:2px 0 6px;font-weight:650}
+.page span{font-weight:400;color:var(--soft)}
+.item ul{margin:0;padding-left:20px}
+.item li{margin:5px 0}
+i{font-style:italic}
+.marks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+button{font:inherit;cursor:pointer;border-radius:12px;min-height:48px;border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:6px 4px;line-height:1.15;font-size:15px;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.marks button::before{content:"";display:block;width:14px;height:14px;border-radius:50%;margin:0 auto 4px;background:var(--dot)}
+.marks [data-m=g]{--dot:var(--g)} .marks [data-m=y]{--dot:#d9a400} .marks [data-m=r]{--dot:var(--r)}
+.marks [data-m=g][aria-pressed=true]{background:var(--g-bg);border-color:var(--g);color:var(--g);font-weight:700}
+.marks [data-m=y][aria-pressed=true]{background:var(--y-bg);border-color:var(--y);color:var(--y);font-weight:700}
+.marks [data-m=r][aria-pressed=true]{background:var(--r-bg);border-color:var(--r);color:var(--r);font-weight:700}
+.when{color:var(--soft);font-size:15px;margin:10px 0 0}
+.when:empty{display:none}
+.pause{border:2px dashed var(--line);border-radius:16px;padding:16px;text-align:center;color:var(--soft);margin:22px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.bar>div{max-width:660px;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center}
+.dots{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.dots b{height:12px;border-radius:4px;background:var(--line)}
+.dots b.g{background:var(--g)} .dots b.y{background:#d9a400} .dots b.r{background:var(--r)}
+#count{font-size:15px;color:var(--soft)}
+#send{background:var(--act);border-color:var(--act);color:var(--on-act);font-weight:700;padding:6px 16px;font-size:16px;max-width:132px}
+.quiet{color:var(--soft);font-size:15px;min-height:44px;border:0;text-decoration:underline;text-underline-offset:3px;padding:0}
+body.ro .marks button:not([aria-pressed=true]){display:none}
+body.ro .marks button{cursor:default}
+body.ro .mine{display:none}
+@media (max-width:360px){.marks button{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Математика: восемь роликов на 21 декабря</h1>
+  <p class="lead">Час с четвертью вместе с перерывом. Нужны карандаш, геотреугольник и распечатанные страницы. Без калькулятора.</p>
+  <div id="view" class="view" hidden></div>
+  <ol class="how mine">
+    <li>Посмотреть ролик и закрыть его.</li>
+    <li>Решить упражнения под ним. Зелёная рамка в тетради – это правило, она для проверки.</li>
+    <li>Отметить цвет. Много ошибок? Ролик ещё раз, потом новая попытка.</li>
+  </ol>
+  <div id="list"></div>
+  <h2>В конце</h2>
+  <div id="again"></div>
+  <p class="mine"><button class="quiet" id="reset" type="button">Стереть отметки и начать заново</button></p>
+  <noscript><p>Для отметок нужен JavaScript.</p></noscript>
+</main>
+<div class="bar"><div>
+  <div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div>
+  <button id="send" type="button">Отправить прогресс</button>
+</div></div>
+<script>
+const ITEMS=[
+ {t:"Punt, rechte, halfrechte, lijnstuk",v:"NdFI9MG0e_Q",d:"10:41",lwb:"стр. 81",pr:"лист 1",day:"вторник, 29 декабря",ex:["Упражнение <b>7</b>, всё: <i>Waar of niet waar?</i>","Упражнение <b>8</b>, всё: точки A, B, C и D"]},
+ {t:"Hoe meet en teken je een hoek",v:"FGJBoyYuuqs",d:"2:25",lwb:"стр. 95 и 96",pr:"листы 2 и 3",day:"суббота, 2 января",ex:["Упражнение <b>26</b>, номера 3, 4, 6. Сначала решить, острый угол или тупой, потом читать шкалу","Упражнение <b>27</b>, номер 2: начертить угол 107°"]},
+ {t:"Bissectrice tekenen",v:"MoLBAVutrd4",d:"0:56",lwb:"стр. 98 и 99",pr:"листы 4 и 5",day:"суббота, 2 января",ex:["Упражнение <b>32</b>, номера 1 и 2. Не на глаз, а измерить","Упражнение <b>34</b>: <i>Teken het andere been</i>","Упражнение 33 пропустить, оно будет в субботу"]},
+ {t:"Element van, deelverzameling",v:"WExOZx0uK_U",d:"3:58",lwb:"стр. 25 и 28",pr:"листы 6 и 7",day:"понедельник, 28 декабря",ex:["Упражнение <b>20</b>, номера 2, 3, 5, 7: ∈ или ∉","Упражнение <b>23</b>, всё: сначала диаграмма, потом ⊂ или ⊄"]},
+ {t:"De distributieve eigenschap",v:"nPjQ-HPIcAs",d:"2:41",lwb:"стр. 148",pr:"лист 8",day:"среда, 30 декабря",ex:["Упражнение <b>34</b>: соединить равные. Пара есть не у каждого выражения","Упражнение <b>35</b>, всё: назвать свойство полной фразой"]},
+ {t:"Neutraal, opslorpend en symmetrisch element",v:"U2vEd-LvNo8",d:"4:29",lwb:"стр. 149 и 289",pr:"листы 9 и 10",day:"среда, 30 декабря",ex:["Упражнение <b>37</b>, всё. Обязательно назвать действие","Упражнение <b>2</b>, вся таблица. Строка <i>tegengestelde</i> – это и есть symmetrisch element voor de optelling"]},
+ {t:"Machten met een minteken",v:"Bp7U_dScVMk",d:"3:01",lwb:"стр. 314",pr:"лист 11",day:"четверг, 31 декабря",ex:["Упражнение <b>40</b>, всё: обвести, что возводят в степень, и записать знак","Упражнение <b>41</b>, часть 2, только b, c, f, g"]},
+ {t:"De volgorde van de bewerkingen",v:"7ekvs5LoWIk",d:"4:50",lwb:"стр. 151 и 158",pr:"листы 12 и 13",day:"среда, 30 декабря",ex:["Упражнение <b>41</b>, номера 2, 5, 6. Каждый шаг на новой строке","Упражнение <b>57</b>, номера 1 и 3"]}
+];
+const LABEL={g:"без ошибок",y:"получается",r:"много ошибок"}, KEY="acht-2026-12-21", $=id=>document.getElementById(id);
+const empty=()=>ITEMS.map(()=>null);
+// отметка: {c:"g|y|r", m: минуты с начала эпохи}
+function encode(s){return s.map(x=>x?x.c+x.m.toString(36):"-").join(".")}
+function decode(str){
+  const p=String(str).split("."); if(p.length!==ITEMS.length) return null;
+  const out=[];
+  for(const q of p){ if(q==="-"){out.push(null);continue}
+    const k=/^([gyr])([0-9a-z]{1,7})$/.exec(q); if(!k) return null;
+    const m=parseInt(k[2],36); if(m>1e8) return null;
+    out.push({c:k[1],m}); }
+  return out;
+}
+let shared=null,state;
+function load(){
+  const h=/^#p=(.+)$/.exec(location.hash); shared=h?decode(h[1]):null;
+  if(shared){state=shared}
+  else{ let s=null; try{s=decode(localStorage.getItem(KEY)||"")}catch(e){} state=s||empty() }
+}
+function save(){try{localStorage.setItem(KEY,encode(state))}catch(e){}}
+const hm=m=>new Date(m*60000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"});
+const dm=m=>new Date(m*60000).toLocaleDateString("ru",{day:"numeric",month:"long"});
+function build(){
+  let h="";
+  ITEMS.forEach((x,i)=>{
+    if(i===0) h+='<h2>Геометрия <small>25 минут</small></h2>';
+    if(i===3) h+='<div class="pause">Перерыв, 10 минут</div><h2>Числа <small>40 минут</small></h2>';
+    h+=`<section class="item" data-i="${i}"><div class="top"><div class="num">${i+1}</div><div><h3 lang="nl">${x.t}</h3>
+<a class="watch" href="https://www.youtube.com/watch?v=${x.v}" target="_blank" rel="noopener noreferrer">Смотреть, ${x.d}</a></div></div>
+<p class="page">Тетрадь LWB, ${x.lwb} <span>(распечатка, ${x.pr})</span></p><ul>${x.ex.map(e=>`<li>${e}</li>`).join("")}</ul>
+<div class="marks" role="group" aria-label="Как получилось, ролик ${i+1}">${Object.keys(LABEL).map(c=>`<button type="button" data-m="${c}">${LABEL[c]}</button>`).join("")}</div><p class="when"></p></section>`;
+  });
+  $("list").innerHTML=h;
+  $("dots").innerHTML=ITEMS.map(()=>"<b></b>").join("");
+}
+function paint(){
+  document.body.classList.toggle("ro",!!shared);
+  const done=state.filter(Boolean), last=done.length?Math.max(...done.map(x=>x.m)):0;
+  document.querySelectorAll(".item").forEach((el,i)=>{
+    const s=state[i]; el.dataset.c=s?s.c:"";
+    el.querySelectorAll("[data-m]").forEach(b=>{b.setAttribute("aria-pressed",String(!!s&&s.c===b.dataset.m));b.disabled=!!shared});
+    el.querySelector(".when").textContent=s?`Отмечено в ${hm(s.m)}`:(shared?"Ещё не сделано":"");
+    $("dots").children[i].className=s?s.c:"";
+  });
+  $("count").textContent=done.length===8?"Все восемь готовы":`Готово ${done.length} из 8`;
+  const pink=state.map((s,i)=>s&&s.c==="r"?i:-1).filter(i=>i>=0), a=$("again"); a.textContent="";
+  if(pink.length){
+    const p=document.createElement("p"); p.textContent="Эти ролики посмотреть ещё раз в день, когда тема стоит в плане:"; a.append(p);
+    const u=document.createElement("ul"); pink.forEach(i=>{const l=document.createElement("li"); l.textContent=`${i+1}. ${ITEMS[i].t}: ${ITEMS[i].day}`; u.append(l)}); a.append(u);
+  }else{ const p=document.createElement("p"); p.className="lead"; p.textContent=done.length===8?"Розовых нет, повторять ролики не нужно.":"Здесь появятся темы, где было много ошибок, и день, когда их повторить."; a.append(p) }
+  const v=$("view"); v.hidden=!shared;
+  if(shared){ v.textContent=""; const c=k=>done.filter(x=>x.c===k).length;
+    const p=document.createElement("div"); p.textContent=done.length?`Присланный прогресс, ${dm(last)}, ${hm(last)}. Готово ${done.length} из 8: без ошибок ${c("g")}, получается ${c("y")}, много ошибок ${c("r")}.`:"Присланный прогресс: пока ничего не отмечено.";
+    const l=document.createElement("a"); l.href="#"; l.addEventListener("click",e=>{e.preventDefault();location.hash="";scrollTo(0,0)});
+    l.textContent="Открыть лист этого устройства"; v.append(p,l) }
+  $("send").hidden=!!shared;
+}
+let timer;
+function note(t){const c=$("count");c.textContent=t;clearTimeout(timer);timer=setTimeout(paint,3500)}
+$("list").addEventListener("click",e=>{
+  const b=e.target.closest("[data-m]"); if(!b||shared) return;
+  const i=+b.closest(".item").dataset.i, c=b.dataset.m;
+  state[i]=state[i]&&state[i].c===c?null:{c,m:Math.floor(Date.now()/60000)}; save(); paint();
+});
+$("send").addEventListener("click",async()=>{
+  const url=location.origin+location.pathname+"#p="+encode(state), n=state.filter(Boolean).length;
+  if(navigator.share&&matchMedia("(pointer:coarse)").matches){ try{await navigator.share({title:"Математика",text:`Готово ${n} из 8`,url});return}catch(e){if(e.name==="AbortError")return} }
+  try{await navigator.clipboard.writeText(url);note("Ссылка скопирована")}catch(e){prompt("Скопируй ссылку:",url)}
+});
+$("reset").addEventListener("click",()=>{ if(confirm("Стереть все отметки на этом устройстве?")){state=empty();save();paint();scrollTo(0,0)} });
+addEventListener("hashchange",()=>{load();paint()});
+load();build();paint();
+</script>
+</body>
+</html>
