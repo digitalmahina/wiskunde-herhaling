@@ -1,0 +1,101 @@
+// Общее для главной страницы и страниц дня: память устройства, ключ, журнал результатов.
+const R=(()=>{
+  const PKEY="acht-2026-12-21-k", DAGEN="dagen-v1", TOETS="toets-v1", WISK="acht-2026-12-21";
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+  const write=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const today=()=>iso(new Date()), dayOf=t=>iso(new Date(t*60000)), now=()=>Math.floor(Date.now()/60000);
+  const parse=day=>{const [y,m,d]=day.split("-").map(Number);return new Date(y,m-1,d)};
+  const nice=day=>parse(day).toLocaleDateString("ru",{day:"numeric",month:"long"});
+  const hm=t=>new Date(t*60000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"});
+  function named(day){const y=new Date();y.setDate(y.getDate()-1);return day===today()?`Сегодня, ${nice(day)}`:day===iso(y)?`Вчера, ${nice(day)}`:nice(day).replace(/^./,c=>c.toUpperCase())}
+  const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
+  const level=(n,of)=>n/of>=.8?"g":n/of>=.5?"y":"r";
+  // сравнение написанного: регистр, лишние пробелы, многоточия и точка в конце не важны
+  const norm=s=>String(s??"").normalize("NFC").toLowerCase().replace(/ĳ/g,"ij").replace(/…|\.{2,}/g," ").replace(/[.,!?;:]+$/,"").replace(/\s+/g," ").trim();
+
+  // ---------- банк ----------
+  let index=null, key; const banks={};
+  async function getIndex(){ return index=index||await (await fetch("bank/index.json",{cache:"no-cache"})).json() }
+  async function getKey(){
+    if(key!==undefined) return key;
+    let k=new URLSearchParams(location.hash.slice(1)).get("k"); try{if(!k)k=localStorage.getItem(PKEY)}catch(e){}
+    if(!k||!/^[\w-]{43}$/.test(k)) return key=null;
+    const raw=Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0));
+    return key={o:await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]),k};
+  }
+  async function bank(id){
+    if(banks[id]) return banks[id]; const s=await getKey(); if(!s) return null;
+    const r=await fetch(`bank/${id}.bin`,{cache:"no-cache"}); if(!r.ok) throw new Error("net");
+    const b=new Uint8Array(await r.arrayBuffer());
+    const t=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},s.o,b.slice(12));
+    try{localStorage.setItem(PKEY,s.k)}catch(e){}
+    return banks[id]=JSON.parse(new TextDecoder().decode(t));
+  }
+
+  // ---------- задание под роликом: список мест для ответа ----------
+  const words=zin=>zin.split(" ").map(w=>({t:w.replace(/^[@#]/,""),m:w[0]==="@"?"o":w[0]==="#"?"p":""}));
+  function vakken(o){
+    const L=[]; o.delen.forEach((d,di)=>d.rijen.forEach((r,ri)=>{
+      if(d.type==="markeer"){ const W=words(r.zin); for(const m of ["o","p"]) L.push({di,ri,mark:m,label:W.map(w=>w.t).join(" "),nr:r.nr,kop:m==="o"?"onderwerp":"persoonsvorm",ok:[W.map((w,i)=>w.m===m?i:-1).filter(i=>i>=0).join(",")],W}) }
+      else r.vakken.forEach((v,vi)=>L.push({di,ri,vi,label:r.label,nr:r.nr,kop:v.kop||"",ok:v.ok,opties:v.opties,een:r.vakken.length===1})) }));
+    return L;
+  }
+  const good=(v,g)=>v.mark?g===v.ok[0]:v.ok.some(o=>norm(o)===norm(g));
+  const show=(v,g)=>v.mark?(g?g.split(",").map(i=>v.W[+i]?v.W[+i].t.replace(/[.,!?]$/,""):"").join(" "):"не отмечено"):(g||"пусто");
+
+  // ---------- проверка из toets.html ----------
+  const points=a=>a.res===2?(a.sure?1:.5):a.res===1?.5:0, percent=as=>Math.round(100*as.reduce((s,a)=>s+points(a),0)/as.length);
+  const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
+  const packRun=r=>b64(JSON.stringify([r.b,r.t,r.m,r.a.map(a=>[a.id,a.res,a.sure,a.g])]));
+
+  // ---------- журнал ----------
+  // {d:{блок:{тема:[попытка]}}, r:[проверка], w:"отметки математики 21 декабря"}; попытка {t,n,of,n2,w:[[место,ответ]]}
+  const marks=s=>{const p=String(s||"").split("."); if(p.length!==8) return []; return p.map((q,i)=>{const k=/^([gyr])([0-9a-z]{1,7})$/.exec(q);return k?{i,c:k[1],t:parseInt(k[2],36)}:null}).filter(Boolean)};
+  function local(){ let w=""; try{w=localStorage.getItem(WISK)||""}catch(e){} return {d:read(DAGEN,{}),r:read(TOETS,{runs:[]}).runs||[],w} }
+  function pack(j){
+    const from=now()-14*1440, d={}; for(const b in j.d) for(const t in j.d[b]){const A=j.d[b][t].filter(a=>a.t>=from), D=A.map(a=>dayOf(a.t)), L=A.filter((a,i)=>D.indexOf(D[i])===i||D.lastIndexOf(D[i])===i).slice(-6); // первая и последняя попытка дня
+      if(L.length)(d[b]=d[b]||{})[t]=L.map(a=>[a.t,a.n,a.of,a.n2??-1,a.w||[]])}
+    const r=j.r.filter(x=>x.t>=from).slice(-6).map(x=>[x.b,x.t,x.m,x.a.map(a=>[a.id,a.res,a.sure,a.g])]);
+    return b64(JSON.stringify([1,d,r,j.w]));
+  }
+  function unpack(s){ try{
+    const [v,d,r,w]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
+    for(const b in d){ if(!/^\d{4}-\d\d-\d\d$/.test(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,60)])} }) }
+    const Rr=r.slice(0,12).map(([b,t,m,a])=>{ if(!/^\d{4}-\d\d-\d\d$/.test(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>60) throw 0; return {b,t,m,a:a.map(([id,res,sure,g])=>({id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
+    return {d:D,r:Rr,w:String(w||"").slice(0,120)} }catch(e){return null} }
+
+  const LAB={g:"без ошибок",y:"получается",r:"много ошибок"};
+  async function journal(j,shared){
+    const ix=(await getIndex()).blokken, days={}, put=(day,o)=>(days[day]=days[day]||[]).push(o);
+    for(const b in j.d){ const B=ix.find(x=>x.id===b); if(!B) continue; const per={};
+      for(const th in j.d[b]) for(const a of j.d[b][th]){const k=dayOf(a.t);((per[k]=per[k]||{})[th]=per[k][th]||[]).push(a)}
+      for(const day in per) put(day,{k:"d",B,th:per[day],t:Math.max(...Object.values(per[day]).flat().map(a=>a.t))}) }
+    for(const r of j.r){ const B=ix.find(x=>x.id===r.b); if(B&&r.a.length) put(dayOf(r.t),{k:"r",B,r,t:r.t}) }
+    { const M=marks(j.w), B=ix.find(x=>x.id==="2026-12-21"), per={}; if(B) M.forEach(m=>{const k=dayOf(m.t);(per[k]=per[k]||[]).push(m)}); for(const day in per) put(day,{k:"w",B,M:per[day],t:Math.max(...per[day].map(m=>m.t))}) }
+    let h=""; for(const day of Object.keys(days).sort().reverse()){
+      h+=`<section class="day"><h3>${esc(named(day))}</h3>`;
+      for(const e of days[day].sort((x,y)=>x.t-y.t)){
+        if(e.k==="r"){ const p=percent(e.r.a); h+=`<a class="line" href="toets.html#${shared?"r="+packRun(e.r):`t=${e.r.b}~${e.r.t}`}"><span><b>${e.r.m==="o"?"Проверка":"Повторение"}.</b> ${esc(e.B.naam)}, ${hm(e.t)}</span><span class="tag ${level(p,100)}">${p} %</span></a>` }
+        if(e.k==="w"){ const c=k=>e.M.filter(m=>m.c===k).length; h+=`<details><summary><span><b>Ролики.</b> ${esc(e.B.naam)}, сделано ${e.M.length} из 8</span></summary><ul>${e.M.map(m=>`<li><span lang="nl">${esc(e.B.themas[m.i].nl)}</span><span class="tag ${m.c}">${LAB[m.c]}</span></li>`).join("")}</ul></details>` }
+        if(e.k==="d"){ const T=e.B.themas.filter(t=>e.th[t.id]), first=T.map(t=>e.th[t.id][0]), n=first.reduce((s,a)=>s+a.n,0), of=first.reduce((s,a)=>s+a.of,0);
+          const b=e.B.vak&&await bank(e.B.id).catch(()=>null);
+          h+=`<details ${day===today()||shared?"open":""}><summary><span><b>Задания.</b> ${esc(e.B.naam)}, сделано ${T.length} из ${e.B.themas.length}</span><span class="tag ${level(n,of)}">${n} из ${of}</span></summary><ul>`;
+          for(const t of T){ const A=e.th[t.id], a=A[0], z=A[A.length-1], V=b?vakken(b.opdrachten[t.id]):null;
+            h+=`<li><span><span lang="nl">${esc(t.nl)}</span><small>${a.n===a.of?"":a.n2!=null?`после исправления ${a.n2} из ${a.of}`:"ошибки не исправлены"}${A.length>1?`${a.n<a.of?", ":""}ещё попытка: ${z.n} из ${z.of}`:""}</small></span><span class="tag ${level(a.n,a.of)}">${a.n} из ${a.of}</span></li>`;
+            if(V&&a.w&&a.w.length) h+=`<li class="err"><ul lang="nl">${a.w.filter(([i])=>V[i]).map(([i,g])=>`<li>${V[i].label.replace("{}","…")}${V[i].kop?` <i>${esc(V[i].kop)}</i>`:""}: <s>${esc(show(V[i],g))}</s> → <b>${esc(show(V[i],V[i].ok[0]))}</b></li>`).join("")}</ul></li>` }
+          h+=`</ul></details>` }
+      }
+      h+=`</section>`;
+    }
+    return h;
+  }
+  async function share(hint){
+    const url=location.origin+location.pathname.replace(/[^/]*$/,"")+"#j="+pack(local());
+    if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:"Результаты",text:"Результаты повторения",url});return}catch(e){if(e.name==="AbortError")return}}
+    try{await navigator.clipboard.writeText(url);hint("Ссылка скопирована")}catch(e){prompt("Скопируй ссылку:",url)}
+  }
+  return {DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
+})();

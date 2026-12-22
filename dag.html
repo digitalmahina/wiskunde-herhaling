@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Ролики и задания</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6672'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="stijl.css?v=1">
+<style>
+body[data-vak=nl]{--act:#0b6672;--pick:#dcf0f2}
+@media (prefers-color-scheme:dark){body[data-vak=nl]{--act:#86d9e3;--pick:#1f4750}}
+ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
+.top{display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:center}
+.num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid var(--line);color:var(--soft)}
+.item[data-c=g] .num{background:var(--g-bg);border-color:var(--g);color:var(--g)} .item[data-c=y] .num{background:var(--y-bg);border-color:var(--y);color:var(--y)} .item[data-c=r] .num{background:var(--r-bg);border-color:var(--r);color:var(--r)}
+.player{aspect-ratio:16/9;margin-top:12px;border-radius:12px;overflow:hidden;background:#000} .player iframe{width:100%;height:100%;border:0;display:block}
+.score{margin:12px 0 0} .score:empty{display:none}
+.work{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.vraag{font-size:19px;font-weight:650;line-height:1.3;margin:0 0 8px} .deel+.deel{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.row{padding:12px 0;border-top:1px solid var(--line)} .row:first-of-type{border-top:0}
+.lab{margin:0 0 8px;font-size:18px} .nr{color:var(--soft);font-size:.85em}
+.short{display:grid;grid-template-columns:minmax(96px,38%) 1fr;gap:10px;align-items:center} .short .lab{margin:0;overflow-wrap:anywhere}
+.vak{margin-top:8px} .vak:first-child{margin-top:0} .vak .kop{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px} .two .vak{margin:0}
+.vak input{font:inherit;font-size:19px;width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 12px}
+.opts{display:flex;flex-wrap:wrap;gap:8px} .opts button{min-width:52px;padding:8px 14px}
+.opts [aria-pressed=true]{background:var(--pick);border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act);font-weight:700}
+.vak.ok input,.vak.ok [aria-pressed=true]{border-color:var(--g);background:var(--g-bg);color:var(--g);box-shadow:none;opacity:1;-webkit-text-fill-color:currentColor}
+.vak.no input,.vak.no [aria-pressed=true]{border-color:var(--r);background:var(--r-bg);color:var(--r);box-shadow:none;opacity:1;-webkit-text-fill-color:currentColor}
+.vak.ok .opts button:not([aria-pressed=true]){display:none}
+.fb{font-size:15px;margin:4px 0 0} .ok>.fb{color:var(--g)} .no>.fb{color:var(--r)} .fb b{color:var(--g)}
+.pens{position:sticky;top:0;z-index:2;background:var(--card);padding:8px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pens button{font-size:16px;padding:6px 8px} .pens .o{color:var(--o);border-color:var(--o)} .pens .p{color:var(--p);border-color:var(--p)}
+.pens .o[aria-pressed=true]{background:var(--o-bg);box-shadow:inset 0 0 0 1px var(--o);font-weight:700} .pens .p[aria-pressed=true]{background:var(--p-bg);box-shadow:inset 0 0 0 1px var(--p);font-weight:700}
+.zin{display:flex;flex-wrap:wrap;gap:6px 4px} .zin button{min-height:44px;padding:4px 7px;font-size:18px;border-color:transparent;border-bottom-color:var(--line);border-radius:8px}
+.zin button.o{background:var(--o-bg);color:var(--o);border-color:var(--o);font-weight:650} .zin button.p{background:var(--p-bg);color:var(--p);border-color:var(--p);font-weight:650} .zin button:disabled{opacity:1;cursor:default}
+.hint{min-height:22px;margin:10px 0 0;color:var(--soft);font-size:15px}
+.fbs{display:flex;flex-wrap:wrap;gap:0 16px}
+.wide{width:100%;margin-top:10px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--card);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.bar>div{max-width:660px;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center}
+.dots{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px} .dots b{height:12px;border-radius:4px;background:var(--line)} .dots b.g{background:var(--g)} .dots b.y{background:#d9a400} .dots b.r{background:var(--r)}
+#count{font-size:15px;color:var(--soft)}
+@media (max-width:360px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="barred">
+<main id="app"><p class="soft">Загружаю…</p></main>
+<div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Результаты</a></div></div>
+<script src="gemeen.js?v=1"></script>
+<script>
+const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
+let meta,blok,open=0,pen="o",armed=0; const seen=new Set(); // seen: ролик уже включали, теперь главное – задание
+const id=new URLSearchParams(location.search).get("d")||"";
+const store=()=>R.read(R.DAGEN,{}), tries=th=>((store()[id]||{})[th])||[];
+const draft=th=>((R.read(CONCEPT,{})[id]||{})[th])||null;
+function keep(th,d){const c=R.read(CONCEPT,{}); c[id]=c[id]||{}; if(d) c[id][th]=d; else delete c[id][th]; R.write(CONCEPT,c)}
+function log(th,fn){const s=store(); s[id]=s[id]||{}; const A=fn(s[id][th]||[]); s[id][th]=A.length>8?[A[0],...A.slice(-7)]:A; R.write(R.DAGEN,s)}
+
+function scoreLine(th){ const A=tries(th); if(!A.length) return ""; const a=A[0], z=A[A.length-1];
+  return `<span class="tag ${level(a.n,a.of)}">${a.n} из ${a.of}</span> <span class="small soft">с первой попытки${a.n2!=null&&a.n<a.of?`, после исправления ${a.n2}`:""}${A.length>1?`. Последняя попытка: ${z.n} из ${z.of}`:""}</span>` }
+function build(){
+  const T=meta.themas; document.title=meta.naam; document.body.dataset.vak=meta.vak;
+  app.innerHTML=`<p style="margin:14px 0 0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px">На главную</a></p><h1 style="margin-top:4px">${esc(meta.naam)}</h1><p class="soft">${esc(R.named(id))}. Ролики вместе ${total(T)} минут, с заданиями и проверкой около часа.</p>
+  <ol class="how"><li>Посмотреть ролик.</li><li>Сделать задание под ним. Когда оно открывается, ролик закрывается.</li><li>Исправить ошибки по правилу. После шести роликов – проверка.</li></ol>
+  ${blok?"":`<div class="card"><p>Задания открываются по семейной ссылке. Попроси её у взрослых.</p></div>`}
+  ${T.map((t,i)=>`<section class="card item" id="i${t.id}" data-th="${t.id}"><div class="top"><div class="num">${i+1}</div><h3 lang="nl">${esc(t.nl)}</h3></div><div class="screen"></div>
+   <div class="go"><button type="button" data-play>Смотреть, ${esc(t.duur)}</button>${blok?`<button type="button" data-open></button>`:""}</div>
+   <p class="score"></p>${blok?`<p class="small soft" style="margin-bottom:0">${esc(blok.opdrachten[t.id].bron)}</p>`:""}<div class="work" hidden></div></section>`).join("")}
+  <section class="card"><h2>Проверка: 10 вопросов</h2><p id="tline"></p><div class="go"><a class="btn main" href="toets.html">Открыть проверку</a></div></section>`;
+  document.getElementById("bar").hidden=false; paint();
+}
+const total=T=>Math.round(T.reduce((s,t)=>{const [m,c]=t.duur.split(":").map(Number);return s+m*60+c},0)/60);
+function paint(){
+  let n=0; const dots=[];
+  meta.themas.forEach(t=>{ const el=document.getElementById("i"+t.id), A=tries(t.id), a=A[0], c=a?level(a.n,a.of):""; el.dataset.c=c; dots.push(`<b class="${c}"></b>`); if(a)n++;
+    el.querySelector(".score").innerHTML=scoreLine(t.id); const b=el.querySelector("[data-open]"), d=draft(t.id);
+    if(b){ b.hidden=open===t.id; b.textContent=d&&d.s===1?"Исправить ошибки":d&&d.g.some(Boolean)&&!d.s?"Продолжить задание":a?"Решить ещё раз":"Сделать задание"; const hot=!a&&!d&&!seen.has(t.id); b.className=hot||(a&&!d)?"":"main"; el.querySelector("[data-play]").className=hot?"main":"" } });
+  document.getElementById("dots").innerHTML=dots.join(""); document.getElementById("count").textContent=n===meta.themas.length?"Все задания сделаны":`Сделано ${n} из ${meta.themas.length}`;
+  const run=R.local().r.filter(r=>r.b===id&&r.m==="o").pop(); document.getElementById("tline").innerHTML=run?`Последняя оценка: <b>${R.percent(run.a)} %</b>, ${esc(R.nice(R.dayOf(run.t)))}.`:"После всех роликов. Около 10 минут, в конце оценка по каждой теме.";
+}
+// ---------- задание ----------
+function openWork(th){ if(open&&open!==th) closeWork(); open=th; armed=0; pen="o"; if(!draft(th)) keep(th,{s:0,g:vakken(blok.opdrachten[th]).map(()=>"")}); const el=document.getElementById("i"+th); el.querySelector(".screen").innerHTML=""; renderWork(); paint(); el.querySelector(".work").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}) }
+function closeWork(){ if(!open) return; const w=document.querySelector(`#i${open} .work`); w.hidden=true; w.innerHTML=""; open=0 }
+function renderWork(){
+  const th=open, o=blok.opdrachten[th], V=vakken(o), d=draft(th), w=document.querySelector(`#i${th} .work`); w.hidden=false;
+  const st=i=>d.s===0?"":good(V[i],d.s===1?d.f[i]:d.g[i])?"ok":"no";       // s: 0 решаем, 1 исправляем, 2 готово; f – ответы первой попытки
+  const locked=i=>d.s===2||(d.s===1&&st(i)==="ok");
+  const fb=i=>{ if(st(i)!=="no") return ""; return d.s===1?`<p class="fb">Исправь</p>`:`<p class="fb">Верно: <b lang="nl">${esc(show(V[i],V[i].ok[0]))}</b></p>` };
+  const field=(v,i)=>{ const L=locked(i)?"disabled":"", g=d.g[i], aria=esc((v.nr?v.nr+". ":"")+v.label.replace(/<[^>]+>/g,"")+(v.kop?", "+v.kop:""));
+    return `<div class="vak ${st(i)}">${v.kop?`<span class="kop" lang="nl">${esc(v.kop)}</span>`:""}${v.opties?`<div class="opts" role="group" aria-label="${aria}" lang="nl">${v.opties.map(x=>`<button type="button" data-i="${i}" data-o="${esc(x)}" aria-pressed="${g===x}" ${L}>${esc(x)}</button>`).join("")}</div>`:`<input data-i="${i}" value="${esc(g)}" aria-label="${aria}" lang="nl" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" ${L}>`}${fb(i)}</div>` };
+  let h="",k=0;
+  o.delen.forEach((deel,di)=>{ h+=`<div class="deel"><p class="vraag" lang="nl">${deel.vraag}</p>`;
+    if(deel.type==="markeer"&&d.s<2) h+=`<div class="pens" role="group" aria-label="Цвет">${[["o","onderwerp"],["p","persoonsvorm"]].map(([p,t])=>`<button type="button" class="${p}" data-pen="${p}" lang="nl" aria-pressed="${pen===p}">${t}</button>`).join("")}</div><p class="small soft" style="margin:4px 0">Выбери цвет и нажимай на слова.</p>`;
+    deel.rijen.forEach((r,ri)=>{ const idx=[]; while(k<V.length&&V[k].di===di&&V[k].ri===ri) idx.push(k++); const nr=r.nr?`<span class="nr">${esc(r.nr)}</span> `:"";
+      if(deel.type==="markeer"){ const [a,b]=idx, sa=(d.g[a]||"").split(","), sb=(d.g[b]||"").split(",");
+        h+=`<div class="row"><p class="lab" style="margin-bottom:2px">${nr}</p><div class="zin" lang="nl">${V[a].W.map((x,wi)=>{const c=sa.includes(String(wi))?"o":sb.includes(String(wi))?"p":"";const dis=(c==="o"&&locked(a))||(c==="p"&&locked(b))||(locked(a)&&locked(b));return `<button type="button" data-w="${wi}" data-a="${a}" class="${c}" aria-label="${esc(x.t)}${c==="o"?", onderwerp":c==="p"?", persoonsvorm":""}" ${dis?"disabled":""}>${esc(x.t)}</button>`}).join("")}</div><div class="fbs">${idx.map(i=>st(i)?`<div class="${st(i)}"><p class="fb">${st(i)==="ok"?`✓ <span lang="nl">${V[i].kop}</span>`:d.s===1?`✗ <span lang="nl">${V[i].kop}</span>: исправь`:`✗ <span lang="nl">${V[i].kop}</span>, верно: <b lang="nl">${esc(show(V[i],V[i].ok[0]))}</b>`}</p></div>`:"").join("")}</div></div>` }
+      else{ const F=idx.map(i=>field(V[i],i)), kort=idx.length===1&&r.label.length<=16&&!V[idx[0]].opties; h+=`<div class="row ${kort?"short":""}"><p class="lab" lang="nl">${nr}${r.label}</p>${idx.length===2?`<div class="two">${F.join("")}</div>`:kort?F[0]:`<div>${F.join("")}</div>`}</div>` } });
+    h+=`</div>` });
+  const n=d.s?V.filter((v,i)=>st(i)==="ok").length:0;
+  if(d.s) h+=`<p class="regel" lang="nl" id="regel">${o.regel} <span class="soft small" lang="ru">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p>`;
+  h+=`<p class="hint" id="hint" role="status">${d.s===1?`Верно ${n} из ${V.length}. Прочитай правило и исправь остальное.`:d.s===2?(n===V.length?"Всё верно.":`Верно ${n} из ${V.length}.`):""}</p>`;
+  h+=d.s===2?`<div class="go"><button type="button" data-again>Решить заново</button><button type="button" class="main" data-close>Дальше</button></div>`:`<button type="button" class="main wide" data-check>${d.s?"Проверить исправления":"Проверить"}</button>`;
+  w.innerHTML=h;
+}
+function check(){
+  const th=open, V=vakken(blok.opdrachten[th]), d=draft(th), left=V.filter((v,i)=>!d.g[i].trim()).length;
+  if(left&&!armed){ armed=1; document.getElementById("hint").textContent=`Пустых мест: ${left}. Заполни их или нажми ещё раз, тогда пустые – ошибка.`; return }
+  armed=0; const n=V.filter((v,i)=>good(v,d.g[i])).length;
+  if(d.s===0){ const t=R.now(); log(th,A=>[...A,{t,n,of:V.length,n2:n===V.length?n:null,w:V.map((v,i)=>good(v,d.g[i])?null:[i,d.g[i]]).filter(Boolean)}]); keep(th,{s:n===V.length?2:1,g:d.g,f:[...d.g]}) }
+  else{ log(th,A=>{const z=A[A.length-1]; if(z) z.n2=n; return A}); keep(th,{s:2,g:d.g}) }
+  renderWork(); paint(); const h=document.getElementById("regel"); if(h) h.scrollIntoView({block:"center",behavior:"smooth"});
+}
+const set=(i,v)=>{const d=draft(open); d.g[i]=v; keep(open,d); if(armed){armed=0;document.getElementById("hint").textContent=""}};
+app.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b||b.disabled) return; const D=b.dataset, item=b.closest(".item"), th=item?+item.dataset.th:0;
+  if("play" in D){ seen.add(th); if(open===th) closeWork(); paint(); const t=meta.themas.find(x=>x.id===th), s=item.querySelector(".screen"); document.querySelectorAll(".screen").forEach(x=>x.innerHTML="");
+    s.innerHTML=`<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${esc(t.video)}?autoplay=1&playsinline=1&rel=0" title="${esc(t.nl)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="small" style="margin:6px 0 0"><a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">Не играет? Открыть на YouTube</a></p>`; return }
+  if("open" in D){ const d=draft(th); if(d&&d.s===2) keep(th,null); return openWork(th) }
+  if("again" in D){ keep(th,null); return openWork(th) }
+  if("close" in D){ keep(th,null); closeWork(); paint(); const nx=item.nextElementSibling; if(nx) nx.scrollIntoView({block:"start",behavior:"smooth"}); return }
+  if("check" in D) return check();
+  if(D.pen){ pen=D.pen; document.querySelectorAll("[data-pen]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.pen===pen)); return }
+  if(D.o!==undefined){ b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); return set(+D.i,D.o) }
+  if(D.w!==undefined){ const a=+D.a, i=pen==="o"?a:a+1, j=pen==="o"?a+1:a, V=vakken(blok.opdrachten[open]), d=draft(open); if(d.s===1&&good(V[i],d.f[i])) return;
+    const L=(d.g[i]||"").split(",").filter(Boolean), on=L.includes(D.w), O=(d.g[j]||"").split(",").filter(Boolean);
+    if(!on&&O.includes(D.w)){ if(d.s===1&&good(V[j],d.f[j])) return; d.g[j]=O.filter(x=>x!==D.w).join(",") }
+    d.g[i]=(on?L.filter(x=>x!==D.w):[...L,D.w]).sort((x,y)=>x-y).join(","); keep(open,d); b.className=on?"":pen; b.setAttribute("aria-label",b.textContent+(on?"":pen==="o"?", onderwerp":", persoonsvorm")); if(armed){armed=0;document.getElementById("hint").textContent=""} }
+});
+app.addEventListener("input",e=>{ if(e.target.dataset.i!==undefined) set(+e.target.dataset.i,e.target.value) });
+app.addEventListener("keydown",e=>{ if(e.key!=="Enter"||e.target.tagName!=="INPUT") return; e.preventDefault(); const L=[...document.querySelectorAll(".work input:not(:disabled)")], n=L[L.indexOf(e.target)+1]; n?n.focus():e.target.blur() });
+(async()=>{ try{
+  meta=(await R.getIndex()).blokken.find(b=>b.id===id&&!b.pagina); if(!meta){ location.replace("./"); return }
+  blok=await R.bank(id); build();
+}catch(e){ app.innerHTML=`<h1>Не открылось</h1><p>${e&&e.name==="OperationError"?"Ссылка неполная: ключ не подошёл. Попроси её ещё раз.":"Проверь интернет и обнови страницу."}</p>` } })();
+</script>
+</body>
+</html>
