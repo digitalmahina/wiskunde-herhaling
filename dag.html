@@ -7,10 +7,11 @@
 <meta name="referrer" content="no-referrer">
 <title>Ролики и задания</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6672'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="stijl.css?v=1">
+<link rel="stylesheet" href="stijl.css?v=2">
 <style>
 body[data-vak=nl]{--act:#0b6672;--pick:#dcf0f2}
-@media (prefers-color-scheme:dark){body[data-vak=nl]{--act:#86d9e3;--pick:#1f4750}}
+body[data-vak=fr]{--act:#7c3a86;--pick:#f4e2f6}
+@media (prefers-color-scheme:dark){body[data-vak=nl]{--act:#86d9e3;--pick:#1f4750} body[data-vak=fr]{--act:#e3b0ec;--pick:#4a2c54}}
 ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 .top{display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:center}
 .num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid var(--line);color:var(--soft)}
@@ -49,10 +50,10 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <body class="barred">
 <main id="app"><p class="soft">Загружаю…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Результаты</a></div></div>
-<script src="gemeen.js?v=3"></script>
+<script src="gemeen.js?v=4"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
-let meta,blok,open=0,pen="o",armed=0; const seen=new Set(); // seen: ролик уже включали, теперь главное – задание
+let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(); // seen: ролик уже включали, теперь главное – задание
 const id=new URLSearchParams(location.search).get("d")||"";
 const store=()=>R.read(R.DAGEN,{}), tries=th=>((store()[id]||{})[th])||[];
 const draft=th=>((R.read(CONCEPT,{})[id]||{})[th])||null;
@@ -62,11 +63,11 @@ function log(th,fn){const s=store(); s[id]=s[id]||{}; const A=fn(s[id][th]||[]);
 function scoreLine(th){ const A=tries(th); if(!A.length) return ""; const a=A[0], z=A[A.length-1];
   return `<span class="tag ${level(a.n,a.of)}">${a.n} из ${a.of}</span> <span class="small soft">с первой попытки${a.n2!=null&&a.n<a.of?`, после исправления ${a.n2}`:""}${A.length>1?`. Последняя попытка: ${z.n} из ${z.of}`:""}</span>` }
 function build(){
-  const T=meta.themas; document.title=meta.naam; document.body.dataset.vak=meta.vak;
-  app.innerHTML=`<p style="margin:14px 0 0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px">На главную</a></p><h1 style="margin-top:4px">${esc(meta.naam)}</h1><p class="soft">${esc(R.named(id))}. Ролики вместе ${total(T)} минут, с заданиями и проверкой около часа.</p>
-  <ol class="how"><li>Посмотреть ролик.</li><li>Сделать задание под ним. Когда оно открывается, ролик закрывается.</li><li>Исправить ошибки по правилу. После шести роликов – проверка.</li></ol>
+  const T=meta.themas; document.title=meta.naam; document.body.dataset.vak=meta.vak; TL=R.taal(meta.vak);
+  app.innerHTML=`<p style="margin:14px 0 0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px">На главную</a></p><h1 style="margin-top:4px">${esc(meta.naam)}</h1><p class="soft">${esc(R.named(id))}. Ролики вместе ${total(T)} минут, с заданиями и проверкой ${esc(meta.tijd||"около часа")}.</p>
+  <ol class="how"><li>Посмотреть ролик.</li><li>Сделать задание под ним. Когда оно открывается, ролик закрывается.</li><li>Исправить ошибки по правилу. После всех роликов – проверка.</li></ol>
   ${blok?"":`<div class="card"><p>Задания открываются по семейной ссылке. Попроси её у взрослых.</p></div>`}
-  ${T.map((t,i)=>`<section class="card item" id="i${t.id}" data-th="${t.id}"><div class="top"><div class="num">${i+1}</div><h3 lang="nl">${esc(t.nl)}</h3></div><div class="screen"></div>
+  ${T.map((t,i)=>`<section class="card item" id="i${t.id}" data-th="${t.id}"><div class="top"><div class="num">${i+1}</div><h3 lang="${TL}">${esc(t.nl)}</h3></div><div class="screen"></div>
    <div class="go"><button type="button" data-play>Смотреть, ${esc(t.duur)}</button>${blok?`<button type="button" data-open></button>`:""}</div>
    <p class="score"></p>${blok?`<p class="small soft" style="margin-bottom:0">${esc(blok.opdrachten[t.id].bron)}</p>`:""}<div class="work" hidden></div></section>`).join("")}
   <section class="card"><h2>Проверка: 10 вопросов</h2><p id="tline"></p><div class="go"><a class="btn main" href="toets.html">Открыть проверку</a></div></section>`;
@@ -88,16 +89,16 @@ function renderWork(){
   const th=open, o=blok.opdrachten[th], V=vakken(o), d=draft(th), w=document.querySelector(`#i${th} .work`); w.hidden=false;
   const st=i=>d.s===0?"":good(V[i],d.s===1?d.f[i]:d.g[i])?"ok":"no";       // s: 0 решаем, 1 исправляем, 2 готово; f – ответы первой попытки
   const locked=i=>d.s===2||(d.s===1&&st(i)==="ok");
-  const fb=i=>{ if(st(i)!=="no") return ""; return d.s===1?`<p class="fb">Исправь</p>`:`<p class="fb">Верно: <b lang="nl">${esc(show(V[i],V[i].ok[0]))}</b></p>` };
+  const fb=i=>{ if(st(i)!=="no") return ""; return d.s===1?`<p class="fb">${R.bijna(V[i],d.f[i])?"Проверь знаки над буквами":"Исправь"}</p>`:`<p class="fb">Верно: <b lang="${TL}">${esc(show(V[i],V[i].ok[0]))}</b></p>` };
   const field=(v,i)=>{ const L=locked(i)?"disabled":"", g=d.g[i], aria=esc((v.nr?v.nr+". ":"")+v.label.replace(/<[^>]+>/g,"")+(v.kop?", "+v.kop:""));
-    return `<div class="vak ${st(i)}">${v.kop?`<span class="kop" lang="nl">${esc(v.kop)}</span>`:""}${v.opties?`<div class="opts" role="group" aria-label="${aria}" lang="nl">${v.opties.map(x=>`<button type="button" data-i="${i}" data-o="${esc(x)}" aria-pressed="${g===x}" ${L}>${esc(x)}</button>`).join("")}</div>`:`<input data-i="${i}" value="${esc(g)}" aria-label="${aria}" lang="nl" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" ${L}>`}${fb(i)}</div>` };
+    return `<div class="vak ${st(i)}">${v.kop?`<span class="kop" lang="${TL}">${esc(v.kop)}</span>`:""}${v.opties?`<div class="opts" role="group" aria-label="${aria}" lang="${TL}">${v.opties.map(x=>`<button type="button" data-i="${i}" data-o="${esc(x)}" aria-pressed="${g===x}" ${L}>${esc(x)}</button>`).join("")}</div>`:`<input data-i="${i}" value="${esc(g)}" aria-label="${aria}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" ${L}>`}${fb(i)}</div>` };
   let h="",k=0;
-  o.delen.forEach((deel,di)=>{ h+=`<div class="deel"><p class="vraag" lang="nl">${deel.vraag}</p>`;
-    if(deel.type==="markeer"&&d.s<2) h+=`<div class="pens" role="group" aria-label="Цвет">${[["o","onderwerp"],["p","persoonsvorm"]].map(([p,t])=>`<button type="button" class="${p}" data-pen="${p}" lang="nl" aria-pressed="${pen===p}">${t}</button>`).join("")}</div><p class="small soft" style="margin:4px 0">Выбери цвет и нажимай на слова.</p>`;
+  o.delen.forEach((deel,di)=>{ h+=`<div class="deel"><p class="vraag" lang="${TL}">${deel.vraag}</p>`;
+    if(deel.type==="markeer"&&d.s<2) h+=`<div class="pens" role="group" aria-label="Цвет">${[["o","onderwerp"],["p","persoonsvorm"]].map(([p,t])=>`<button type="button" class="${p}" data-pen="${p}" lang="${TL}" aria-pressed="${pen===p}">${t}</button>`).join("")}</div><p class="small soft" style="margin:4px 0">Выбери цвет и нажимай на слова.</p>`;
     deel.rijen.forEach((r,ri)=>{ const idx=[]; while(k<V.length&&V[k].di===di&&V[k].ri===ri) idx.push(k++); const nr=r.nr?`<span class="nr">${esc(r.nr)}</span> `:"";
       if(deel.type==="markeer"){ const [a,b]=idx, sa=(d.g[a]||"").split(","), sb=(d.g[b]||"").split(",");
-        h+=`<div class="row"><p class="lab" style="margin-bottom:2px">${nr}</p><div class="zin" lang="nl">${V[a].W.map((x,wi)=>{const c=sa.includes(String(wi))?"o":sb.includes(String(wi))?"p":"";const dis=(c==="o"&&locked(a))||(c==="p"&&locked(b))||(locked(a)&&locked(b));return `<button type="button" data-w="${wi}" data-a="${a}" class="${c}" aria-label="${esc(x.t)}${c==="o"?", onderwerp":c==="p"?", persoonsvorm":""}" ${dis?"disabled":""}>${esc(x.t)}</button>`}).join("")}</div><div class="fbs">${idx.map(i=>st(i)?`<div class="${st(i)}"><p class="fb">${st(i)==="ok"?`✓ <span lang="nl">${V[i].kop}</span>`:d.s===1?`✗ <span lang="nl">${V[i].kop}</span>: исправь`:`✗ <span lang="nl">${V[i].kop}</span>, верно: <b lang="nl">${esc(show(V[i],V[i].ok[0]))}</b>`}</p></div>`:"").join("")}</div></div>` }
-      else{ const F=idx.map(i=>field(V[i],i)), kort=idx.length===1&&r.label.length<=16&&!V[idx[0]].opties; h+=`<div class="row ${kort?"short":""}"><p class="lab" lang="nl">${nr}${r.label}</p>${idx.length===2?`<div class="two">${F.join("")}</div>`:kort?F[0]:`<div>${F.join("")}</div>`}</div>` } });
+        h+=`<div class="row"><p class="lab" style="margin-bottom:2px">${nr}</p><div class="zin" lang="${TL}">${V[a].W.map((x,wi)=>{const c=sa.includes(String(wi))?"o":sb.includes(String(wi))?"p":"";const dis=(c==="o"&&locked(a))||(c==="p"&&locked(b))||(locked(a)&&locked(b));return `<button type="button" data-w="${wi}" data-a="${a}" class="${c}" aria-label="${esc(x.t)}${c==="o"?", onderwerp":c==="p"?", persoonsvorm":""}" ${dis?"disabled":""}>${esc(x.t)}</button>`}).join("")}</div><div class="fbs">${idx.map(i=>st(i)?`<div class="${st(i)}"><p class="fb">${st(i)==="ok"?`✓ <span lang="${TL}">${V[i].kop}</span>`:d.s===1?`✗ <span lang="${TL}">${V[i].kop}</span>: исправь`:`✗ <span lang="${TL}">${V[i].kop}</span>, верно: <b lang="${TL}">${esc(show(V[i],V[i].ok[0]))}</b>`}</p></div>`:"").join("")}</div></div>` }
+      else{ const F=idx.map(i=>field(V[i],i)), kort=idx.length===1&&r.label.length<=16&&!V[idx[0]].opties; h+=`<div class="row ${kort?"short":""}"><p class="lab" lang="${TL}">${nr}${r.label}</p>${idx.length===2?`<div class="two">${F.join("")}</div>`:kort?F[0]:`<div>${F.join("")}</div>`}</div>` } });
     h+=`</div>` });
   const n=d.s?V.filter((v,i)=>st(i)==="ok").length:0;
   if(d.s) h+=`<p class="regel" lang="nl" id="regel">${o.regel} <span class="soft small" lang="ru">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p>`;
@@ -114,6 +115,7 @@ function check(){
   renderWork(); paint(); const h=document.getElementById("regel"); if(h) h.scrollIntoView({block:"center",behavior:"smooth"});
 }
 const set=(i,v)=>{const d=draft(open); d.g[i]=v; keep(open,d); if(armed){armed=0;document.getElementById("hint").textContent=""}};
+R.tekens(app,()=>meta&&meta.vak==="fr");
 app.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b||b.disabled) return; const D=b.dataset, item=b.closest(".item"), th=item?+item.dataset.th:0;
   if("play" in D){ seen.add(th); if(open===th) closeWork(); paint(); const t=meta.themas.find(x=>x.id===th), s=item.querySelector(".screen"); document.querySelectorAll(".screen").forEach(x=>x.innerHTML="");

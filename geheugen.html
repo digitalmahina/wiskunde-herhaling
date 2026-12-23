@@ -26,9 +26,9 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;c
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=3"></script>
+<script src="gemeen.js?v=4"></script>
 <script>
-const app=document.getElementById("app"), {esc,plural,nice,dn,dd,curve,recall,mean,wmean,due,planned,cards,sessie}=R, VAK={wi:"Математика",nl:"Нидерландский"};
+const app=document.getElementById("app"), {esc,plural,nice,dn,dd,curve,recall,mean,wmean,due,planned,cards,sessie}=R, VAK=R.VAK;
 const pc=v=>Math.round(v*100), vr=n=>`${n} ${plural(n,"вопрос","вопроса","вопросов")}`, dag=n=>`${n} ${plural(n,"день","дня","дней")}`, AHEAD=21;
 let M,ix,vak,now;
 const vakOf=s=>ix.find(b=>b.id===s.b).vak;
@@ -47,7 +47,7 @@ function build(){
   <details><summary>Те же числа таблицей</summary><table><thead><tr><th scope="col">День</th><th scope="col">с повторением</th><th scope="col">без повторения</th></tr></thead><tbody>${[0,1,3,7,14,21].map(d=>`<tr><td>${d?esc(nice(dd(now+d))):"Сегодня, до повторения"}</td><td>${pc(d?level(keep,now+d):nowR)} %</td><td>${pc(level(drop,now+d))} %</td></tr>`).join("")}</tbody></table></details></section>`;
   // темы
   const T=ix.filter(b=>b.vak===vak).flatMap(b=>b.themas.map(t=>({t,L:S.filter(s=>s.b===b.id&&R.themaOf(b,s.id)===t.id)}))).filter(x=>x.L.length).map(x=>({...x,v:wmean(x.L,s=>recall(s,now)),f:x.L.filter(s=>R.isRow(s.id)).length,d:Math.min(...x.L.map(s=>s.due))})).sort((a,b)=>a.v-b.v);
-  h+=`<section class="card"><h2>По темам</h2><p class="soft small">Сверху то, что забывается первым.</p><ul class="th">${T.map(x=>`<li><div class="r"><span lang="nl">${esc(x.t.nl)}</span><b>${pc(x.v)} %</b></div><div class="meter" aria-hidden="true"><i style="width:${pc(x.v)}%"></i></div><div class="soft small">${x.d<=now?"Повторить сегодня":`Повторить ${esc(nice(dd(x.d)))}`}${x.f?`. Ошибок из задания: ${x.f}`:""}</div></li>`).join("")}</ul></section>`;
+  h+=`<section class="card"><h2>По темам</h2><p class="soft small">Сверху то, что забывается первым.</p><ul class="th">${T.map(x=>`<li><div class="r"><span lang="${R.taal(vak)}">${esc(x.t.nl)}</span><b>${pc(x.v)} %</b></div><div class="meter" aria-hidden="true"><i style="width:${pc(x.v)}%"></i></div><div class="soft small">${x.d<=now?"Повторить сегодня":`Повторить ${esc(nice(dd(x.d)))}`}${x.f?`. Ошибок из задания: ${x.f}`:""}</div></li>`).join("")}</ul></section>`;
   // план по датам, оба предмета
   const days={}; M.forEach(s=>planned(s,now,now+AHEAD).rep.forEach(d=>{const k=days[d]=days[d]||{};(k[vakOf(s)]=k[vakOf(s)]||[]).push(s)}));
   h+=`<section class="card"><h2>План повторений</h2><p class="soft small">Если всё вовремя и верно. После ошибки вопрос возвращается на следующий день.</p><table><thead><tr><th scope="col">День</th>${vaks.map(v=>`<th scope="col">${VAK[v]||v}</th>`).join("")}</tr></thead><tbody>${Object.keys(days).map(Number).sort((a,b)=>a-b).map(d=>`<tr><td>${d===now?"Сегодня":esc(nice(dd(d)))}</td>${vaks.map(v=>`<td>${days[d][v]?vr(cards(days[d][v]).length):"–"}</td>`).join("")}</tr>`).join("")}</tbody></table></section>`;

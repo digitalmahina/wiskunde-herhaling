@@ -7,12 +7,12 @@
 <meta name="referrer" content="no-referrer">
 <title>Повторение</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a3f8f'/%3E%3Cpath d='M9 16.5l5 5 9-11' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="stijl.css?v=1">
+<link rel="stylesheet" href="stijl.css?v=2">
 <script>if(/[#&]p=/.test(location.hash))location.replace("wiskunde-2026-12-21.html"+location.hash)</script>
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=3"></script>
+<script src="gemeen.js?v=4"></script>
 <script>
 const app=document.getElementById("app"), {esc}=R;
 async function boot(){
@@ -27,7 +27,7 @@ async function boot(){
     const j=R.local(), x=R.dn(R.today()), M=R.memory(R.events(j)).filter(s=>ix.some(b=>b.id===s.b)), D=R.due(M,x), due=R.cards(D).length, vaks=[...new Set(ix.map(b=>b.vak))].map(v=>[v,M.filter(s=>ix.find(b=>b.id===s.b).vak===v)]).filter(([,L])=>L.length);
     let o=`<h1>Повторение</h1>`; if(!key) o+=`<div class="card"><p>Задания и вопросы открываются по семейной ссылке. Попроси её у взрослых.</p></div>`;
     if(M.length){ const n=R.sessie(D).length, q=k=>`${k} ${R.plural(k,"вопрос","вопроса","вопросов")}`, nx=Math.min(...M.map(s=>s.due));
-      o+=`<section class="card"><h2>${due?`Повторить сегодня: ${q(due)}`:"Сегодня повторять нечего"}</h2><p>По расчёту держится: ${vaks.map(([v,L])=>`${{wi:"математика",nl:"нидерландский"}[v]||v} <b>${Math.round(100*R.wmean(L,s=>R.recall(s,x)))} %</b>`).join(", ")}. ${due?"":`Следующее повторение ${esc(R.nice(R.dd(nx)))}.`}</p><div class="go">${due&&key?`<a class="btn main" href="toets.html#m=h">Повторить ${q(n)}</a>`:""}<a class="btn" href="geheugen.html">Кривая забывания</a></div></section>` }
+      o+=`<section class="card"><h2>${due?`Повторить сегодня: ${q(due)}`:"Сегодня повторять нечего"}</h2><p>По расчёту держится: ${vaks.map(([v,L])=>`${(R.VAK[v]||v).toLowerCase()} <b>${Math.round(100*R.wmean(L,s=>R.recall(s,x)))} %</b>`).join(", ")}. ${due?"":`Следующее повторение ${esc(R.nice(R.dd(nx)))}.`}</p><div class="go">${due&&key?`<a class="btn main" href="toets.html#m=h">Повторить ${q(n)}</a>`:""}<a class="btn" href="geheugen.html">Кривая забывания</a></div></section>` }
     [...ix].reverse().forEach((b,i)=>{
       const n=b.pagina?R.marks(j.w).length:b.themas.filter(x=>((j.d[b.id]||{})[x.id]||[]).length).length, run=j.r.filter(r=>r.b===b.id&&r.m==="o").pop();
       o+=`<section class="card"><p class="soft small" style="margin:0">${esc(R.named(b.id))}</p><h2>${esc(b.naam)}</h2><p>Сделано ${n} из ${b.themas.length}. ${run?`Проверка: <b>${R.percent(run.a)} %</b>.`:"Проверка ещё не пройдена."}</p><div class="go"><a class="btn ${i===0&&!due?"main":""}" href="${b.pagina?esc(b.pagina):"dag.html?d="+esc(b.id)}">${n?"Открыть":"Начать"}</a></div></section>`;
