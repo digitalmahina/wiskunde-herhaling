@@ -53,7 +53,7 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 .kop{font-size:15px;color:var(--soft);margin:0 0 6px} .kop.o,.kop.p{font-weight:700} .kop.o{color:var(--o)} .kop.p{color:var(--p)} p.lab+.kop{margin-top:-2px}
 .zin{display:flex;flex-wrap:wrap;gap:6px 4px} .zin button{min-height:44px;padding:4px 7px;font-size:18px;border-color:transparent;border-bottom-color:var(--line);border-radius:8px}
 .zin.o [aria-pressed=true]{background:var(--o-bg);color:var(--o);border-color:var(--o);font-weight:650} .zin.p [aria-pressed=true]{background:var(--p-bg);color:var(--p);border-color:var(--p);font-weight:650}
-.nr{color:var(--soft);font-weight:500;font-size:.85em} .gap{display:inline-block;width:2.6em;border-bottom:2px solid currentColor;opacity:.55}
+.nr{color:var(--soft);font-weight:500;font-size:.85em} .hoed{position:relative;display:inline-block} .hoed::after{content:"ˆ";position:absolute;left:0;right:0;top:-.38em;text-align:center} .gap{display:inline-block;width:2.6em;border-bottom:2px solid currentColor;opacity:.55}
 .regel{border-radius:12px;background:var(--pick);padding:10px 12px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .hint{min-height:22px;margin:8px 0 0;color:var(--soft);font-size:15px}
@@ -69,7 +69,7 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=5"></script>
+<script src="gemeen.js?v=6"></script>
 <script>
 const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run"; // расписание повторений считает gemeen.js
 const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -78,8 +78,8 @@ function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 function plus(day,n){const [y,m,d]=day.split("-").map(Number),x=new Date(y,m-1,d+n);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`}
 const nice=day=>{const [y,m,d]=day.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("ru",{day:"numeric",month:"long"})};
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
-const lab=r=>(r.nr?`<span class="nr">${esc(r.nr)}</span> `:"")+r.label.replace("{}",'<span class="gap"></span>');
-const vr=n=>`${n} ${plural(n,"вопрос","вопроса","вопросов")}`;
+const lab=r=>(r.nr?`<span class="nr">${esc(r.nr)}${/^\d+$/.test(r.nr)?")":""}</span> `:"")+r.label.replace("{}",'<span class="gap"></span>');
+const vr=n=>`${n} ${plural(n,"вопрос","вопроса","вопросов")}`, zd=n=>`${n} ${plural(n,"задание","задания","заданий")}`, tm=n=>`${n} ${plural(n,"тема","темы","тем")}`;
 let index=null, key=null; const banks={};
 
 async function getKey(){
@@ -104,17 +104,17 @@ const verdict=as=>as.some(a=>a.res===0)?["r","не усвоено"]:as.every(a=>
 const head=p=>p>=80?"Блок усвоен":p>=50?"Усвоен частично":"Блок пока не усвоен";
 
 // ---------- повторение ----------
-const state=()=>read(STORE,{q:{},runs:[]}), mem=()=>R.memory(R.events(R.local())).filter(s=>index.blokken.some(b=>b.id===s.b)), naam=id=>index.blokken.find(b=>b.id===id).naam, VAK=R.VAK;
-function record(blok,answers,mode,at=Math.floor(Date.now()/60000)){ const st=state(); while(st.runs.some(x=>x.b===blok&&x.t===at)) at++; st.runs.push({b:blok,t:at,m:mode,a:answers}); st.runs=st.runs.sort((x,y)=>x.t-y.t).slice(-400); write(STORE,st) }
+const state=()=>read(STORE,{q:{},runs:[]}), mem=()=>R.memory(R.events(R.local())), VAK=R.VAK;
+function record(blok,answers,mode,at){ const st=state(); st.runs.push({b:blok,t:at,m:mode,a:answers}); st.runs=st.runs.sort((x,y)=>x.t-y.t).slice(-400); write(STORE,st) }
 // незаконченная проверка: {m, items:[[блок,вопрос,ещё раз]], i, a}; раньше была одна на блок
-function getRun(){ const r=read(RUN,null); if(r&&r.ids){ r.items=r.ids.map(x=>[r.b,x]); r.a.forEach(a=>a.b=r.b); delete r.ids; delete r.b } return r&&r.items&&r.items.every(x=>index.blokken.some(b=>b.id===x[0]))?r:null }
+function getRun(){ const r=read(RUN,null); if(r&&r.ids){ r.items=r.ids.map(x=>[r.b,x]); r.a.forEach(a=>a.b=r.b); delete r.ids; delete r.b } return r&&r.items&&r.items.every(x=>R.blok(x[0]))?r:null }
 
 // ---------- экраны ----------
 function home(){
   const st=state(), run=getRun(), M=mem(), D=R.due(M); let h=`<h1>Проверка и повторение</h1><p class="soft">Без роликов, листов и подсказок. Бумага и карандаш можно, калькулятор и словарь нельзя.</p>`;
   if(!key) h+=`<div class="card"><p>Вопросы открываются по семейной ссылке. Попроси её у взрослых.</p></div>`;
-  if(M.length){ const rep=run&&run.m==="h", all=R.cards(D).length, n=R.sessie(D).length;
-    h+=`<section class="card"><h2 style="margin-top:0">Повторение</h2><p>${D.length?`Сегодня ${vr(all)}${all>n?`, сначала ${n} самых слабых`:""}.`:`Сегодня повторять нечего. Следующее: ${esc(nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`}</p><div class="two" style="grid-template-columns:1fr">${n&&run&&run.m==="o"&&run.i>0?`<p class="soft" style="margin:0">Сначала закончи начатую проверку.</p>`:key&&rep?`<button class="main" data-go="resume">Продолжить, ${run.i+1} из ${run.items.length}</button>`:key&&n?`<button class="main" data-go="h">Повторить ${vr(n)}</button>`:""}<a class="btn" href="geheugen.html">Кривая забывания</a></div></section>` }
+  if(M.length){ const rep=run&&run.m==="h", n=R.sessie(D).length;
+    h+=`<section class="card"><h2 style="margin-top:0">Повторение</h2><p>${D.length?`Сегодня ${tm(D.length)}, ${zd(n)}. ${R.wat(D)}${D.length>R.SESSIE?" Сначала самые слабые темы.":""}`:`Сегодня повторять нечего. Следующее: ${esc(nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`}</p><div class="two" style="grid-template-columns:1fr">${n&&run&&run.m==="o"&&run.i>0?`<p class="soft" style="margin:0">Сначала закончи начатую проверку.</p>`:key&&rep?`<button class="main" data-go="resume">Продолжить, ${run.i+1} из ${run.items.length}</button>`:key&&n?`<button class="main" data-go="h">Повторить, ${zd(n)}</button>`:""}<a class="btn" href="geheugen.html">Кривая забывания</a></div></section>` }
   for(const b of [...index.blokken].reverse()){
     const runs=st.runs.filter(r=>r.b===b.id), last=runs.filter(r=>r.m==="o").pop(), mine=run&&run.m==="o"&&run.items[0][0]===b.id;
     h+=`<section class="card"><h2 style="margin-top:0">${esc(b.naam)}</h2>`;
@@ -134,15 +134,16 @@ async function start(id,mode){
   const items=mode==="h"?R.sessie(R.due(mem())):(await bank(id)).vragen.map(q=>[id,q.id]);
   if(!items.length) return home(); write(RUN,{m:mode,items:shuffle(items),i:0,a:[]}); ask();
 }
+const eigen=q=>q.rijen.length>1&&!q.rijen[0].opties[0].startsWith("A: ")&&q.rijen.some(r=>r.opties.join()!==q.rijen[0].opties.join()); // у каждой строки свои варианты: порядок можно менять
 let given=[], TL="nl"; // TL – язык вопросов: нидерландский или французский
 async function ask(){
   const run=getRun(); if(!run) return home(); if(run.i>=run.items.length) return finish();
-  const [bid,qid,again,idx]=run.items[run.i], b=await bank(bid), q=idx?kaart(b,qid/RIJ,idx):b.vragen.find(x=>x.id===qid), vak=(index.blokken.find(x=>x.id===bid)||{}).vak; TL=R.taal(vak);
+  const [bid,qid,again,idx]=run.items[run.i], b=await bank(bid), q=idx?kaart(b,qid/RIJ,idx):b.vragen.find(x=>x.id===qid), vak=(R.blok(bid)||{}).vak; TL=R.taal(vak);
   given=q.rijen?q.rijen.map(()=>""):[];
   let h=`<div class="bar" aria-hidden="true">${run.items.map((_,i)=>`<b class="${i<=run.i?"on":""}"></b>`).join("")}</div><p class="soft small">${run.m==="h"?`${VAK[vak]||""}. `:""}${again?"Ещё раз: здесь была ошибка":`Вопрос ${run.i+1} из ${run.items.length}${idx?". Ошибки из задания":""}`}</p><section class="card">${idx?"":`<p class="q" lang="${TL}">${q.vraag}</p>`}`;
   if(q.svg) h+=`<div class="fig">${q.svg}</div>`; if(q.beeld) h+=`<div class="fig"><button type="button" class="zoom" data-zoom aria-pressed="false"><img alt="${esc(q.beeldtekst||"")}" src="${q.beeld}"></button><p class="hint">Нажми на картинку, чтобы увеличить. Увеличенную можно двигать.</p></div>`;
   const opt=(o,i,role)=>`<button type="button" data-r="${i}" data-o="${esc(o)}" ${role}>${esc(o)}</button>`;
-  if(idx) h+=kaartRijen(q); else if(q.type==="fill") q.rijen.forEach((r,i)=>{h+=`<div class="row ${r.opties.some(o=>o.length>22)?"list":""}"><p class="lab" lang="${TL}">${lab(r)}</p><div class="opts" role="group">${r.opties.map(o=>opt(o,i,'aria-pressed="false"')).join("")}</div></div>`});
+  if(idx) h+=kaartRijen(q); else if(q.type==="fill") q.rijen.forEach((r,i)=>{const O=run.m==="h"&&eigen(q)?shuffle(r.opties):r.opties; h+=`<div class="row ${r.opties.some(o=>o.length>22)?"list":""}"><p class="lab" lang="${TL}">${lab(r)}</p><div class="opts" role="group">${O.map(o=>opt(o,i,'aria-pressed="false"')).join("")}</div></div>`});
   else if(q.type==="num") q.rijen.forEach((r,i)=>{h+=`<div class="row num"><label class="lab" for="n${i}">${lab(r)}</label>${r.eenheid?"":`<button type="button" data-sign="${i}" aria-label="Поменять знак">+/−</button>`}<input id="n${i}" data-n="${i}" inputmode="decimal" autocomplete="off">${r.eenheid?`<span>${esc(r.eenheid)}</span>`:""}</div>`});
   else if(q.type==="text") q.rijen.forEach((r,i)=>{h+=`<div class="row ${r.label.length<=16?"kort":""}"><label class="lab" for="n${i}" lang="${TL}">${lab(r)}</label><input class="txt" id="n${i}" data-n="${i}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></div>`});
   else h+=`<div class="list"><div class="opts" role="group">${shuffle(q.opties).map(o=>opt(o,0,'aria-pressed="false"')).join("")}</div></div>`;
@@ -164,8 +165,8 @@ async function answer(sure,skip){
     app.innerHTML=`<p class="soft small" style="margin-top:22px">Вопрос ${run.i} из ${run.items.length}</p>${review(b,a)}<button class="main wide" data-next>${run.i<run.items.length?"Дальше":"К результату"}</button>`; scrollTo(0,0) }
   else ask();
 }
-function finish(){ const run=getRun(), t=Math.floor(Date.now()/60000), L=[]; write(RUN,null);
-  for(const id of new Set(run.a.map(a=>a.b))){ const a=run.a.filter(x=>x.b===id).map(({b,...x})=>x); record(id,a,run.m,t); L.push({b:id,t,m:run.m,a}) }
+function finish(){ const run=getRun(), ids=[...new Set(run.a.map(a=>a.b))], L=[]; let t=Math.floor(Date.now()/60000); write(RUN,null); while(state().runs.some(x=>x.t===t)) t++; // у частей одного повторения общее время
+  for(const id of ids){ const a=run.a.filter(x=>x.b===id).map(({b,...x})=>x); record(id,a,run.m,t); L.push({b:id,t,m:run.m,a}) }
   L.length?result(L,false):home() }
 
 // карточка из строк задания: idx – места для ответа, как их считает R.vakken
@@ -190,23 +191,28 @@ function review(b,a){
   const th=b.themas.find(t=>t.id===q.thema);
   return `<section class="card"><span class="tag ${v[0]}">${v[1]}</span><p class="q" lang="${TL}" style="font-size:18px;margin-bottom:6px">${q.vraag}</p>${q.svg?`<div class="fig">${q.svg}</div>`:""}<ul class="ans">${l}</ul><p class="regel" lang="nl">${q.regel} <span class="soft small">${esc(q.regelbron)}</span></p><p class="soft">${q.uitleg}</p><p class="small soft">${esc(q.bron)}. <a href="https://www.youtube.com/watch?v=${esc(th.video)}" target="_blank" rel="noopener noreferrer">Ролик по теме</a></p></section>`;
 }
+// Новое – задание из запаса, которого раньше не было. Старое – вопрос, который уже видели.
+const isNieuw=(r,a)=>r.b.startsWith("zapas-")&&!state().runs.some(q=>q.b===r.b&&q.t<r.t&&q.a.some(y=>y.id===a.id));
+function splits(L){ const N=[0,0],O=[0,0],P={}; for(const r of L) for(const a of fold(r.a)){ const nw=isNieuw(r,a), ok=points(a)===1, k=(R.tema(r.b,R.themaOf(R.blok(r.b),a.id))||{}).k, X=nw?N:O; X[1]++; if(ok) X[0]++; const p=P[k]=P[k]||{}; if(nw) p.n=(p.n??true)&&ok; else p.o=(p.o??true)&&ok }
+  if(!N[1]) return ""; const los=Object.values(P).some(p=>p.o===true&&p.n===false);
+  return `<p>Новые задания: ${N[0]} из ${N[1]} твёрдо.${O[1]?` Старые вопросы: ${O[0]} из ${O[1]}.`:""}</p>${los?`<p class="small soft">Есть тема, где старый вопрос верен, а новое задание нет. Похоже, запомнился ответ, а не правило: прочти правило в разборе ещё раз.</p>`:""}` }
 async function result(L,shared){
-  L=L.filter(r=>index.blokken.some(x=>x.id===r.b)); if(!L.length) return home(); if(key) await R.regrade(L);
+  L=L.filter(r=>R.blok(r.b)); if(!L.length) return home(); if(key) await R.regrade(L);
   const A=L.flatMap(r=>fold(r.a)), p=avg(A), full=L[0].m==="o", when=R.hm(L[0].t);
   const good=A.filter(a=>points(a)===1).length, doubt=A.filter(a=>a.res===2&&!a.sure).length, part=A.filter(a=>a.res===1).length, bad=A.filter(a=>a.res===0).length;
-  let h=`<h1>${shared?"Присланный результат":full?"Оценка":"Повторение"}</h1><p class="soft">${L.map(r=>esc(naam(r.b))).join(". ")}. Пройдено ${esc(nice(dayOf(L[0].t)))}, ${when}</p>
+  let h=`<h1>${shared?"Присланный результат":full?"Оценка":"Повторение"}</h1><p class="soft">${esc(full?R.blok(L[0].b).naam:[...new Set(L.map(r=>VAK[R.blok(r.b).vak]))].join(", "))}. Пройдено ${esc(nice(dayOf(L[0].t)))}, ${when}</p>
   <section class="card"><div class="big"><strong>${p} %</strong><span>${full?head(p):`${good} из ${A.length} твёрдо`}</span></div>
   <p>Твёрдо верно: ${good}. Верно с сомнением: ${doubt}. Частично: ${part}. Неверно или «не знаю»: ${bad}.</p>
-  ${full?`<p class="small soft">Это оценка на день проверки. Осталось ли надолго, покажут повторения.</p>`:""}</section>`;
+  ${full?`<p class="small soft">Это оценка на день проверки. Осталось ли надолго, покажут повторения.</p>`:splits(L)}</section>`;
   h+=`<section class="card"><h2 style="margin-top:0">По темам</h2><ul class="themes">`;
-  const T=L.flatMap(r=>{const m=index.blokken.find(x=>x.id===r.b); return m.themas.map(t=>({t,L:R.taal(m.vak),as:fold(r.a).filter(a=>R.themaOf(m,a.id)===t.id)}))}).filter(x=>x.as.length);
+  const per={}; for(const r of L){ const m=R.blok(r.b); for(const a of fold(r.a)){ const th=R.themaOf(m,a.id), v=full?{k:th,t:m.themas.find(x=>x.id===th),vak:m.vak}:R.tema(r.b,th); if(v&&v.t) (per[v.k]=per[v.k]||{t:v.t,L:R.taal(v.vak),as:[]}).as.push(a) } } const T=Object.values(per);
   const rank={r:0,y:1,g:2}; T.sort((x,y)=>rank[verdict(x.as)[0]]-rank[verdict(y.as)[0]]);
   for(const {t,L:TL,as} of T){const v=verdict(as); h+=`<li><span lang="${TL}">${v[0]==="g"?esc(t.nl):`<a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">${esc(t.nl)}</a>`}</span><span class="tag ${v[0]}">${v[1]}</span></li>`}
   h+=`</ul>${T.some(x=>verdict(x.as)[0]!=="g")?`<p class="small soft">Названия со ссылкой ведут к ролику, который стоит пересмотреть.</p>`:""}</section>`;
-  if(!shared){ const M=mem(), D=R.due(M), nx=Math.min(...M.map(s=>s.due)), n=R.cards(M.filter(s=>s.due===nx)).length;
-    if(key&&D.length&&!full) h+=`<button class="wide main" data-go="h">Повторить ещё ${vr(R.sessie(D).length)}</button><div style="height:10px"></div>`;
+  if(!shared){ const M=mem(), D=R.due(M), nx=Math.min(...M.map(s=>s.due)), n=M.filter(s=>s.due===nx).length;
+    if(key&&D.length&&!full) h+=`<button class="wide main" data-go="h">Повторить ещё ${zd(R.sessie(D).length)}</button><div style="height:10px"></div>`;
     h+=`<button class="${D.length&&!full?"":"main "}wide" id="send">Отправить результат</button><p class="hint" id="hint" role="status"></p>`;
-    if(!D.length&&M.length) h+=`<p><b>Следующее повторение: ${esc(nice(R.dd(nx)))}, ${vr(n)}.</b></p>`; }
+    if(!D.length&&M.length) h+=`<p><b>Следующее повторение: ${esc(nice(R.dd(nx)))}, ${tm(n)}.</b></p>`; }
   else if(L.some(r=>!state().runs.some(x=>x.b===r.b&&x.t===r.t))) h+=`<button class="wide" id="keep">Сохранить на этом устройстве</button><p class="hint" id="hint" role="status">Результат появится в журнале и на кривой забывания.</p>`;
   app.innerHTML=h+`<div id="more"></div><p><a class="btn" href="geheugen.html">Кривая забывания</a> <a class="btn" href="./">Результаты по дням</a></p><p><button class="quiet" data-go="home">Ко всем проверкам</button></p>`; scrollTo(0,0);
   const kp=document.getElementById("keep"); if(kp) kp.onclick=()=>{ L.filter(r=>!state().runs.some(x=>x.b===r.b&&x.t===r.t)).forEach(r=>record(r.b,r.a,r.m,r.t)); kp.remove(); document.getElementById("hint").textContent="Сохранено." };
@@ -245,10 +251,10 @@ app.addEventListener("keydown",e=>{ if(e.key!=="Enter"||!e.target.classList.cont
 app.addEventListener("input",e=>{if(e.target.dataset.n!==undefined) given[+e.target.dataset.n]=e.target.value.trim()});
 function fail(e){ app.innerHTML=`<h1>Не открылось</h1><p>${e&&e.name==="OperationError"?"Ссылка неполная: ключ не подошёл. Попроси её ещё раз.":"Проверь интернет и обнови страницу."}</p>` }
 async function boot(){
-  try{ index=index||await (await fetch("bank/index.json",{cache:"no-cache"})).json(); key=await getKey();
+  try{ index=await R.getIndex(); key=await getKey();
     const r=new URLSearchParams(location.hash.slice(1)).get("r");
-    if(r){const x=r.split(".").slice(0,6).map(unpack); if(x.every(Boolean)) return void result(x,true); app.innerHTML=`<h1>Ссылка неполная</h1><p>Попроси прислать результат ещё раз.</p>`; return}
-    const own=/^#t=(\d{4}-\d\d-\d\d(?:-[a-z]{2})?)~(\d+)$/.exec(location.hash); if(own){const x=state().runs.find(q=>q.b===own[1]&&q.t===+own[2]); if(x) return void result([x],false)}
+    if(r){const x=r.split(".").slice(0,12).map(unpack); if(x.every(Boolean)) return void result(x,true); app.innerHTML=`<h1>Ссылка неполная</h1><p>Попроси прислать результат ещё раз.</p>`; return}
+    const own=/^#t=(h|zapas-[a-z]{2}|\d{4}-\d\d-\d\d(?:-[a-z]{2})?)~(\d+)$/.exec(location.hash); if(own){const x=state().runs.filter(q=>(own[1]==="h"?q.m==="h":q.b===own[1])&&q.t===+own[2]); if(x.length) return void result(x,false)}
     if(key){ await bank(index.blokken[0].id); await R.regradeOwn() }
     if(/^#m=h$/.test(location.hash)&&key){ history.replaceState(null,"",location.pathname); const run=getRun(); if(run&&run.m==="h") return void ask(); if(run&&run.i>0) return home(); return void start("","h").catch(fail) }
     home();

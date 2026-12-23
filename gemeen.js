@@ -12,7 +12,7 @@ const R=(()=>{
   function named(id){const day=id.slice(0,10), y=new Date();y.setDate(y.getDate()-1);return day===today()?`Сегодня, ${nice(day)}`:day===iso(y)?`Вчера, ${nice(day)}`:nice(day).replace(/^./,c=>c.toUpperCase())}
   const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
   const level=(n,of)=>n/of>=.8?"g":n/of>=.5?"y":"r";
-  const isId=s=>/^\d{4}-\d\d-\d\d(-[a-z]{2})?$/.test(s); // дата, а у второго блока за день ещё и предмет: 2026-12-23-wi
+  const isId=s=>/^(\d{4}-\d\d-\d\d(-[a-z]{2})?|zapas-[a-z]{2})$/.test(s); // дата, а у второго блока за день ещё и предмет: 2026-12-23-wi
   // сравнение написанного: регистр, лишние пробелы, многоточия и точка в конце не важны
   const norm=s=>String(s??"").normalize("NFC").toLowerCase().replace(/ĳ/g,"ij").replace(/[’‘ʼ`´]/g,"'").replace(/' +/g,"'").replace(/…|\.{2,}/g," ").replace(/[.,!?;:]+$/,"").replace(/\s+/g," ").trim();
 
@@ -31,7 +31,7 @@ const R=(()=>{
 
   // ---------- банк ----------
   let index=null, key; const banks={};
-  async function getIndex(){ return index=index||await (await fetch("bank/index.json",{cache:"no-cache"})).json() }
+  async function getIndex(){ if(!index){ const j=await (await fetch("bank/index.json",{cache:"no-cache"})).json(); j.zapas=j.zapas||[]; index=j } return index }
   async function getKey(){
     if(key!==undefined) return key;
     let k=new URLSearchParams(location.hash.slice(1)).get("k"); try{if(!k)k=localStorage.getItem(PKEY)}catch(e){}
@@ -84,32 +84,49 @@ const R=(()=>{
   async function regradeOwn(){ const st=read(TOETS,{runs:[]}); if((st.runs||[]).length&&await regrade(st.runs)) write(TOETS,st) }
 
   // ---------- кривая забывания ----------
-  // Ступени: 1, 3, 7, 16, 35 дней, дальше раз в 35. В день повторения расчёт даёт 80 %.
+  // Срок есть у темы, а не у вопроса. Ступени: 1, 3, 7, 16, 35 дней, дальше раз в 35. В день повторения расчёт даёт 80 %.
   // Форма R = 1/√(1 + c·дни/ступень), такая же степенная кривая в алгоритме FSRS (Anki).
   // После ошибки или сомнения: ступень 1 и старт с 80 %, а не со 100 %.
   const STEPS=[0,1,3,7,16,35], GOAL=.8, C=1/(GOAL*GOAL)-1, SESSIE=12;
   const dn=day=>{const [y,m,d]=day.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5}, dd=n=>new Date(n*864e5).toISOString().slice(0,10);
   const curve=(g,x)=>g.k/Math.sqrt(1+C*Math.max(0,x-g.x)/g.iv);
-  // Ошибки из заданий под роликами: строка попадает в повторение после первой ошибки. Верный ответ в тот же день не считается.
+  // Ошибки из заданий под роликами: тема попадает в повторение после первой ошибки. Верный ответ в тот же день не считается.
   function fromWork(d){ const out=[]; for(const b in d) for(const th in d[b]){ const seen={};
       for(const a of [...d[b][th]].sort((x,y)=>x.t-y.t)){ const x=dn(dayOf(a.t)), bad=new Map(a.w||[]), L=[]; bad.forEach((g,i)=>{seen[i]=x; L.push({id:th*RIJ+i,res:0,sure:1,g:[g]})});
         for(const i in seen) if(!bad.has(+i)&&x>seen[i]) L.push({id:th*RIJ+ +i,res:2,sure:1,g:[]}); if(L.length) out.push({b,t:a.t,m:"d",a:L}) } } return out }
   const events=j=>[...j.r,...fromWork(j.d)];
+  const blok=id=>index.blokken.find(b=>b.id===id)||index.zapas.find(b=>b.id===id);
+  // Одна тема может прийти из двух блоков. Тема запаса их объединяет: uit – [[блок, тема], …].
+  function tema(b,th){
+    for(const z of index.zapas) for(const t of z.themas) if(z.id===b?t.id===th:t.uit.some(u=>u[0]===b&&u[1]===th)) return {k:z.id+"/"+t.id,b:z.id,th,t,vak:z.vak,nw:z.vragen.filter(q=>q.thema===t.id)};
+    const B=blok(b), t=B&&B.themas.find(x=>x.id===th); return t?{k:b+"/"+th,b,th,t,vak:B.vak,nw:B.vragen.filter(q=>q.thema===th)}:null }
   function memory(runs){
-    const M={}; for(const r of [...runs].sort((a,b)=>a.t-b.t)){ const x=dn(dayOf(r.t));
-      for(const a of r.a){ const s=M[r.b+"/"+a.id]=M[r.b+"/"+a.id]||{b:r.b,id:a.id,box:0,due:null,segs:[],ev:[]}, ok=points(a)===1, prev=s.segs[s.segs.length-1];
-        if(prev&&x>prev.x) s.ev.push({gap:x-prev.x,ok,p:curve(prev,x)});
-        if(!ok) s.box=1; else if(!s.box||s.due<=x) s.box=Math.min(5,s.box+1);
-        s.due=x+STEPS[s.box]; s.segs.push({x,k:ok?1:GOAL,iv:STEPS[s.box]}) } }
-    const L=Object.values(M), n={}, k=s=>isRow(s.id)?s.b+"/"+Math.floor(s.id/RIJ):""; L.forEach(s=>{n[k(s)]=(n[k(s)]||0)+1}); L.forEach(s=>{s.w=isRow(s.id)?1/n[k(s)]:1}); // вес: строки темы вместе весят как один вопрос
-    return L;
+    const M={}; for(const r of [...runs].sort((a,b)=>a.t-b.t)){ const B=blok(r.b), x=dn(dayOf(r.t)); if(!B) continue;
+      for(const a of fold(r.a)){ const v=tema(r.b,themaOf(B,a.id)); if(!v) continue; const s=M[v.k]=M[v.k]||{...v,days:[]}; let d=s.days[s.days.length-1]; if(!d||d.x!==x) s.days.push(d={x,L:[]}); d.L.push({q:r.b+"/"+a.id,p:points(a),m:r.m}) } }
+    return Object.values(M).map(s=>{ let box=0,due=null; const segs=[],ev=[],seen=new Map(); let ok;
+      for(const {x,L} of s.days){ const prev=segs[segs.length-1]; ok=L.every(a=>a.p===1); // день удался, если по теме всё верно и уверенно
+        for(const a of L){ const old=seen.get(a.q); if(prev&&a.m!=="d") ev.push({gap:x-prev.x,ok:a.p===1,p:curve(prev,x),nieuw:!old}); seen.set(a.q,{x,ok:a.p===1,mis:a.p<1||!!(old&&old.mis)}) }
+        if(!ok) box=1; else if(!box||due<=x) box=Math.min(5,box+1);
+        due=x+STEPS[box]; segs.push({x,k:ok?1:GOAL,iv:STEPS[box]}) }
+      const L=s.days[s.days.length-1].L; return {...s,box,due,segs,ev,seen,ok,score:mean(L.map(a=>a.p)),nw:s.nw.filter(q=>!seen.has(s.b+"/"+q.id)),w:1} });
   }
   const recall=(s,x)=>curve(s.segs[s.segs.length-1],x);
   const mean=L=>L.length?L.reduce((a,b)=>a+b,0)/L.length:0, wmean=(L,f)=>{const w=L.reduce((a,s)=>a+s.w,0);return w?L.reduce((a,s)=>a+s.w*f(s),0)/w:0};
-  // карточки: вопрос [блок,номер] или строки одной темы [блок,1000·тема,0,[места]], до 8 строк
-  function cards(L){ const out=[],C={}; for(const s of L){ if(!isRow(s.id)){out.push([s.b,s.id]);continue} const th=Math.floor(s.id/RIJ),k=s.b+"/"+th; if(!C[k]||C[k][3].length>=8) out.push(C[k]=[s.b,th*RIJ,0,[]]); C[k][3].push(s.id%RIJ) } out.forEach(c=>c[3]&&c[3].sort((a,b)=>a-b)); return out }
-  const sessie=L=>{const seen=new Set(); return cards(L).filter(c=>{const k=c[0]+"/"+c[1]; return seen.has(k)?false:seen.add(k)}).slice(0,SESSIE)};
-  const due=(M,x=dn(today()))=>M.filter(s=>s.due<=x).sort((a,b)=>recall(a,x)-recall(b,x));
+  // Что дать по теме сегодня. Через день – следующее новое задание, через 3 дня – с письменным ответом, с 7 дней – смешанное.
+  // Через 16 и 35 дней к новому добавляется старый вопрос для сравнения. После ошибки – второе новое, если запас позволяет.
+  function kaarten(s){
+    const N=[...s.nw], voor=s.box===2?q=>q.s:s.box>=3?q=>q.x:null; if(voor){ const i=N.findIndex(voor); if(i>0) N.unshift(...N.splice(i,1)) }
+    const old=[...s.seen].map(([k,v])=>{const i=k.lastIndexOf("/");return {b:k.slice(0,i),id:+k.slice(i+1),...v}}).filter(o=>!isRow(o.id)&&(blok(o.b)||{vragen:[]}).vragen.some(q=>q.id===o.id)).sort((a,b)=>a.x-b.x||(a.b+a.id<b.b+b.id?-1:1));
+    const vgl=[...old].sort((a,b)=>b.mis-a.mis)[0], K=o=>[o.b,o.id], nieuw=q=>[s.b,q.id], out=[];
+    if(N.length) out.push(nieuw(N[0])); else if(old.length) out.push(K(old[0])); // запас кончился: то, что не видели дольше всего
+    if(s.box>=4){ const o=N.length?vgl:old[1]; if(o) out.push(K(o)) } else if(!s.ok&&N.length>2) out.push(nieuw(N[1]));
+    return out }
+  // Пара «новое + старое для сравнения» идёт целиком. Второе новое после ошибки – только если осталось место.
+  function sessie(L){ const out=[], extra=[]; for(const s of L){ const p=kaarten(s), v=s.box>=4?p:p.slice(0,1); if(out.length+v.length>SESSIE) break; out.push(...v); if(s.box<4&&p[1]) extra.push(p[1]) }
+    return [...out,...extra].slice(0,SESSIE) }
+  // Что внутри: всё новое или есть и старые вопросы.
+  const wat=L=>{ const S=sessie(L), n=S.filter(([b,id])=>L.some(s=>s.b===b&&s.nw.some(q=>q.id===id))).length; return n===S.length?"Задания новые, на то же правило.":`Новых заданий: ${n}, старых вопросов: ${S.length-n}.` };
+  const due=(M,x=dn(today()))=>M.filter(s=>s.due<=x).sort((a,b)=>recall(a,x)-recall(b,x)||a.score-b.score||a.due-b.due);
   // прогноз: каждое повторение вовремя и верно
   function planned(s,x0,x1){ const segs=[...s.segs], rep=[]; let box=s.box,d=Math.max(s.due,x0); while(d<=x1){ box=Math.min(5,box+1); segs.push({x:d,k:1,iv:STEPS[box]}); rep.push(d); d+=STEPS[box] } return {segs,rep} }
 
@@ -120,13 +137,13 @@ const R=(()=>{
   function pack(j){
     const from=now()-14*1440, d={}; for(const b in j.d) for(const t in j.d[b]){const A=j.d[b][t].filter(a=>a.t>=from), D=A.map(a=>dayOf(a.t)), L=A.filter((a,i)=>D.indexOf(D[i])===i||D.lastIndexOf(D[i])===i).slice(-6); // первая и последняя попытка дня
       if(L.length)(d[b]=d[b]||{})[t]=L.map(a=>[a.t,a.n,a.of,a.n2??-1,a.w||[]])}
-    const r=j.r.filter(x=>x.t>=from).slice(-12).map(x=>[x.b,x.t,x.m,x.a.map(a=>[a.id,a.res,a.sure,a.res===2?[]:a.g])]); // верные ответы не пересылаем: они есть в банке
+    const r=j.r.filter(x=>x.t>=from).slice(-40).map(x=>[x.b,x.t,x.m,x.a.map(a=>[a.id,a.res,a.sure,a.res===2?[]:a.g])]); // верные ответы не пересылаем: они есть в банке
     return b64(JSON.stringify([1,d,r,j.w]));
   }
   function unpack(s){ try{
     const [v,d,r,w]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
     for(const b in d){ if(!isId(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,60)])} }) }
-    const Rr=r.slice(0,30).map(([b,t,m,a])=>{ if(!isId(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g])=>({id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
+    const Rr=r.slice(0,60).map(([b,t,m,a])=>{ if(!isId(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g])=>({id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
     return {d:D,r:Rr,w:String(w||"").slice(0,120)} }catch(e){return null} }
 
   const LAB={g:"без ошибок",y:"получается",r:"много ошибок"};
@@ -135,12 +152,12 @@ const R=(()=>{
     for(const b in j.d){ const B=ix.find(x=>x.id===b); if(!B) continue; const per={};
       for(const th in j.d[b]) for(const a of j.d[b][th]){const k=dayOf(a.t);((per[k]=per[k]||{})[th]=per[k][th]||[]).push(a)}
       for(const day in per) put(day,{k:"d",B,th:per[day],t:Math.max(...Object.values(per[day]).flat().map(a=>a.t))}) }
-    for(const r of j.r){ const B=ix.find(x=>x.id===r.b); if(B&&r.a.length) put(dayOf(r.t),{k:"r",B,r,t:r.t}) }
+    const H={}; for(const r of j.r){ const B=blok(r.b); if(!B||!r.a.length) continue; if(r.m==="o"){put(dayOf(r.t),{k:"r",naam:B.naam,L:[r],t:r.t});continue} if(!H[r.t]) put(dayOf(r.t),H[r.t]={k:"r",L:[],V:new Set(),t:r.t}); H[r.t].L.push(r); H[r.t].V.add(VAK[B.vak]||B.vak) } // повторение по трём предметам – одна строка
     { const M=marks(j.w), B=ix.find(x=>x.id==="2026-12-21"), per={}; if(B) M.forEach(m=>{const k=dayOf(m.t);(per[k]=per[k]||[]).push(m)}); for(const day in per) put(day,{k:"w",B,M:per[day],t:Math.max(...per[day].map(m=>m.t))}) }
     let h=""; for(const day of Object.keys(days).sort().reverse()){
       h+=`<section class="day"><h3>${esc(named(day))}</h3>`;
       for(const e of days[day].sort((x,y)=>x.t-y.t)){
-        if(e.k==="r"){ const p=percent(e.r.a); h+=`<a class="line" href="toets.html#${shared?"r="+packRun(e.r):`t=${e.r.b}~${e.r.t}`}"><span><b>${e.r.m==="o"?"Проверка":"Повторение"}.</b> ${esc(e.B.naam)}, ${hm(e.t)}</span><span class="tag ${level(p,100)}">${p} %</span></a>` }
+        if(e.k==="r"){ const p=avg(e.L.flatMap(r=>fold(r.a))); h+=`<a class="line" href="toets.html#${shared?"r="+e.L.map(packRun).join("."):`t=${e.V?"h":e.L[0].b}~${e.t}`}"><span><b>${e.V?"Повторение":"Проверка"}.</b> ${esc(e.V?[...e.V].join(", "):e.naam)}, ${hm(e.t)}</span><span class="tag ${level(p,100)}">${p} %</span></a>` }
         if(e.k==="w"){ const c=k=>e.M.filter(m=>m.c===k).length; h+=`<details><summary><span><b>Ролики.</b> ${esc(e.B.naam)}, сделано ${e.M.length} из 8</span></summary><ul>${e.M.map(m=>`<li><span lang="nl">${esc(e.B.themas[m.i].nl)}</span><span class="tag ${m.c}">${LAB[m.c]}</span></li>`).join("")}</ul></details>` }
         if(e.k==="d"){ const T=e.B.themas.filter(t=>e.th[t.id]), first=T.map(t=>e.th[t.id][0]), n=first.reduce((s,a)=>s+a.n,0), of=first.reduce((s,a)=>s+a.of,0);
           const b=e.B.vak&&await bank(e.B.id).catch(()=>null);
@@ -159,5 +176,5 @@ const R=(()=>{
     if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:"Результаты",text:"Результаты повторения",url});return}catch(e){if(e.name==="AbortError")return}}
     try{await navigator.clipboard.writeText(url);hint("Ссылка скопирована")}catch(e){prompt("Скопируй ссылку:",url)}
   }
-  return {VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,cards,sessie,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
+  return {VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
 })();

@@ -50,7 +50,7 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <body class="barred">
 <main id="app"><p class="soft">Загружаю…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Результаты</a></div></div>
-<script src="gemeen.js?v=5"></script>
+<script src="gemeen.js?v=6"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
 let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(); // seen: ролик уже включали, теперь главное – задание
@@ -102,7 +102,7 @@ function renderWork(){
     h+=`</div>` });
   const n=d.s?V.filter((v,i)=>st(i)==="ok").length:0;
   if(d.s) h+=`<p class="regel" lang="nl" id="regel">${o.regel} <span class="soft small" lang="ru">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p>`;
-  h+=`<p class="hint" id="hint" role="status">${d.s===1?`Верно ${n} из ${V.length}. Прочитай правило и исправь остальное. Завтра эти строки вернутся в повторении.`:d.s===2?(n===V.length?"Всё верно.":`Верно ${n} из ${V.length}.`):""}</p>`;
+  h+=`<p class="hint" id="hint" role="status">${d.s===1?`Верно ${n} из ${V.length}. Прочитай правило и исправь остальное. Завтра эта тема вернётся с новым заданием.`:d.s===2?(n===V.length?"Всё верно.":`Верно ${n} из ${V.length}.`):""}</p>`;
   h+=d.s===2?`<div class="go"><button type="button" data-again>Решить заново</button><button type="button" class="main" data-close>Дальше</button></div>`:`<button type="button" class="main wide" data-check>${d.s?"Проверить исправления":"Проверить"}</button>`;
   w.innerHTML=h;
 }
