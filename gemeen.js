@@ -46,7 +46,11 @@ const R=(()=>{
   const show=(v,g)=>v.mark?(g?g.split(",").map(i=>v.W[+i]?v.W[+i].t.replace(/[.,!?]$/,""):"").join(" "):"не отмечено"):(g||"пусто");
 
   // ---------- проверка из toets.html ----------
-  const points=a=>a.res===2?(a.sure?1:.5):a.res===1?.5:0, percent=as=>Math.round(100*as.reduce((s,a)=>s+points(a),0)/as.length);
+  const points=a=>a.res===2?(a.sure?1:.5):a.res===1?.5:0, avg=U=>Math.round(100*U.reduce((s,a)=>s+points(a),0)/U.length), percent=as=>avg(fold(as));
+  // Строка задания под роликом – отдельный ответ с номером 1000·тема + место. В оценке все строки одной темы считаются как один вопрос.
+  const RIJ=1000, isRow=id=>id>=RIJ, themaOf=(B,id)=>isRow(id)?Math.floor(id/RIJ):(B.vragen.find(v=>v.id===id)||{}).thema;
+  function fold(as){ const U=[],C={}; for(const a of as){ if(!isRow(a.id)){U.push(a);continue} const th=Math.floor(a.id/RIJ); if(!C[th]) U.push(C[th]={id:th*RIJ,rows:[],sure:1,g:[]}); C[th].rows.push(a); if(!a.sure) C[th].sure=0 }
+    for(const u of Object.values(C)){ const n=u.rows.filter(a=>a.res===2).length; u.res=n===u.rows.length?2:n>=u.rows.length/2?1:0 } return U }
   const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
   const packRun=r=>b64(JSON.stringify([r.b,r.t,r.m,r.a.map(a=>[a.id,a.res,a.sure,a.g])]));
@@ -62,7 +66,7 @@ const R=(()=>{
   }
   // Если в банке исправлен ответ, старые результаты пересчитываются. Только вверх: длинные ответы в ссылках обрезаны.
   async function regrade(runs){ let n=0; for(const r of runs){ const b=await bank(r.b).catch(()=>null); if(!b) continue;
-    for(const a of r.a){ if(a.res===2||!a.g.length) continue; const q=b.vragen.find(x=>x.id===a.id), v=q?check(q,a.g):0; if(v>a.res){a.res=v;n++} } } return n }
+    for(const a of r.a){ if(a.res===2||!a.g.length) continue; const o=isRow(a.id)&&b.opdrachten&&b.opdrachten[Math.floor(a.id/RIJ)], p=o&&vakken(o)[a.id%RIJ], q=b.vragen.find(x=>x.id===a.id), v=p?(good(p,a.g[0])?2:0):q?check(q,a.g):0; if(v>a.res){a.res=v;n++} } } return n }
   async function regradeOwn(){ const st=read(TOETS,{runs:[]}); if((st.runs||[]).length&&await regrade(st.runs)) write(TOETS,st) }
 
   // ---------- кривая забывания ----------
@@ -72,16 +76,25 @@ const R=(()=>{
   const STEPS=[0,1,3,7,16,35], GOAL=.8, C=1/(GOAL*GOAL)-1, SESSIE=12;
   const dn=day=>{const [y,m,d]=day.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5}, dd=n=>new Date(n*864e5).toISOString().slice(0,10);
   const curve=(g,x)=>g.k/Math.sqrt(1+C*Math.max(0,x-g.x)/g.iv);
+  // Ошибки из заданий под роликами: строка попадает в повторение после первой ошибки. Верный ответ в тот же день не считается.
+  function fromWork(d){ const out=[]; for(const b in d) for(const th in d[b]){ const seen={};
+      for(const a of [...d[b][th]].sort((x,y)=>x.t-y.t)){ const x=dn(dayOf(a.t)), bad=new Map(a.w||[]), L=[]; bad.forEach((g,i)=>{seen[i]=x; L.push({id:th*RIJ+i,res:0,sure:1,g:[g]})});
+        for(const i in seen) if(!bad.has(+i)&&x>seen[i]) L.push({id:th*RIJ+ +i,res:2,sure:1,g:[]}); if(L.length) out.push({b,t:a.t,m:"d",a:L}) } } return out }
+  const events=j=>[...j.r,...fromWork(j.d)];
   function memory(runs){
     const M={}; for(const r of [...runs].sort((a,b)=>a.t-b.t)){ const x=dn(dayOf(r.t));
       for(const a of r.a){ const s=M[r.b+"/"+a.id]=M[r.b+"/"+a.id]||{b:r.b,id:a.id,box:0,due:null,segs:[],ev:[]}, ok=points(a)===1, prev=s.segs[s.segs.length-1];
         if(prev&&x>prev.x) s.ev.push({gap:x-prev.x,ok,p:curve(prev,x)});
         if(!ok) s.box=1; else if(!s.box||s.due<=x) s.box=Math.min(5,s.box+1);
         s.due=x+STEPS[s.box]; s.segs.push({x,k:ok?1:GOAL,iv:STEPS[s.box]}) } }
-    return Object.values(M);
+    const L=Object.values(M), n={}, k=s=>isRow(s.id)?s.b+"/"+Math.floor(s.id/RIJ):""; L.forEach(s=>{n[k(s)]=(n[k(s)]||0)+1}); L.forEach(s=>{s.w=isRow(s.id)?1/n[k(s)]:1}); // вес: строки темы вместе весят как один вопрос
+    return L;
   }
   const recall=(s,x)=>curve(s.segs[s.segs.length-1],x);
-  const mean=L=>L.length?L.reduce((a,b)=>a+b,0)/L.length:0;
+  const mean=L=>L.length?L.reduce((a,b)=>a+b,0)/L.length:0, wmean=(L,f)=>{const w=L.reduce((a,s)=>a+s.w,0);return w?L.reduce((a,s)=>a+s.w*f(s),0)/w:0};
+  // карточки: вопрос [блок,номер] или строки одной темы [блок,1000·тема,0,[места]], до 8 строк
+  function cards(L){ const out=[],C={}; for(const s of L){ if(!isRow(s.id)){out.push([s.b,s.id]);continue} const th=Math.floor(s.id/RIJ),k=s.b+"/"+th; if(!C[k]||C[k][3].length>=8) out.push(C[k]=[s.b,th*RIJ,0,[]]); C[k][3].push(s.id%RIJ) } out.forEach(c=>c[3]&&c[3].sort((a,b)=>a-b)); return out }
+  const sessie=L=>{const seen=new Set(); return cards(L).filter(c=>{const k=c[0]+"/"+c[1]; return seen.has(k)?false:seen.add(k)}).slice(0,SESSIE)};
   const due=(M,x=dn(today()))=>M.filter(s=>s.due<=x).sort((a,b)=>recall(a,x)-recall(b,x));
   // прогноз: каждое повторение вовремя и верно
   function planned(s,x0,x1){ const segs=[...s.segs], rep=[]; let box=s.box,d=Math.max(s.due,x0); while(d<=x1){ box=Math.min(5,box+1); segs.push({x:d,k:1,iv:STEPS[box]}); rep.push(d); d+=STEPS[box] } return {segs,rep} }
@@ -99,7 +112,7 @@ const R=(()=>{
   function unpack(s){ try{
     const [v,d,r,w]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
     for(const b in d){ if(!/^\d{4}-\d\d-\d\d$/.test(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,60)])} }) }
-    const Rr=r.slice(0,30).map(([b,t,m,a])=>{ if(!/^\d{4}-\d\d-\d\d$/.test(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>60) throw 0; return {b,t,m,a:a.map(([id,res,sure,g])=>({id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
+    const Rr=r.slice(0,30).map(([b,t,m,a])=>{ if(!/^\d{4}-\d\d-\d\d$/.test(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g])=>({id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
     return {d:D,r:Rr,w:String(w||"").slice(0,120)} }catch(e){return null} }
 
   const LAB={g:"без ошибок",y:"получается",r:"много ошибок"};
@@ -132,5 +145,5 @@ const R=(()=>{
     if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:"Результаты",text:"Результаты повторения",url});return}catch(e){if(e.name==="AbortError")return}}
     try{await navigator.clipboard.writeText(url);hint("Ссылка скопирована")}catch(e){prompt("Скопируй ссылку:",url)}
   }
-  return {check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
+  return {avg,fold,isRow,RIJ,themaOf,events,wmean,cards,sessie,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
 })();
