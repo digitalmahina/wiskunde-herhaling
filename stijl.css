@@ -42,3 +42,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .day small{display:block;color:var(--soft);font-size:14px} .day small:empty{display:none}
 .day li.err{display:block;padding:0 0 6px} .day li.err ul{margin:0;border-radius:10px;background:var(--bg);padding:6px 10px} .day li.err li{display:block;font-size:15px;padding:3px 0}
 .day s{color:var(--r)} .day li.err b{color:var(--g)}
+/* чертёж к заданию */
+.fig{margin:4px 0 14px} .fig svg{display:block;width:100%;max-width:440px;height:auto;margin:0 auto}

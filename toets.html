@@ -69,7 +69,7 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=4"></script>
+<script src="gemeen.js?v=5"></script>
 <script>
 const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run"; // расписание повторений считает gemeen.js
 const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -170,13 +170,14 @@ function finish(){ const run=getRun(), t=Math.floor(Date.now()/60000), L=[]; wri
 
 // карточка из строк задания: idx – места для ответа, как их считает R.vakken
 function kaart(b,th,idx){ const o=b.opdrachten[th], V=R.vakken(o); return {id:th*RIJ,thema:th,type:"kaart",o,rijen:idx.map(i=>V[i])} }
+const fig=(d,w)=>(w&&d.wenk?`<p class="soft small">${esc(d.wenk)}</p>`:"")+(d.svg?`<div class="fig">${d.svg}</div>`:"");
 function kaartRijen(q){ let h="",di=-1,ri=-1; q.rijen.forEach((v,i)=>{
-    if(v.di!==di) h+=`<p class="q" lang="${TL}" ${di>=0?'style="margin-top:22px"':""}>${q.o.delen[v.di].vraag}</p>`; const nieuw=v.di!==di||v.ri!==ri; di=v.di; ri=v.ri; const naamplaat=esc((v.nr?v.nr+". ":"")+v.label.replace(/<[^>]+>/g,"")+(v.kop?", "+v.kop:""));
+    if(v.di!==di) h+=`<p class="q" lang="${TL}" ${di>=0?'style="margin-top:22px"':""}>${q.o.delen[v.di].vraag}</p>${fig(q.o.delen[v.di],1)}`; const nieuw=v.di!==di||v.ri!==ri; di=v.di; ri=v.ri; const naamplaat=esc((v.nr?v.nr+". ":"")+v.label.replace(/<[^>]+>/g,"")+(v.kop?", "+v.kop:""));
     if(v.mark) h+=`<div class="row"><p class="kop ${v.mark}" lang="${TL}">${v.nr?`<span class="nr">${esc(v.nr)}</span> `:""}${esc(v.kop)}</p><div class="zin ${v.mark}" role="group" aria-label="${naamplaat}" lang="${TL}">${v.W.map((w,n)=>`<button type="button" data-r="${i}" data-w="${n}" aria-pressed="false">${esc(w.t)}</button>`).join("")}</div></div>`;
-    else h+=`<div class="row ${!v.opties&&!v.kop&&v.label.length<=16?"kort":""}">${nieuw?`<p class="lab" lang="${TL}">${lab(v)}</p>`:""}${v.kop?`<p class="kop" lang="${TL}">${esc(v.kop)}</p>`:""}${v.opties?`<div class="opts" role="group" aria-label="${naamplaat}" lang="${TL}">${v.opties.map(o=>`<button type="button" data-r="${i}" data-o="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join("")}</div>`:`<input class="txt" id="n${i}" data-n="${i}" aria-label="${naamplaat}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">`}</div>` }); return h }
+    else h+=`<div class="row ${!v.opties&&!v.kop&&v.label.length<=16?"kort":""}">${nieuw?`<p class="lab" lang="${TL}">${lab(v)}</p>`:""}${v.kop?`<p class="kop" lang="${TL}">${esc(v.kop)}</p>`:""}${v.opties?`<div class="opts" role="group" aria-label="${naamplaat}" lang="${TL}">${v.opties.map(o=>`<button type="button" data-r="${i}" data-o="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join("")}</div>`:`<input class="txt" id="n${i}" data-n="${i}" ${v.cijfer?`inputmode="decimal"`:""} aria-label="${naamplaat}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">`}</div>` }); return h }
 function reviewKaart(b,u){
   const th=u.id/RIJ, o=(b.opdrachten||{})[th]; if(!o) return ""; const V=R.vakken(o), t=b.themas.find(x=>x.id===th), n=u.rows.filter(a=>a.res===2).length, v=points(u)===1?["g","верно"]:u.res===2?["y","верно, но с сомнением"]:[u.res?"y":"r",`верно ${n} из ${u.rows.length}`];
-  return `<section class="card"><span class="tag ${v[0]}">${v[1]}</span> <span class="soft small">Ошибки из задания: <span lang="${TL}">${esc(t.nl)}</span></span><ul class="ans" lang="${TL}">${u.rows.map(a=>{const p=V[a.id%RIJ]; if(!p) return ""; const g=a.g[0]||""; return `<li>${lab(p)}${p.kop?` <i>${esc(p.kop)}</i>`:""}: ${a.res===2?`<b>${esc(R.show(p,g||p.ok[0]))}</b>`:`${g?`<s>${esc(R.show(p,g))}</s> `:""}<b>${esc(R.show(p,p.ok[0]))}</b>`}</li>`}).join("")}</ul><p class="regel" lang="nl">${o.regel} <span class="soft small" lang="ru">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p><p class="small soft">${esc(o.bron)}. <a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">Ролик по теме</a></p></section>`;
+  return `<section class="card"><span class="tag ${v[0]}">${v[1]}</span> <span class="soft small">Ошибки из задания: <span lang="${TL}">${esc(t.nl)}</span></span>${[...new Set(u.rows.map(a=>(V[a.id%RIJ]||{}).di))].map(di=>o.delen[di]?fig(o.delen[di]):"").join("")}<ul class="ans" lang="${TL}">${u.rows.map(a=>{const p=V[a.id%RIJ]; if(!p) return ""; const g=a.g[0]||""; return `<li>${lab(p)}${p.kop?` <i>${esc(p.kop)}</i>`:""}: ${a.res===2?`<b>${esc(R.show(p,g||p.ok[0]))}</b>`:`${g?`<s>${esc(R.show(p,g))}</s> `:""}<b>${esc(R.show(p,p.ok[0]))}</b>`}</li>`}).join("")}</ul><p class="regel" lang="nl">${o.regel} <span class="soft small" lang="ru">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p><p class="small soft">${esc(o.bron)}. <a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">Ролик по теме</a></p></section>`;
 }
 function review(b,a){
   TL=R.taal(b.vak);
@@ -247,7 +248,7 @@ async function boot(){
   try{ index=index||await (await fetch("bank/index.json",{cache:"no-cache"})).json(); key=await getKey();
     const r=new URLSearchParams(location.hash.slice(1)).get("r");
     if(r){const x=r.split(".").slice(0,6).map(unpack); if(x.every(Boolean)) return void result(x,true); app.innerHTML=`<h1>Ссылка неполная</h1><p>Попроси прислать результат ещё раз.</p>`; return}
-    const own=/^#t=(\d{4}-\d\d-\d\d)~(\d+)$/.exec(location.hash); if(own){const x=state().runs.find(q=>q.b===own[1]&&q.t===+own[2]); if(x) return void result([x],false)}
+    const own=/^#t=(\d{4}-\d\d-\d\d(?:-[a-z]{2})?)~(\d+)$/.exec(location.hash); if(own){const x=state().runs.find(q=>q.b===own[1]&&q.t===+own[2]); if(x) return void result([x],false)}
     if(key){ await bank(index.blokken[0].id); await R.regradeOwn() }
     if(/^#m=h$/.test(location.hash)&&key){ history.replaceState(null,"",location.pathname); const run=getRun(); if(run&&run.m==="h") return void ask(); if(run&&run.i>0) return home(); return void start("","h").catch(fail) }
     home();

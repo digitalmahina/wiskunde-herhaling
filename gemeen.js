@@ -9,9 +9,10 @@ const R=(()=>{
   const parse=day=>{const [y,m,d]=day.split("-").map(Number);return new Date(y,m-1,d)};
   const nice=day=>parse(day).toLocaleDateString("ru",{day:"numeric",month:"long"});
   const hm=t=>new Date(t*60000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"});
-  function named(day){const y=new Date();y.setDate(y.getDate()-1);return day===today()?`Сегодня, ${nice(day)}`:day===iso(y)?`Вчера, ${nice(day)}`:nice(day).replace(/^./,c=>c.toUpperCase())}
+  function named(id){const day=id.slice(0,10), y=new Date();y.setDate(y.getDate()-1);return day===today()?`Сегодня, ${nice(day)}`:day===iso(y)?`Вчера, ${nice(day)}`:nice(day).replace(/^./,c=>c.toUpperCase())}
   const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
   const level=(n,of)=>n/of>=.8?"g":n/of>=.5?"y":"r";
+  const isId=s=>/^\d{4}-\d\d-\d\d(-[a-z]{2})?$/.test(s); // дата, а у второго блока за день ещё и предмет: 2026-12-23-wi
   // сравнение написанного: регистр, лишние пробелы, многоточия и точка в конце не важны
   const norm=s=>String(s??"").normalize("NFC").toLowerCase().replace(/ĳ/g,"ij").replace(/[’‘ʼ`´]/g,"'").replace(/' +/g,"'").replace(/…|\.{2,}/g," ").replace(/[.,!?;:]+$/,"").replace(/\s+/g," ").trim();
 
@@ -52,7 +53,7 @@ const R=(()=>{
   function vakken(o){
     const L=[]; o.delen.forEach((d,di)=>d.rijen.forEach((r,ri)=>{
       if(d.type==="markeer"){ const W=words(r.zin); for(const m of ["o","p"]) L.push({di,ri,mark:m,label:W.map(w=>w.t).join(" "),nr:r.nr,kop:m==="o"?"onderwerp":"persoonsvorm",ok:[W.map((w,i)=>w.m===m?i:-1).filter(i=>i>=0).join(",")],W}) }
-      else r.vakken.forEach((v,vi)=>L.push({di,ri,vi,label:r.label,nr:r.nr,kop:v.kop||"",ok:v.ok,opties:v.opties,een:r.vakken.length===1})) }));
+      else r.vakken.forEach((v,vi)=>L.push({di,ri,vi,label:r.label,nr:r.nr,kop:v.kop||"",ok:v.ok,opties:v.opties,cijfer:!v.opties&&v.ok.every(o=>/^\d+$/.test(o)),een:r.vakken.length===1})) }));
     return L;
   }
   const good=(v,g)=>v.mark?g===v.ok[0]:v.ok.some(o=>norm(o)===norm(g));
@@ -124,8 +125,8 @@ const R=(()=>{
   }
   function unpack(s){ try{
     const [v,d,r,w]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
-    for(const b in d){ if(!/^\d{4}-\d\d-\d\d$/.test(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,60)])} }) }
-    const Rr=r.slice(0,30).map(([b,t,m,a])=>{ if(!/^\d{4}-\d\d-\d\d$/.test(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g])=>({id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
+    for(const b in d){ if(!isId(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,60)])} }) }
+    const Rr=r.slice(0,30).map(([b,t,m,a])=>{ if(!isId(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g])=>({id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
     return {d:D,r:Rr,w:String(w||"").slice(0,120)} }catch(e){return null} }
 
   const LAB={g:"без ошибок",y:"получается",r:"много ошибок"};

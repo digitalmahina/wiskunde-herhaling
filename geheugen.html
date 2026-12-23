@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Кривая забывания</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a3f8f'/%3E%3Cpath d='M6 8c3 12 9 15 20 16' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="stijl.css?v=1">
+<link rel="stylesheet" href="stijl.css?v=3">
 <style>
 :root{--s1:#4a52c8;--s2:#c2571a}
 @media (prefers-color-scheme:dark){:root{--s1:#8088ea;--s2:#d9773a}}
@@ -26,7 +26,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;c
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=4"></script>
+<script src="gemeen.js?v=5"></script>
 <script>
 const app=document.getElementById("app"), {esc,plural,nice,dn,dd,curve,recall,mean,wmean,due,planned,cards,sessie}=R, VAK=R.VAK;
 const pc=v=>Math.round(v*100), vr=n=>`${n} ${plural(n,"вопрос","вопроса","вопросов")}`, dag=n=>`${n} ${plural(n,"день","дня","дней")}`, AHEAD=21;
@@ -46,7 +46,8 @@ function build(){
   <div class="legend" id="leg" aria-live="polite"><div><span id="ld"></span></div><div><i style="border-color:var(--s1)"></i><span>с повторением по плану</span><b id="l1"></b></div><div><i style="border-color:var(--s2)"></i><span>без повторения</span><b id="l2"></b></div></div><div class="plot" id="plot" tabindex="0" role="group" aria-label="График: доля, которая держится в памяти, по дням. Стрелки влево и вправо двигают день."></div><p class="soft small">Пунктир – 80 %: пора повторить.</p>
   <details><summary>Те же числа таблицей</summary><table><thead><tr><th scope="col">День</th><th scope="col">с повторением</th><th scope="col">без повторения</th></tr></thead><tbody>${[0,1,3,7,14,21].map(d=>`<tr><td>${d?esc(nice(dd(now+d))):"Сегодня, до повторения"}</td><td>${pc(d?level(keep,now+d):nowR)} %</td><td>${pc(level(drop,now+d))} %</td></tr>`).join("")}</tbody></table></details></section>`;
   // темы
-  const T=ix.filter(b=>b.vak===vak).flatMap(b=>b.themas.map(t=>({t,L:S.filter(s=>s.b===b.id&&R.themaOf(b,s.id)===t.id)}))).filter(x=>x.L.length).map(x=>({...x,v:wmean(x.L,s=>recall(s,now)),f:x.L.filter(s=>R.isRow(s.id)).length,d:Math.min(...x.L.map(s=>s.due))})).sort((a,b)=>a.v-b.v);
+  const N={}; ix.filter(b=>b.vak===vak).forEach(b=>b.themas.forEach(t=>{ const x=N[t.nl]=N[t.nl]||{t,L:[]}; x.L.push(...S.filter(s=>s.b===b.id&&R.themaOf(b,s.id)===t.id)) })); // одна тема из двух блоков – одна строка
+  const T=Object.values(N).filter(x=>x.L.length).map(x=>({...x,v:wmean(x.L,s=>recall(s,now)),f:x.L.filter(s=>R.isRow(s.id)).length,d:Math.min(...x.L.map(s=>s.due))})).sort((a,b)=>a.v-b.v);
   h+=`<section class="card"><h2>По темам</h2><p class="soft small">Сверху то, что забывается первым.</p><ul class="th">${T.map(x=>`<li><div class="r"><span lang="${R.taal(vak)}">${esc(x.t.nl)}</span><b>${pc(x.v)} %</b></div><div class="meter" aria-hidden="true"><i style="width:${pc(x.v)}%"></i></div><div class="soft small">${x.d<=now?"Повторить сегодня":`Повторить ${esc(nice(dd(x.d)))}`}${x.f?`. Ошибок из задания: ${x.f}`:""}</div></li>`).join("")}</ul></section>`;
   // план по датам, оба предмета
   const days={}; M.forEach(s=>planned(s,now,now+AHEAD).rep.forEach(d=>{const k=days[d]=days[d]||{};(k[vakOf(s)]=k[vakOf(s)]||[]).push(s)}));

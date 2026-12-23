@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Ролики и задания</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6672'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="stijl.css?v=2">
+<link rel="stylesheet" href="stijl.css?v=3">
 <style>
 body[data-vak=nl]{--act:#0b6672;--pick:#dcf0f2}
 body[data-vak=fr]{--act:#7c3a86;--pick:#f4e2f6}
@@ -50,7 +50,7 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <body class="barred">
 <main id="app"><p class="soft">Загружаю…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Результаты</a></div></div>
-<script src="gemeen.js?v=4"></script>
+<script src="gemeen.js?v=5"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
 let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(); // seen: ролик уже включали, теперь главное – задание
@@ -91,14 +91,14 @@ function renderWork(){
   const locked=i=>d.s===2||(d.s===1&&st(i)==="ok");
   const fb=i=>{ if(st(i)!=="no") return ""; return d.s===1?`<p class="fb">${R.bijna(V[i],d.f[i])?"Проверь знаки над буквами":"Исправь"}</p>`:`<p class="fb">Верно: <b lang="${TL}">${esc(show(V[i],V[i].ok[0]))}</b></p>` };
   const field=(v,i)=>{ const L=locked(i)?"disabled":"", g=d.g[i], aria=esc((v.nr?v.nr+". ":"")+v.label.replace(/<[^>]+>/g,"")+(v.kop?", "+v.kop:""));
-    return `<div class="vak ${st(i)}">${v.kop?`<span class="kop" lang="${TL}">${esc(v.kop)}</span>`:""}${v.opties?`<div class="opts" role="group" aria-label="${aria}" lang="${TL}">${v.opties.map(x=>`<button type="button" data-i="${i}" data-o="${esc(x)}" aria-pressed="${g===x}" ${L}>${esc(x)}</button>`).join("")}</div>`:`<input data-i="${i}" value="${esc(g)}" aria-label="${aria}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" ${L}>`}${fb(i)}</div>` };
+    return `<div class="vak ${st(i)}">${v.kop?`<span class="kop" lang="${TL}">${esc(v.kop)}</span>`:""}${v.opties?`<div class="opts" role="group" aria-label="${aria}" lang="${TL}">${v.opties.map(x=>`<button type="button" data-i="${i}" data-o="${esc(x)}" aria-pressed="${g===x}" ${L}>${esc(x)}</button>`).join("")}</div>`:`<input data-i="${i}" value="${esc(g)}" ${v.cijfer?`inputmode="decimal"`:""} aria-label="${aria}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" ${L}>`}${fb(i)}</div>` };
   let h="",k=0;
-  o.delen.forEach((deel,di)=>{ h+=`<div class="deel"><p class="vraag" lang="${TL}">${deel.vraag}</p>`;
+  o.delen.forEach((deel,di)=>{ h+=`<div class="deel"><p class="vraag" lang="${TL}">${deel.vraag}</p>${deel.wenk?`<p class="soft small">${esc(deel.wenk)}</p>`:""}${deel.svg?`<div class="fig">${deel.svg}</div>`:""}`;
     if(deel.type==="markeer"&&d.s<2) h+=`<div class="pens" role="group" aria-label="Цвет">${[["o","onderwerp"],["p","persoonsvorm"]].map(([p,t])=>`<button type="button" class="${p}" data-pen="${p}" lang="${TL}" aria-pressed="${pen===p}">${t}</button>`).join("")}</div><p class="small soft" style="margin:4px 0">Выбери цвет и нажимай на слова.</p>`;
     deel.rijen.forEach((r,ri)=>{ const idx=[]; while(k<V.length&&V[k].di===di&&V[k].ri===ri) idx.push(k++); const nr=r.nr?`<span class="nr">${esc(r.nr)}</span> `:"";
       if(deel.type==="markeer"){ const [a,b]=idx, sa=(d.g[a]||"").split(","), sb=(d.g[b]||"").split(",");
         h+=`<div class="row"><p class="lab" style="margin-bottom:2px">${nr}</p><div class="zin" lang="${TL}">${V[a].W.map((x,wi)=>{const c=sa.includes(String(wi))?"o":sb.includes(String(wi))?"p":"";const dis=(c==="o"&&locked(a))||(c==="p"&&locked(b))||(locked(a)&&locked(b));return `<button type="button" data-w="${wi}" data-a="${a}" class="${c}" aria-label="${esc(x.t)}${c==="o"?", onderwerp":c==="p"?", persoonsvorm":""}" ${dis?"disabled":""}>${esc(x.t)}</button>`}).join("")}</div><div class="fbs">${idx.map(i=>st(i)?`<div class="${st(i)}"><p class="fb">${st(i)==="ok"?`✓ <span lang="${TL}">${V[i].kop}</span>`:d.s===1?`✗ <span lang="${TL}">${V[i].kop}</span>: исправь`:`✗ <span lang="${TL}">${V[i].kop}</span>, верно: <b lang="${TL}">${esc(show(V[i],V[i].ok[0]))}</b>`}</p></div>`:"").join("")}</div></div>` }
-      else{ const F=idx.map(i=>field(V[i],i)), kort=idx.length===1&&r.label.length<=16&&!V[idx[0]].opties; h+=`<div class="row ${kort?"short":""}"><p class="lab" lang="${TL}">${nr}${r.label}</p>${idx.length===2?`<div class="two">${F.join("")}</div>`:kort?F[0]:`<div>${F.join("")}</div>`}</div>` } });
+      else{ const F=idx.map(i=>field(V[i],i)), kort=idx.length===1&&r.label.length<=16&&!V[idx[0]].opties; h+=`<div class="row ${kort?"short":""}"><p class="lab" lang="${TL}">${nr}${r.label}</p>${idx.length===2&&!idx.some(i=>(V[i].opties||[]).some(x=>x.length>22))?`<div class="two">${F.join("")}</div>`:kort?F[0]:`<div>${F.join("")}</div>`}</div>` } });
     h+=`</div>` });
   const n=d.s?V.filter((v,i)=>st(i)==="ok").length:0;
   if(d.s) h+=`<p class="regel" lang="nl" id="regel">${o.regel} <span class="soft small" lang="ru">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p>`;
