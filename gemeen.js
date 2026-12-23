@@ -51,6 +51,41 @@ const R=(()=>{
   const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
   const packRun=r=>b64(JSON.stringify([r.b,r.t,r.m,r.a.map(a=>[a.id,a.res,a.sure,a.g])]));
 
+  // ---------- проверка ответа ----------
+  const num=s=>{s=String(s??"").trim().replace(/[−–—]/g,"-").replace(",",".").replace(/[°\s]/g,"");return /^-?\d+(\.\d+)?$/.test(s)?Number(s):null};
+  const okText=(r,g)=>r.ok.some(o=>norm(o)===norm(g));
+  const okRow=(q,r,g)=>q.type==="fill"?r.ok.includes(g):q.type==="text"?!!g&&okText(r,g):num(g)!==null&&Math.abs(num(g)-r.ok)<=r.marge;
+  function check(q,given){ // 2 верно, 1 частично, 0 неверно
+    if(q.rijen){const n=q.rijen.filter((r,i)=>okRow(q,r,given[i])).length;return n===q.rijen.length?2:n>=q.rijen.length/2?1:0}
+    const s=new Set(given.filter(Boolean)), okN=q.ok.filter(o=>s.has(o)).length, wrong=[...s].filter(o=>!q.ok.includes(o)).length;
+    if(okN===q.ok.length&&!wrong) return 2; return q.type==="multi"&&okN>0&&!wrong?1:0;
+  }
+  // Если в банке исправлен ответ, старые результаты пересчитываются. Только вверх: длинные ответы в ссылках обрезаны.
+  async function regrade(runs){ let n=0; for(const r of runs){ const b=await bank(r.b).catch(()=>null); if(!b) continue;
+    for(const a of r.a){ if(a.res===2||!a.g.length) continue; const q=b.vragen.find(x=>x.id===a.id), v=q?check(q,a.g):0; if(v>a.res){a.res=v;n++} } } return n }
+  async function regradeOwn(){ const st=read(TOETS,{runs:[]}); if((st.runs||[]).length&&await regrade(st.runs)) write(TOETS,st) }
+
+  // ---------- кривая забывания ----------
+  // Ступени: 1, 3, 7, 16, 35 дней, дальше раз в 35. В день повторения расчёт даёт 80 %.
+  // Форма R = 1/√(1 + c·дни/ступень), такая же степенная кривая в алгоритме FSRS (Anki).
+  // После ошибки или сомнения: ступень 1 и старт с 80 %, а не со 100 %.
+  const STEPS=[0,1,3,7,16,35], GOAL=.8, C=1/(GOAL*GOAL)-1, SESSIE=12;
+  const dn=day=>{const [y,m,d]=day.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5}, dd=n=>new Date(n*864e5).toISOString().slice(0,10);
+  const curve=(g,x)=>g.k/Math.sqrt(1+C*Math.max(0,x-g.x)/g.iv);
+  function memory(runs){
+    const M={}; for(const r of [...runs].sort((a,b)=>a.t-b.t)){ const x=dn(dayOf(r.t));
+      for(const a of r.a){ const s=M[r.b+"/"+a.id]=M[r.b+"/"+a.id]||{b:r.b,id:a.id,box:0,due:null,segs:[],ev:[]}, ok=points(a)===1, prev=s.segs[s.segs.length-1];
+        if(prev&&x>prev.x) s.ev.push({gap:x-prev.x,ok,p:curve(prev,x)});
+        if(!ok) s.box=1; else if(!s.box||s.due<=x) s.box=Math.min(5,s.box+1);
+        s.due=x+STEPS[s.box]; s.segs.push({x,k:ok?1:GOAL,iv:STEPS[s.box]}) } }
+    return Object.values(M);
+  }
+  const recall=(s,x)=>curve(s.segs[s.segs.length-1],x);
+  const mean=L=>L.length?L.reduce((a,b)=>a+b,0)/L.length:0;
+  const due=(M,x=dn(today()))=>M.filter(s=>s.due<=x).sort((a,b)=>recall(a,x)-recall(b,x));
+  // прогноз: каждое повторение вовремя и верно
+  function planned(s,x0,x1){ const segs=[...s.segs], rep=[]; let box=s.box,d=Math.max(s.due,x0); while(d<=x1){ box=Math.min(5,box+1); segs.push({x:d,k:1,iv:STEPS[box]}); rep.push(d); d+=STEPS[box] } return {segs,rep} }
+
   // ---------- журнал ----------
   // {d:{блок:{тема:[попытка]}}, r:[проверка], w:"отметки математики 21 декабря"}; попытка {t,n,of,n2,w:[[место,ответ]]}
   const marks=s=>{const p=String(s||"").split("."); if(p.length!==8) return []; return p.map((q,i)=>{const k=/^([gyr])([0-9a-z]{1,7})$/.exec(q);return k?{i,c:k[1],t:parseInt(k[2],36)}:null}).filter(Boolean)};
@@ -58,13 +93,13 @@ const R=(()=>{
   function pack(j){
     const from=now()-14*1440, d={}; for(const b in j.d) for(const t in j.d[b]){const A=j.d[b][t].filter(a=>a.t>=from), D=A.map(a=>dayOf(a.t)), L=A.filter((a,i)=>D.indexOf(D[i])===i||D.lastIndexOf(D[i])===i).slice(-6); // первая и последняя попытка дня
       if(L.length)(d[b]=d[b]||{})[t]=L.map(a=>[a.t,a.n,a.of,a.n2??-1,a.w||[]])}
-    const r=j.r.filter(x=>x.t>=from).slice(-6).map(x=>[x.b,x.t,x.m,x.a.map(a=>[a.id,a.res,a.sure,a.g])]);
+    const r=j.r.filter(x=>x.t>=from).slice(-12).map(x=>[x.b,x.t,x.m,x.a.map(a=>[a.id,a.res,a.sure,a.res===2?[]:a.g])]); // верные ответы не пересылаем: они есть в банке
     return b64(JSON.stringify([1,d,r,j.w]));
   }
   function unpack(s){ try{
     const [v,d,r,w]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
     for(const b in d){ if(!/^\d{4}-\d\d-\d\d$/.test(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,60)])} }) }
-    const Rr=r.slice(0,12).map(([b,t,m,a])=>{ if(!/^\d{4}-\d\d-\d\d$/.test(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>60) throw 0; return {b,t,m,a:a.map(([id,res,sure,g])=>({id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
+    const Rr=r.slice(0,30).map(([b,t,m,a])=>{ if(!/^\d{4}-\d\d-\d\d$/.test(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>60) throw 0; return {b,t,m,a:a.map(([id,res,sure,g])=>({id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
     return {d:D,r:Rr,w:String(w||"").slice(0,120)} }catch(e){return null} }
 
   const LAB={g:"без ошибок",y:"получается",r:"много ошибок"};
@@ -97,5 +132,5 @@ const R=(()=>{
     if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:"Результаты",text:"Результаты повторения",url});return}catch(e){if(e.name==="AbortError")return}}
     try{await navigator.clipboard.writeText(url);hint("Ссылка скопирована")}catch(e){prompt("Скопируй ссылку:",url)}
   }
-  return {DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
+  return {check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
 })();
