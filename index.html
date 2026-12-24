@@ -12,7 +12,7 @@
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=7"></script>
+<script src="gemeen.js?v=8"></script>
 <script>
 const app=document.getElementById("app"), {esc}=R;
 async function boot(){
@@ -25,7 +25,7 @@ async function boot(){
       document.getElementById("own").onclick=e=>{e.preventDefault();history.replaceState(null,"",location.pathname);boot()}; return }
     const key=await R.getKey(); if(key){ await R.bank(ix[ix.length-1].id); await R.regradeOwn() }
     const j=R.local(), x=R.dn(R.today()), M=R.memory(R.events(j)), D=R.due(M,x), due=D.length, vaks=[...new Set(ix.map(b=>b.vak))].map(v=>[v,M.filter(s=>s.vak===v)]).filter(([,L])=>L.length);
-    let o=`<h1>Повторение</h1>`; if(!key) o+=`<div class="card"><p>Задания и вопросы открываются по семейной ссылке. Попроси её у взрослых.</p></div>`;
+    let o=`<h1>Повторение</h1>`; if(key&&R.postAan()&&!R.les()) o+=`<section class="card"><h2>Начать занятие</h2><p>После старта не сворачивай страницу. Если уйти дольше чем на ${R.WACHT} секунд, взрослые об этом узнают.</p><div class="go"><button type="button" class="main" id="start">Старт</button></div></section>`; if(!key) o+=`<div class="card"><p>Задания и вопросы открываются по семейной ссылке. Попроси её у взрослых.</p></div>`;
     if(M.length){ const n=R.sessie(D).length, q=k=>`${k} ${R.plural(k,"тема","темы","тем")}`, nx=Math.min(...M.map(s=>s.due));
       o+=`<section class="card"><h2>${due?`Повторить сегодня: ${q(due)}`:"Сегодня повторять нечего"}</h2><p>По расчёту держится: ${vaks.map(([v,L])=>`${(R.VAK[v]||v).toLowerCase()} <b>${Math.round(100*R.wmean(L,s=>R.recall(s,x)))} %</b>`).join(", ")}. ${due?"":`Следующее повторение ${esc(R.nice(R.dd(nx)))}.`}</p><div class="go">${due&&key?`<a class="btn main" href="toets.html#m=h">Повторить, ${n} ${R.plural(n,"задание","задания","заданий")}</a>`:""}<a class="btn" href="geheugen.html">Кривая забывания</a></div></section>` }
     [...ix].reverse().forEach((b,i)=>{
@@ -34,11 +34,11 @@ async function boot(){
     });
     o+=`<h2>Результаты по дням</h2>${await R.journal(j,false)||`<p class="soft">Здесь появятся результаты заданий и проверок. Они хранятся на этом устройстве, в этом браузере.</p>`}`;
     o+=`<div class="go"><button type="button" id="send">Отправить результаты</button></div><p class="soft small" id="hint" role="status">В ссылке будут результаты за две недели.</p>${key&&R.postAan()?`<p class="soft small" id="post" role="status"></p>`:""}`;
-    app.innerHTML=o; document.getElementById("send").onclick=()=>R.share(s=>{document.getElementById("hint").textContent=s});
-    const P=document.getElementById("post"); if(P){ const r=await R.stuur(), t=R.postTijd(), w=t?`${R.named(R.dayOf(t)).replace(/^./,c=>c.toLowerCase())}, ${R.hm(t)}`:""; P.textContent="Результаты приходят взрослым сами. "+(r==="fout"?"Сейчас не отправилось, повторим при следующем открытии.":t?`Последняя отправка: ${w}.`:"Отправлять пока нечего.") }
+    app.innerHTML=o; const st=document.getElementById("start"); if(st) st.onclick=()=>{ R.begin(); boot() }; document.getElementById("send").onclick=()=>R.share(s=>{document.getElementById("hint").textContent=s});
+    const P=document.getElementById("post"); if(P){ const r=await R.stuur(), t=R.postTijd(), w=t?`${R.named(R.dayOf(t)).replace(/^./,c=>c.toLowerCase())}, ${R.hm(t)}`:""; P.textContent="Результаты и время занятий приходят взрослым сами. "+(r==="fout"?"Сейчас не отправилось, повторим при следующем открытии.":t?`Последняя отправка: ${w}.`:"Отправлять пока нечего.") }
   }catch(e){ app.innerHTML=`<h1>Не открылось</h1><p>${e&&e.name==="OperationError"?"Ссылка неполная: ключ не подошёл. Попроси её ещё раз.":"Проверь интернет и обнови страницу."}</p>` }
 }
-addEventListener("hashchange",()=>location.reload()); addEventListener("pageshow",e=>{if(e.persisted)boot()}); boot();
+addEventListener("les",boot); addEventListener("hashchange",()=>location.reload()); addEventListener("pageshow",e=>{if(e.persisted)boot()}); boot();
 </script>
 </body>
 </html>

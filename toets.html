@@ -69,7 +69,7 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=7"></script>
+<script src="gemeen.js?v=8"></script>
 <script>
 const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run"; // расписание повторений считает gemeen.js
 const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -111,7 +111,7 @@ function getRun(){ const r=read(RUN,null); if(r&&r.ids){ r.items=r.ids.map(x=>[r
 
 // ---------- экраны ----------
 function home(){
-  const st=state(), run=getRun(), M=mem(), D=R.due(M); let h=`<h1>Проверка и повторение</h1><p class="soft">Без роликов, листов и подсказок. Бумага и карандаш можно, калькулятор и словарь нельзя.</p>`;
+  R.plek("l"); const st=state(), run=getRun(), M=mem(), D=R.due(M); let h=`<h1>Проверка и повторение</h1><p class="soft">Без роликов, листов и подсказок. Бумага и карандаш можно, калькулятор и словарь нельзя.</p>`;
   if(!key) h+=`<div class="card"><p>Вопросы открываются по семейной ссылке. Попроси её у взрослых.</p></div>`;
   if(M.length){ const rep=run&&run.m==="h", n=R.sessie(D).length;
     h+=`<section class="card"><h2 style="margin-top:0">Повторение</h2><p>${D.length?`Сегодня ${tm(D.length)}, ${zd(n)}. ${R.wat(D)}${D.length>R.SESSIE?" Сначала самые слабые темы.":""}`:`Сегодня повторять нечего. Следующее: ${esc(nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`}</p><div class="two" style="grid-template-columns:1fr">${n&&run&&run.m==="o"&&run.i>0?`<p class="soft" style="margin:0">Сначала закончи начатую проверку.</p>`:key&&rep?`<button class="main" data-go="resume">Продолжить, ${run.i+1} из ${run.items.length}</button>`:key&&n?`<button class="main" data-go="h">Повторить, ${zd(n)}</button>`:""}<a class="btn" href="geheugen.html">Кривая забывания</a></div></section>` }
@@ -135,7 +135,7 @@ async function start(id,mode){
   if(!items.length) return home(); write(RUN,{m:mode,items:shuffle(items),i:0,a:[]}); ask();
 }
 const eigen=q=>q.rijen.length>1&&!q.rijen[0].opties[0].startsWith("A: ")&&q.rijen.some(r=>r.opties.join()!==q.rijen[0].opties.join()); // у каждой строки свои варианты: порядок можно менять
-let given=[], TL="nl"; // TL – язык вопросов: нидерландский или французский
+let given=[], TL="nl", t0=0; // TL – язык вопросов: нидерландский или французский
 async function ask(){
   const run=getRun(); if(!run) return home(); if(run.i>=run.items.length) return finish();
   const [bid,qid,again,idx]=run.items[run.i], b=await bank(bid), q=idx?kaart(b,qid/RIJ,idx):b.vragen.find(x=>x.id===qid), vak=(R.blok(bid)||{}).vak; TL=R.taal(vak);
@@ -148,17 +148,18 @@ async function ask(){
   else if(q.type==="text") q.rijen.forEach((r,i)=>{h+=`<div class="row ${r.label.length<=16?"kort":""}"><label class="lab" for="n${i}" lang="${TL}">${lab(r)}</label><input class="txt" id="n${i}" data-n="${i}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></div>`});
   else h+=`<div class="list"><div class="opts" role="group">${shuffle(q.opties).map(o=>opt(o,0,'aria-pressed="false"')).join("")}</div></div>`;
   h+=`</section><p class="hint" id="hint" role="status"></p><div class="two"><button type="button" data-done="1" class="main">Знаю точно</button><button type="button" data-done="0">Сомневаюсь</button></div><p style="text-align:center"><button type="button" class="quiet" data-skip>Не знаю</button></p>`;
-  app.innerHTML=h; app.dataset.type=q.type; app.dataset.vak=vak; scrollTo(0,0);
+  app.innerHTML=h; app.dataset.type=q.type; app.dataset.vak=vak; scrollTo(0,0); R.plek(run.m==="h"?"h":"t~"+bid); t0=R.sec();
 }
 async function answer(sure,skip){
   const run=getRun(), [bid,qid,again,idx]=run.items[run.i], b=await bank(bid), q=idx?kaart(b,qid/RIJ,idx):b.vragen.find(x=>x.id===qid);
   if(!skip){ const full=q.rijen?given.every(x=>x!==""):given.length>0; if(!full){document.getElementById("hint").textContent=q.rijen?"Заполни все строки или нажми «Не знаю».":"Выбери ответ или нажми «Не знаю»."; return}
     if(q.type==="num"&&given.some(x=>num(x)===null)){document.getElementById("hint").textContent="Здесь нужны числа.";return} }
+  const s=Math.min(3600,Math.round(R.sec()-t0)); // секунды на вопрос, пока страница была открыта
   if(idx){ // строки задания: ответ на каждую записывается отдельно
-    const R1=idx.map((n,i)=>({b:bid,id:qid+n,res:!skip&&R.good(q.rijen[i],given[i])?2:0,sure:skip?0:sure,g:skip?[]:[given[i]]})), bad=idx.filter((n,i)=>R1[i].res<2);
+    const R1=idx.map((n,i)=>({b:bid,id:qid+n,res:!skip&&R.good(q.rijen[i],given[i])?2:0,sure:skip?0:sure,g:skip?[]:[given[i]],...(i?{}:{s})})), bad=idx.filter((n,i)=>R1[i].res<2);
     if(!again) run.a.push(...R1); run.i++; if(!again&&bad.length) run.items.push([bid,qid,1,bad]); write(RUN,run);
     app.innerHTML=`<p class="soft small" style="margin-top:22px">Вопрос ${run.i} из ${run.items.length}</p>${review(b,fold(R1)[0])}<button class="main wide" data-next>${run.i<run.items.length?"Дальше":"К результату"}</button>`; scrollTo(0,0); return }
-  const a={b:bid,id:q.id,res:skip?0:check(q,given),sure:skip?0:sure,g:skip?[]:[...given]};
+  const a={b:bid,id:q.id,res:skip?0:check(q,given),sure:skip?0:sure,g:skip?[]:[...given],s};
   if(!again) run.a.push(a); run.i++; if(run.m==="h"&&!again&&a.res<2) run.items.push([bid,qid,1]); // ошибка вернётся в конце, в счёт идёт первый ответ
   write(RUN,run);
   if(run.m==="h"){ // в повторении разбор сразу
@@ -167,7 +168,7 @@ async function answer(sure,skip){
 }
 function finish(){ const run=getRun(), ids=[...new Set(run.a.map(a=>a.b))], L=[]; let t=Math.floor(Date.now()/60000); write(RUN,null); while(state().runs.some(x=>x.t===t)) t++; // у частей одного повторения общее время
   for(const id of ids){ const a=run.a.filter(x=>x.b===id).map(({b,...x})=>x); record(id,a,run.m,t); L.push({b:id,t,m:run.m,a}) }
-  L.length?result(L,false):home() }
+  if(L.length) R.klaar(run.m==="h"?"herhaling":"toets"); L.length?result(L,false):home() }
 
 // карточка из строк задания: idx – места для ответа, как их считает R.vakken
 function kaart(b,th,idx){ const o=b.opdrachten[th], V=R.vakken(o); return {id:th*RIJ,thema:th,type:"kaart",o,rijen:idx.map(i=>V[i])} }
@@ -197,7 +198,7 @@ function splits(L){ const N=[0,0],O=[0,0],P={}; for(const r of L) for(const a of
   if(!N[1]) return ""; const los=Object.values(P).some(p=>p.o===true&&p.n===false);
   return `<p>Новые задания: ${N[0]} из ${N[1]} твёрдо.${O[1]?` Старые вопросы: ${O[0]} из ${O[1]}.`:""}</p>${los?`<p class="small soft">Есть тема, где старый вопрос верен, а новое задание нет. Похоже, запомнился ответ, а не правило: прочти правило в разборе ещё раз.</p>`:""}` }
 async function result(L,shared){
-  L=L.filter(r=>R.blok(r.b)); if(!L.length) return home(); if(key) await R.regrade(L);
+  R.plek("l"); L=L.filter(r=>R.blok(r.b)); if(!L.length) return home(); if(key) await R.regrade(L);
   const A=L.flatMap(r=>fold(r.a)), p=avg(A), full=L[0].m==="o", when=R.hm(L[0].t);
   const good=A.filter(a=>points(a)===1).length, doubt=A.filter(a=>a.res===2&&!a.sure).length, part=A.filter(a=>a.res===1).length, bad=A.filter(a=>a.res===0).length;
   let h=`<h1>${shared?"Присланный результат":full?"Оценка":"Повторение"}</h1><p class="soft">${esc(full?R.blok(L[0].b).naam:[...new Set(L.map(r=>VAK[R.blok(r.b).vak]))].join(", "))}. Пройдено ${esc(nice(dayOf(L[0].t)))}, ${when}</p>

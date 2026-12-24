@@ -1,5 +1,6 @@
 // Общее для главной страницы и страниц дня: память устройства, ключ, журнал результатов.
 const R=(()=>{
+  const TIJD="tijd-v1", STIL=60, MAXSTIL=900, PLEK=/^(l|h|t~[\w-]{10,13}|d~[\w-]{10,13}~\d{1,3})$/, FILM=/^[\w-]{10,13}~\d{1,3}$/, FILMSITE="https://www.youtube-nocookie.com";
   const PKEY="acht-2026-12-21-k", DAGEN="dagen-v1", TOETS="toets-v1", WISK="acht-2026-12-21";
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -133,18 +134,73 @@ const R=(()=>{
   // ---------- журнал ----------
   // {d:{блок:{тема:[попытка]}}, r:[проверка], w:"отметки математики 21 декабря"}; попытка {t,n,of,n2,w:[[место,ответ]]}
   const marks=s=>{const p=String(s||"").split("."); if(p.length!==8) return []; return p.map((q,i)=>{const k=/^([gyr])([0-9a-z]{1,7})$/.exec(q);return k?{i,c:k[1],t:parseInt(k[2],36)}:null}).filter(Boolean)};
-  function local(){ let w=""; try{w=localStorage.getItem(WISK)||""}catch(e){} return {d:read(DAGEN,{}),r:read(TOETS,{runs:[]}).runs||[],w} }
-  function pack(j){
+  function local(){ let w=""; try{w=localStorage.getItem(WISK)||""}catch(e){} return {d:read(DAGEN,{}),r:read(TOETS,{runs:[]}).runs||[],w,T:read(TIJD,{})} }
+  function pack(j,tijd){ // tijd: добавить время. В ссылку «Отправить результаты» оно не входит
     const from=now()-14*1440, d={}; for(const b in j.d) for(const t in j.d[b]){const A=j.d[b][t].filter(a=>a.t>=from), D=A.map(a=>dayOf(a.t)), L=A.filter((a,i)=>D.indexOf(D[i])===i||D.lastIndexOf(D[i])===i).slice(-6); // первая и последняя попытка дня
       if(L.length)(d[b]=d[b]||{})[t]=L.map(a=>[a.t,a.n,a.of,a.n2??-1,a.w||[]])}
-    const r=j.r.filter(x=>x.t>=from).slice(-40).map(x=>[x.b,x.t,x.m,x.a.map(a=>[a.id,a.res,a.sure,a.res===2?[]:a.g])]); // верные ответы не пересылаем: они есть в банке
-    return b64(JSON.stringify([1,d,r,j.w]));
+    const r=j.r.filter(x=>x.t>=from).slice(-40).map(x=>[x.b,x.t,x.m,x.a.map(a=>[a.id,a.res,a.sure,a.res===2?[]:a.g,...(tijd&&a.s>=0?[a.s]:[])])]); // верные ответы не пересылаем: они есть в банке
+    if(!tijd) return b64(JSON.stringify([1,d,r,j.w]));
+    const z={}, van=dayOf(from), R0=Math.round; for(const k in j.T||{}) if(k>=van){ const D=j.T[k]; z[k]=[Object.entries(D.s).map(([p,[a,b]])=>[p,R0(a),R0(b)]),Object.entries(D.v).map(([p,[a,m]])=>[p,R0(a),m]),D.w.map(R0)] }
+    return b64(JSON.stringify([1,d,r,j.w,z]));
   }
   function unpack(s){ try{
-    const [v,d,r,w]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
+    const [v,d,r,w,z]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
     for(const b in d){ if(!isId(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,60)])} }) }
-    const Rr=r.slice(0,60).map(([b,t,m,a])=>{ if(!isId(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g])=>({id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
-    return {d:D,r:Rr,w:String(w||"").slice(0,120)} }catch(e){return null} }
+    const Rr=r.slice(0,60).map(([b,t,m,a])=>{ if(!isId(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g,s])=>({...(int(s,3600)&&s>=0?{s}:{}),id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
+    const T={}; for(const k of Object.keys(z||{}).slice(0,20)){ const [S,V,W]=z[k]; if(!/^\d{4}-\d\d-\d\d$/.test(k)||!W.every(x=>int(x,86400)&&x>=0)) throw 0; const D=T[k]={s:{},v:{},w:W.slice(0,3)};
+      for(const [p,a,b] of S.slice(0,99)) if(PLEK.test(p)&&int(a,86400)&&int(b,86400)) D.s[p]=[a,b]; for(const [p,a,m] of V.slice(0,99)) if(FILM.test(p)&&int(a,86400)&&int(m,1048575)) D.v[p]=[a,m] }
+    return {d:D,r:Rr,w:String(w||"").slice(0,120),T} }catch(e){return null} }
+
+  // ---------- время ----------
+  // {день:{s:{место:[активно,пауза]}, v:{"блок~тема":[секунды,доли]}, w:[уходы,секунды,секунды на YouTube по ссылке]}}, всё в секундах.
+  // Место: d~блок~тема – задание под роликом, t~блок – проверка, h – повторение, l – остальное (главная, чтение, разбор).
+  // Активно – было нажатие за последнюю минуту. Пауза – страница открыта, но нажатий нет дольше минуты: думает, пишет на бумаге или отвлёкся.
+  // Доли – какие двадцатые части ролика показаны (20 битов). Другие программы и сайты отсюда не видны, видно только, что со страницы ушли.
+  let T=null, plekNu="l", inp=Date.now(), tik=inp, weg=0, naarFilm=false, film=null, sec=0, bew=inp, tijdAan=true;
+  const dagT=()=>{ T=T||read(TIJD,{}); const d=today(); return T[d]=T[d]||{s:{},v:{},w:[0,0,0]} };
+  function bewaar(){ bew=Date.now(); if(!tijdAan) return; const L=les(); if(L){ L.a=bew; write(LES,L) } if(!T) return; const K=Object.keys(T).sort(); while(K.length>60) delete T[K.shift()]; write(TIJD,T) }
+  function tel(){ const n=Date.now(), dt=Math.min(3,(n-tik)/1000); tik=n; if(document.hidden||!tijdAan) return; wakker(); teken();
+    if(document.hasFocus()){ los=0; if(weg) terug() } else{ los=los||n; if(!weg&&n-los>10000) gaWeg(los) } // открыта рядом, но работают в другом окне
+    if(weg) return; sec+=dt; const r=x=>Math.round(x*10)/10;
+    if(film&&!film.f.isConnected) film=null;
+    if(film&&film.aan){ const D=dagT(), v=D.v[film.k]=D.v[film.k]||[0,0]; v[0]=r(v[0]+dt); if(film.duur) v[1]|=1<<Math.min(19,Math.floor(20*film.op/film.duur)); inp=n }
+    else{ const q=(n-inp)/1000; if(q<MAXSTIL){ const D=dagT(), s=D.s[plekNu]=D.s[plekNu]||[0,0], i=q<STIL?0:1; s[i]=r(s[i]+dt) } }
+    if(n-bew>5000) bewaar() }
+  const plek=p=>{ plekNu=PLEK.test(p)?p:"l"; inp=Date.now(); if(plekNu!=="l") begin() };
+  // Плеер YouTube сам сообщает странице, играет ли ролик и на какой он секунде.
+  function kijk(f,k){ const me=film={f,k,aan:false,op:0,duur:0}; let n=0; const vraag=()=>{ if(film!==me||me.duur||n++>40) return; try{f.contentWindow.postMessage(JSON.stringify({event:"listening",id:1,channel:"widget"}),FILMSITE)}catch(e){} setTimeout(vraag,500) }; f.addEventListener("load",vraag); begin() }
+  function vanFilm(e){ if(e.origin!==FILMSITE||!film||e.source!==film.f.contentWindow) return; let i; try{i=JSON.parse(e.data).info}catch(x){} if(!i||typeof i!=="object") return;
+    if(i.duration>0) film.duur=i.duration; if(i.currentTime>=0) film.op=i.currentTime; if("playerState" in i) film.aan=i.playerState===1 }
+  function zicht(){ if(document.hidden){ if(!weg) gaWeg(Date.now()); stuur() } else{ T=null; terug() } }
+
+  // ---------- занятие и сигнал взрослым ----------
+  // Занятие начинается кнопкой «Старт» или с первым роликом, заданием, проверкой и идёт до кнопки «Закончить».
+  // Пока оно идёт, уход со страницы дольше 15 секунд даёт взрослым сообщение: свернули, закрыли, перешли в другое окно, погасили экран.
+  // Что открыто вместо страницы, отсюда не видно. Ребёнок видит справа вверху, что занятие идёт и что сообщение ушло.
+  const LES="les-v1", WEG="weg-v1", WACHT=15, UUR3=10800e3, bezigMet=()=>film&&film.f.isConnected?"rolik":plekNu[0]==="d"?"opdracht":plekNu[0]==="t"?"toets":plekNu==="h"?"herhaling":"pagina";
+  let los=0, binnen=false, lamp=null, lampFout=0, melding="", open=false; const seinen=[]; let sein=null;
+  const les=()=>{ const L=read(LES,null); return L&&Date.now()-L.a<UUR3?L:null }, nieuwNr=()=>b8(crypto.getRandomValues(new Uint8Array(6)));
+  const tekst=(n,e,w,x)=>[sein,n,e,w,...x.map(v=>Math.min(99999,Math.floor(v)))].join(".");
+  function meld(n,e,w,...x){ if(!POST.url) return; if(!sein){ seinen.push([n,e,w,...x]); return } navigator.sendBeacon(POST.url+"/s",tekst(n,e,w,x)) } // пропуск ещё готовится – подождёт
+  function begin(){ if(!tijdAan||les()||!read(PK,{}).id&&!sein) return; const n=Date.now(); write(LES,{t:n,a:n,u:0,z:0}); meld(nieuwNr(),"start","pagina",0); melding=""; teken() }
+  function eind(){ const L=les(); if(!L) return; write(LES,null); meld(nieuwNr(),"eind","pagina",(Date.now()-L.t)/1000,L.u,L.z); bewaar(); stuur(); open=false; teken(); dispatchEvent(new Event("les")) }
+  function gaWeg(t){ weg=t; bewaar(); if(!tijdAan||binnen) return; const L=les(); if(!L) return; const n=nieuwNr(), w=naarFilm?"youtube":bezigMet(); write(WEG,{n,t,w}); meld(n,"weg",w,0) }
+  function terug(){ const n=Date.now(), o=read(WEG,null), t=o?o.t:weg, d=(n-t)/1000, L=read(LES,null); weg=0; los=0; naarFilm=binnen=false; tik=inp=n;
+    if(!o) return; write(WEG,null); if(!L||!tijdAan) return; if(d*1000>=UUR3){ write(LES,null); teken(); return }
+    const W=dagT().w; if(o.w==="youtube") W[2]+=Math.round(d); else if(d>=3){ W[0]++; W[1]+=Math.round(d); L.u++; L.z+=Math.round(d) } L.a=n; write(LES,L); bewaar();
+    if(d<WACHT||!sein){ meld(o.n,"terug",o.w,d); teken(); return }
+    const wat=`${hm(Math.floor(o.t/60000))}, не было ${d<60?Math.floor(d)+" с":Math.round(d/60)+" мин"}`; melding=`Уход записан: ${wat}`; teken();
+    fetch(POST.url+"/s",{method:"POST",body:tekst(o.n,"terug",o.w,[d])}).then(r=>r.json()).then(r=>{ if(r.ok){ melding=`Сообщение отправлено взрослым. Уход в ${wat}`; teken() } }).catch(()=>{}) }
+  // Окошко справа вверху.
+  const LESCSS=`body.metles{padding-top:52px}#les{position:fixed;z-index:5;top:calc(8px + env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:grid;justify-items:end;gap:8px;max-width:min(320px,calc(100vw - 24px))}#les .pil{min-height:44px;padding:6px 16px;border-radius:22px;background:var(--act);border-color:var(--act);color:var(--on-act);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}#les .bel{background:var(--r-bg);color:var(--r);border:1.5px solid var(--r);border-radius:14px;padding:12px 14px;font-size:16px;font-weight:650} #les .bel p{margin:0 0 10px} #les .bel button{width:100%;border-color:currentColor;color:inherit}#les .rustig{background:var(--card);color:var(--ink);border-color:var(--line);font-weight:400}`;
+  function teken(){ if(typeof document!=="object"||!document.body||!tijdAan) return; const L=les(); let b=document.getElementById("les"); document.body.classList.toggle("metles",!!L); if(!L){ if(b) b.remove(); return }
+    if(!b){ b=document.createElement("div"); b.id="les"; const st=document.createElement("style"); st.textContent=LESCSS; document.head.append(st); document.body.append(b); b.addEventListener("click",e=>{ const x=e.target.closest("button"); if(!x) return; if(x.dataset.les==="eind") return eind(); if(x.dataset.les==="ok") melding=""; else open=!open; teken() }) }
+    const min=Math.floor((Date.now()-L.t)/60000), kop=`Занятие идёт, ${min} мин`, h=`<button type="button" class="pil" data-les="open" aria-expanded="${open}">${kop}</button>${melding?`<div class="bel" role="alert"><p>${esc(melding)}.</p><button type="button" data-les="ok">Понятно</button></div>`:""}${open?`<div class="bel rustig"><p>Не сворачивай страницу. Если уйти дольше чем на ${WACHT} секунд, взрослые об этом узнают.</p><button type="button" data-les="eind">Закончить занятие</button></div>`:""}`;
+    if(b.dataset.h!==h){ b.dataset.h=h; b.innerHTML=h } }
+  // Пока идёт занятие, экран сам не гаснет: иначе каждая задача на бумаге выглядела бы как уход.
+  async function wakker(){ if(!navigator.wakeLock||lampFout>2) return; const nodig=!!les()&&Date.now()-inp<600000; if(nodig&&!lamp){ lamp={}; try{ const l=await navigator.wakeLock.request("screen"); l.addEventListener("release",()=>{lamp=null}); lamp=l }catch(e){ lamp=null; lampFout++ } } else if(!nodig&&lamp&&lamp.release) lamp.release() }
+  const gezien=k=>{ const m=Object.values(read(TIJD,{})).reduce((s,D)=>s|((D.v[k]||[0,0])[1]),0); let n=0; for(let i=0;i<20;i++) n+=m>>i&1; return n*5 }; // сколько процентов ролика показано за все дни
+  const klaar=(w,k)=>{ bewaar(); if(les()) meld(nieuwNr(),"klaar",w,k?gezien(k):0) };
 
   const LAB={g:"без ошибок",y:"получается",r:"много ошибок"};
   async function journal(j,shared){
@@ -183,29 +239,38 @@ const R=(()=>{
   const u8=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)), b8=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   const pas=async(k,w)=>b8(await crypto.subtle.sign("HMAC",await crypto.subtle.importKey("raw",u8(k),{name:"HMAC",hash:"SHA-256"},false,["sign"]),new TextEncoder().encode(w)));
   const slot=async(priv,pub,use)=>crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:new TextEncoder().encode("herhaling post v1")},await crypto.subtle.importKey("raw",await crypto.subtle.deriveBits({name:"ECDH",public:pub},priv,256),"HKDF",false,["deriveKey"]),{name:"AES-GCM",length:256},false,[use]);
-  const leeg=j=>!j.r.length&&!marks(j.w).length&&!Object.values(j.d).some(b=>Object.values(b).some(A=>A.length));
+  const leeg=j=>!Object.values(j.T||{}).some(D=>Object.keys(D.v).length||Object.keys(D.s).some(p=>p!=="l"))&&!j.r.length&&!marks(j.w).length&&!Object.values(j.d).some(b=>Object.values(b).some(A=>A.length));
+  const toestel=()=>{ const st=read(PK,{}); if(!/^[\w-]{16}$/.test(st.id||"")){ st.id=b8(crypto.getRandomValues(new Uint8Array(12))); write(PK,st) } return st.id }; // случайный номер устройства, без имени
   let bezig=null, nogEens=false;
   // Ответ: "uit" – отправка выключена, "leeg" – нечего слать, "al" – уже отправлено, "ok", "fout" – не вышло, повторится при следующем открытии.
   function stuur(){ if(bezig){nogEens=true;return bezig} return bezig=stuurNu().catch(()=>"fout").then(r=>{ bezig=null; if(nogEens){nogEens=false;return stuur()} return r }) }
   async function stuurNu(){
-    const s=await getKey(); if(!POST.url||!s) return "uit"; const p=pack(local()), j=unpack(p); if(!j||leeg(j)) return "leeg";
+    const s=await getKey(); if(!POST.url||!s) return "uit"; const L=local(), p=pack(L,true), j=unpack(p); if(!j||leeg(j)) return "leeg";
     const st=read(PK,{}), h=b8(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(p))); if(st.h===h) return "al";
-    if(!/^[\w-]{16}$/.test(st.id||"")){ st.id=b8(crypto.getRandomValues(new Uint8Array(12))); write(PK,st) } // случайный номер устройства, без имени
+    const hr=pack(L).length+"."+L.r.length; if(st.hr===hr&&Date.now()-(st.ms||0)<180000) return "al"; // изменилось только время: не чаще раза в три минуты
+    st.id=toestel();
     const e=await crypto.subtle.generateKey(CURVE,true,["deriveBits"]), pub=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:POST.x,y:POST.y},CURVE,false,[]), iv=crypto.getRandomValues(new Uint8Array(12));
     const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},await slot(e.privateKey,pub,"encrypt"),new TextEncoder().encode(p));
     const body=["v1",b8(await crypto.subtle.exportKey("raw",e.publicKey)),b8(iv),b8(c)].join(".");
     const r=await fetch(`${POST.url}/r/${st.id}`,{method:"PUT",headers:{authorization:"Bearer "+await pas(s.k,"schrijf v1"),"content-type":"text/plain"},body,keepalive:body.length<6e4}); if(!r.ok) return "fout";
-    write(PK,{...st,h,t:now()}); return "ok" }
+    write(PK,{...st,h,hr,ms:Date.now(),t:now()}); return "ok" }
   // Для взрослых: d – секретная часть ключа. Собирает снимки всех дней и устройств в один журнал.
   async function haal(d){
     if(!/^[\w-]{43}$/.test(d||"")) return null; const priv=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:POST.x,y:POST.y,d},CURVE,false,["deriveBits"]);
     const r=await fetch(POST.url+"/r",{headers:{authorization:"Bearer "+await pas(d,"lees v1")}}); if(!r.ok) throw new Error("net");
     const L=[]; for(const k of await r.json()){ try{ const [,e,iv,c]=k.post.split("."); const j=unpack(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u8(iv)},await slot(priv,await crypto.subtle.importKey("raw",u8(e),CURVE,false,[]),"decrypt"),u8(c)))); if(j) L.push({...k,j}) }catch(x){} }
-    return {...voeg(L.sort((a,b)=>a.t-b.t).map(x=>x.j)),laatst:L.length?Math.max(...L.map(x=>x.t)):null,toestellen:new Set(L.map(x=>x.wie)).size} }
+    L.sort((a,b)=>a.t-b.t); const P={}, T={}; for(const x of L) for(const k in x.j.T) P[k+x.wie]=[k,x.j.T[k]]; // с каждого устройства – последний счёт за день
+    for(const [k,D] of Object.values(P)){ const Q=T[k]=T[k]||{s:{},v:{},w:[0,0,0]}; for(const p in D.s) Q.s[p]=(Q.s[p]||[0,0]).map((v,i)=>v+D.s[p][i]); for(const p in D.v){ const v=Q.v[p]||[0,0]; Q.v[p]=[v[0]+D.v[p][0],v[1]|D.v[p][1]] } Q.w=Q.w.map((v,i)=>v+(D.w[i]||0)) }
+    return {...voeg(L.map(x=>x.j)),T,laatst:L.length?Math.max(...L.map(x=>x.t)):null,toestellen:new Set(L.map(x=>x.wie)).size} }
+  // Telegram: GET – подключён ли, POST код – найти чат, где этот код написали боту, DELETE – отключить.
+  async function tg(d,method,code){ const r=await fetch(POST.url+"/tg",{method,headers:{authorization:"Bearer "+await pas(d,"lees v1")},...(code?{body:code}:{})}); if(!r.ok) throw new Error("net"); return r.json() }
   async function wis(d){ const r=await fetch(POST.url+"/r",{method:"DELETE",headers:{authorization:"Bearer "+await pas(d,"lees v1")}}); if(!r.ok) throw new Error("net"); return +await r.text() }
   function voeg(L){ const r=new Map(), D={}; let w=""; for(const j of L){ for(const x of j.r) r.set(x.b+x.t+x.m,x); if(marks(j.w).length>=marks(w).length) w=j.w;
       for(const b in j.d) for(const t in j.d[b]) for(const a of j.d[b][t]) ((D[b]=D[b]||{})[t]=D[b][t]||new Map()).set(a.t,a) }
     const d={}; for(const b in D){ d[b]={}; for(const t in D[b]) d[b][t]=[...D[b][t].values()].sort((x,y)=>x.t-y.t) } return {d,r:[...r.values()].sort((x,y)=>x.t-y.t),w} }
-  if(typeof addEventListener==="function"){ addEventListener("load",()=>setTimeout(stuur,1200)); addEventListener("online",()=>stuur()) }
-  return {stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
+  if(typeof document==="object"&&document.addEventListener){ setInterval(tel,1000); addEventListener("message",vanFilm); document.addEventListener("visibilitychange",zicht); addEventListener("pagehide",bewaar);
+    for(const e of ["pointerdown","keydown","input","wheel","touchmove","scroll"]) addEventListener(e,()=>{inp=Date.now()},{passive:true,capture:true});
+    document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("a"); if(!a) return; if(/^https:\/\/www\.youtube\.com\/watch/.test(a.href)) naarFilm=true; else if(a.origin===location.origin&&!a.target){ binnen=true; setTimeout(()=>{binnen=false},4000) } },true);
+    addEventListener("load",()=>{ setTimeout(stuur,1200); getKey().then(async s=>{ if(s&&tijdAan){ sein=[await pas(s.k,"schrijf v1"),toestel()].join("."); for(const x of seinen.splice(0)) meld(...x) } if(!document.hidden) terug(); teken() }) }); addEventListener("online",()=>stuur()) }
+  return {begin,eind,les,WACHT,tg,klaar,gezien,plek,kijk,sec:()=>sec,geenTijd:()=>{tijdAan=false; const b=document.getElementById("les"); if(b) b.remove()},stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
 })();

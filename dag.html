@@ -50,7 +50,7 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <body class="barred">
 <main id="app"><p class="soft">Загружаю…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Результаты</a></div></div>
-<script src="gemeen.js?v=7"></script>
+<script src="gemeen.js?v=8"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
 let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(); // seen: ролик уже включали, теперь главное – задание
@@ -83,8 +83,8 @@ function paint(){
   const run=R.local().r.filter(r=>r.b===id&&r.m==="o").pop(); document.getElementById("tline").innerHTML=run?`Последняя оценка: <b>${R.percent(run.a)} %</b>, ${esc(R.nice(R.dayOf(run.t)))}.`:"После всех роликов. Около 10 минут, в конце оценка по каждой теме.";
 }
 // ---------- задание ----------
-function openWork(th){ if(open&&open!==th) closeWork(); open=th; armed=0; pen="o"; if(!draft(th)) keep(th,{s:0,g:vakken(blok.opdrachten[th]).map(()=>"")}); const el=document.getElementById("i"+th); el.querySelector(".screen").innerHTML=""; renderWork(); paint(); el.querySelector(".work").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}) }
-function closeWork(){ if(!open) return; const w=document.querySelector(`#i${open} .work`); w.hidden=true; w.innerHTML=""; open=0 }
+function openWork(th){ if(open&&open!==th) closeWork(); open=th; armed=0; pen="o"; R.plek(`d~${id}~${th}`); if(!draft(th)) keep(th,{s:0,g:vakken(blok.opdrachten[th]).map(()=>"")}); const el=document.getElementById("i"+th); el.querySelector(".screen").innerHTML=""; renderWork(); paint(); el.querySelector(".work").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}) }
+function closeWork(){ if(!open) return; const w=document.querySelector(`#i${open} .work`); w.hidden=true; w.innerHTML=""; open=0; R.plek("l") }
 function renderWork(){
   const th=open, o=blok.opdrachten[th], V=vakken(o), d=draft(th), w=document.querySelector(`#i${th} .work`); w.hidden=false;
   const st=i=>d.s===0?"":good(V[i],d.s===1?d.f[i]:d.g[i])?"ok":"no";       // s: 0 решаем, 1 исправляем, 2 готово; f – ответы первой попытки
@@ -110,7 +110,7 @@ function check(){
   const th=open, V=vakken(blok.opdrachten[th]), d=draft(th), left=V.filter((v,i)=>!d.g[i].trim()).length;
   if(left&&!armed){ armed=1; document.getElementById("hint").textContent=`Пустых мест: ${left}. Заполни их или нажми ещё раз, тогда пустые – ошибка.`; return }
   armed=0; const n=V.filter((v,i)=>good(v,d.g[i])).length;
-  if(d.s===0){ const t=R.now(); log(th,A=>[...A,{t,n,of:V.length,n2:n===V.length?n:null,w:V.map((v,i)=>good(v,d.g[i])?null:[i,d.g[i]]).filter(Boolean)}]); keep(th,{s:n===V.length?2:1,g:d.g,f:[...d.g]}) }
+  if(d.s===0){ const t=R.now(); log(th,A=>[...A,{t,n,of:V.length,n2:n===V.length?n:null,w:V.map((v,i)=>good(v,d.g[i])?null:[i,d.g[i]]).filter(Boolean)}]); keep(th,{s:n===V.length?2:1,g:d.g,f:[...d.g]}); R.klaar("opdracht",id+"~"+th) }
   else{ log(th,A=>{const z=A[A.length-1]; if(z) z.n2=n; return A}); keep(th,{s:2,g:d.g}) }
   renderWork(); paint(); const h=document.getElementById("regel"); if(h) h.scrollIntoView({block:"center",behavior:"smooth"});
 }
@@ -119,7 +119,7 @@ R.tekens(app,()=>meta&&meta.vak==="fr");
 app.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b||b.disabled) return; const D=b.dataset, item=b.closest(".item"), th=item?+item.dataset.th:0;
   if("play" in D){ seen.add(th); if(open===th) closeWork(); paint(); const t=meta.themas.find(x=>x.id===th), s=item.querySelector(".screen"); document.querySelectorAll(".screen").forEach(x=>x.innerHTML="");
-    s.innerHTML=`<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${esc(t.video)}?autoplay=1&playsinline=1&rel=0" title="${esc(t.nl)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="small" style="margin:6px 0 0"><a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">Не играет? Открыть на YouTube</a></p>`; return }
+    s.innerHTML=`<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${esc(t.video)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${esc(t.nl)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="small" style="margin:6px 0 0"><a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">Не играет? Открыть на YouTube</a></p>`; R.kijk(s.querySelector("iframe"),id+"~"+th); return }
   if("open" in D){ const d=draft(th); if(d&&d.s===2) keep(th,null); return openWork(th) }
   if("again" in D){ keep(th,null); return openWork(th) }
   if("close" in D){ keep(th,null); closeWork(); paint(); const nx=item.nextElementSibling; if(nx) nx.scrollIntoView({block:"start",behavior:"smooth"}); return }

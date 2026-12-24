@@ -8,22 +8,64 @@
 <title>Результаты для взрослых</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a3f8f'/%3E%3Cpath d='M6 8c3 12 9 15 20 16' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="stijl.css?v=3">
+<style>
+:root{--s1:#4a52c8;--s2:#c2571a} @media (prefers-color-scheme:dark){:root{--s1:#8088ea;--s2:#d9773a}}
+.balk{display:flex;gap:2px;height:14px;margin:10px 0 8px} .balk i{border-radius:4px;min-width:3px} .film{background:var(--s1)} .doen{background:var(--s2)} .stil{background:var(--soft);opacity:.45}
+.leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;margin:0 0 8px} .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tijd h3{margin:0;padding:0} .tijd table{width:100%;border-collapse:collapse;font-size:16px} .tijd td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top} .tijd td:last-child{text-align:right;white-space:nowrap;padding-left:12px;font-variant-numeric:tabular-nums} .tijd td small{display:block;color:var(--soft);font-size:14px}
+.kromme{margin:14px 0 4px} .kromme svg{display:block;width:100%;height:auto;overflow:visible} .kromme text{font-size:12px;fill:var(--soft)} .kromme text.v{fill:var(--ink);font-weight:700;font-size:13px} .kromme .raak{fill:transparent}
+.code{font-size:28px;font-weight:700;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+</style>
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=7"></script>
+<script src="gemeen.js?v=8"></script>
 <script>
-// Открывается по ссылке взрослых: #v=<ключ>&k=<семейный ключ>. Ключ взрослых на устройстве не сохраняется.
-const app=document.getElementById("app"), {esc}=R;
+// Открывается по ссылке взрослых: #v=<ключ>&k=<семейный ключ>. Ключ взрослых на устройстве не сохраняется, время этой страницы не считается.
+R.geenTijd();
+const app=document.getElementById("app"), {esc}=R, sleutel=new URLSearchParams(location.hash.slice(1)).get("v");
+const duur=s=>s<60?`${Math.round(s)} с`:s<3600?`${Math.round(s/60)} мин`:`${Math.floor(s/3600)} ч ${Math.round(s%3600/60)} мин`;
+const bits=m=>{let n=0;for(let i=0;i<20;i++)n+=m>>i&1;return n*5};
+// ---------- время за день ----------
+function tijd(j,day){
+  const D=j.T[day]; if(!D) return ""; const V=Object.entries(D.v), S=Object.entries(D.s), film=V.reduce((s,[,v])=>s+v[0],0), doen=S.reduce((s,[,v])=>s+v[0],0), stil=S.reduce((s,[,v])=>s+v[1],0), al=film+doen+stil; if(al<30) return "";
+  const naam=(b,th)=>{ const B=R.blok(b), t=B&&B.themas.find(x=>x.id===+th); return t?`<span lang="${R.taal(B.vak)}">${esc(t.nl)}</span>`:"" }, rij=[], P={};
+  for(const [k,v] of V){ const [b,th]=k.split("~"); (P[k]=P[k]||{b,th}).v=v } for(const [k,s] of S){ const [w,b,th]=k.split("~"); if(w==="d") (P[b+"~"+th]=P[b+"~"+th]||{b,th}).s=s }
+  for(const {b,th,v,s} of Object.values(P)){ const A=((j.d[b]||{})[th]||[]).filter(a=>R.dayOf(a.t)===day), a=A[0], p=v?bits(v[1]):0, B=R.blok(b), t=B&&B.themas.find(x=>x.id===+th);
+    const eerder=!v&&Object.keys(j.T).some(k=>k<day&&j.T[k].v[b+"~"+th]);
+    rij.push([naam(b,th),`Ролик: ${v?`показано ${p} %, ${duur(v[0])}${t&&t.duur?` из ${esc(t.duur)}`:""}`:eerder?"смотрели раньше":"на сайте не включали"}.${a?` Задание: ${a.n} из ${a.of}${p<50&&!eerder&&a.n/a.of<.8?", ролик до этого почти не смотрели":""}.`:s?" Задание начато, не сдано.":""}`,s?duur(s[0]+s[1]):"–"]) }
+  const toets=(w,titel)=>{ const L=S.filter(([k])=>k[0]===w); if(!L.length) return; const s=L.reduce((x,[,v])=>x+v[0]+v[1],0), Q=j.r.filter(r=>R.dayOf(r.t)===day&&(w==="h")===(r.m==="h")).flatMap(r=>R.fold(r.a)).filter(a=>!a.rows&&a.s>=0), snel=Q.filter(a=>a.s<5&&a.g.length+a.res), mis=snel.filter(a=>a.res<2).length;
+    rij.push([titel,Q.length?`${Q.length} ${R.plural(Q.length,"вопрос","вопроса","вопросов")}, в среднем ${duur(Q.reduce((x,a)=>x+a.s,0)/Q.length)}.${snel.length?` Быстрее 5 секунд: ${snel.length}, из них с ошибкой ${mis}.`:""}`:"Не закончено.",duur(s)]) };
+  toets("t","Проверка"); toets("h","Повторение");
+  const [n,z,yt]=D.w;
+  return `<section class="card tijd"><h3>${esc(R.named(day))}: ${duur(al)}</h3><div class="balk" role="img" aria-label="Ролики ${duur(film)}, работа ${duur(doen)}, паузы ${duur(stil)}">${[["film",film],["doen",doen],["stil",stil]].filter(x=>x[1]>0).map(([c,s])=>`<i class="${c}" style="flex:${Math.round(s)} 0 0"></i>`).join("")}</div>
+  <div class="leg">${[["film","ролики",film],["doen","работа",doen],["stil","паузы",stil]].map(([c,t,s])=>`<span><i class="${c}"></i>${t} ${s>=1?duur(s):"нет"}</span>`).join("")}</div>
+  <p>${n?`Уходов со страницы, считая короткие: <b>${n}</b>, вместе ${duur(z)}.`:"Со страницы во время занятия не уходили."}${yt?` На самом YouTube: ${duur(yt)}.`:""}</p>
+  <table><tbody>${rij.map(([a,b,c])=>`<tr><td>${a}<small>${b}</small></td><td>${c}</td></tr>`).join("")}</tbody></table></section>` }
+// ---------- кривая успеваемости: по предметам, проверки и повторения за день ----------
+function kromme(j){
+  const P={}; for(const r of j.r){ const B=R.blok(r.b); if(B) ((P[B.vak]=P[B.vak]||{})[R.dayOf(r.t)]=P[B.vak][R.dayOf(r.t)]||[]).push(...R.fold(r.a)) } const vak=Object.keys(R.VAK).filter(v=>P[v]); if(!vak.length) return "";
+  const dagen=vak.flatMap(v=>Object.keys(P[v])).map(R.dn), a=Math.min(...dagen), z=Math.max(...dagen), W=340,H=104,l=34,r=30,t=14,b=20, X=x=>z===a?(l+W-r)/2:l+16+(W-l-r-16)*(x-a)/(z-a), Y=p=>t+(H-t-b)*(1-p/100);
+  return `<section class="card"><h2>Успеваемость</h2><p class="soft small">Проверки и повторения за день. Верный, но неуверенный ответ считается за половину.</p>${vak.map(v=>{ const L=Object.entries(P[v]).map(([d,A])=>({d,x:R.dn(d),p:R.avg(A),n:A.length})).sort((m,n)=>m.x-n.x), veel=L.length>7, min=Math.min(...L.map(q=>q.p));
+    return `<div class="kromme"><b>${R.VAK[v]}</b>${L.length>1?` <span class="soft small">${L[0].p} % → ${L[L.length-1].p} %</span>`:""}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${R.VAK[v]}: ${L.map(q=>`${R.nice(q.d)} ${q.p} %`).join(", ")}">${[0,50,100].map(p=>`<line x1="${l}" x2="${W-r+12}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(p)+4}" text-anchor="end">${p}</text>`).join("")}
+    ${L.length>1?`<path d="M${L.map(q=>X(q.x)+" "+Y(q.p)).join("L")}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>`:""}${L.map((q,i)=>`<g><title>${R.nice(q.d)}: ${q.p} %, ответов ${q.n}</title><circle cx="${X(q.x)}" cy="${Y(q.p)}" r="4.5" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/><circle class="raak" cx="${X(q.x)}" cy="${Y(q.p)}" r="14"/>${!veel||i===0||i===L.length-1||q.p===min?`<text class="v" x="${X(q.x)}" y="${Y(q.p)-9+(q.p>85?26:0)}" text-anchor="middle">${q.p}</text>`:""}</g>`).join("")}
+    <text x="${X(L[0].x)}" y="${H-3}" text-anchor="middle">${+L[0].d.slice(8)}.${L[0].d.slice(5,7)}</text>${L.length>1?`<text x="${X(L[L.length-1].x)}" y="${H-3}" text-anchor="middle">${+L[L.length-1].d.slice(8)}.${L[L.length-1].d.slice(5,7)}</text>`:""}</svg></div>` }).join("")}</section>` }
+// ---------- Telegram ----------
+async function telegram(){ const el=document.getElementById("tg"); let s; try{ s=await R.tg(sleutel,"GET") }catch(e){ el.innerHTML=`<h2>Telegram</h2><p>Состояние сейчас не открылось.</p>`; return }
+  const nieuw=()=>{ const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000); el.innerHTML=`<h2>Подключить Telegram</h2><p>Открой бота <a href="https://t.me/${esc(s.bot)}" target="_blank" rel="noopener noreferrer">@${esc(s.bot)}</a>, нажми «Запустить» и отправь ему этот код:</p><p class="code">${code}</p><div class="go"><button type="button" class="main" id="klaar">Код отправлен</button></div><p class="hint" id="tgh" role="status"></p>`;
+    document.getElementById("klaar").onclick=async()=>{ const h=document.getElementById("tgh"); h.textContent="Проверяю…"; try{ const r=await R.tg(sleutel,"POST",code); if(r.nieuw){ s=r; toon() } else h.textContent="Код у бота пока не найден. Отправь его и нажми ещё раз." }catch(e){ h.textContent="Не получилось. Попробуй ещё раз." } } };
+  const toon=()=>{ el.innerHTML=!s.bot?`<h2>Telegram</h2><p>Бот ещё не создан. Пока его нет, уходы со страницы видны только здесь.</p>`:s.chats?`<h2>Telegram подключён</h2><p>Сигналы приходят от @${esc(s.bot)}. Чатов: ${s.chats}.</p><div class="go"><button type="button" id="plus">Добавить ещё один</button><button type="button" id="uit">Отключить</button></div>`:`<h2>Telegram</h2><p>Бот @${esc(s.bot)} готов. Подключи его, чтобы получать сигнал, когда со страницы ушли.</p><div class="go"><button type="button" class="main" id="plus">Подключить</button></div>`;
+    const p=document.getElementById("plus"), u=document.getElementById("uit"); if(p) p.onclick=nieuw; if(u) u.onclick=async()=>{ s={...s,...await R.tg(sleutel,"DELETE"),bot:s.bot}; toon() } }; toon() }
 async function boot(){
-  const v=new URLSearchParams(location.hash.slice(1)).get("v");
   try{
     const ix=(await R.getIndex()).blokken, key=await R.getKey(); if(key) await R.bank(ix[0].id);
-    const j=v&&R.postAan()?await R.haal(v):null;
+    const j=sleutel&&R.postAan()?await R.haal(sleutel):null;
     if(!j){ app.innerHTML=`<h1>Нужна ссылка для взрослых</h1><p>Открой страницу по полной ссылке. Она хранится у взрослых.</p>`; return }
     if(key) await R.regrade(j.r);
-    const x=R.dn(R.today()), D=R.due(R.memory(R.events(j)),x), n=R.sessie(D).length;
-    app.innerHTML=`<h1>Результаты</h1><p class="soft">${j.laatst?`Последняя отправка: ${esc(R.named(R.dayOf(j.laatst)).replace(/^./,c=>c.toLowerCase()))}, ${R.hm(j.laatst)}.${j.toestellen>1?` Устройств: ${j.toestellen}.`:""}`:"Пока ничего не пришло. Результаты появятся, когда на устройстве ученика откроют сайт."}</p>${j.laatst?`<section class="card"><h2>${D.length?`Сегодня повторить: ${D.length} ${R.plural(D.length,"тема","темы","тем")}`:"Сегодня повторять нечего"}</h2>${D.length?`<p>${n} ${R.plural(n,"задание","задания","заданий")}. Самые слабые темы: ${D.slice(0,4).map(s=>`<span lang="${R.taal(s.vak)}">${esc(s.t.nl)}</span>`).join(", ")}.</p>`:""}</section><p class="soft small">Оценка за задание – первая попытка. ${key?"Под темой видно, где были ошибки.":"Сами ошибки видны, если открыть полную ссылку."}</p>${await R.journal(j,true)}<p class="soft small">Записи стираются через 90 дней.</p>`:""}`;
+    const x=R.dn(R.today()), D=R.due(R.memory(R.events(j)),x), n=R.sessie(D).length, Z=j.r.flatMap(r=>r.a).filter(a=>a.sure&&a.g.length+a.res), mis=Z.filter(a=>a.res<2).length, T=Object.keys(j.T).sort().reverse().map(d=>tijd(j,d)).filter(Boolean);
+    app.innerHTML=`<h1>Результаты</h1><p class="soft">${j.laatst?`Последняя отправка: ${esc(R.named(R.dayOf(j.laatst)).replace(/^./,c=>c.toLowerCase()))}, ${R.hm(j.laatst)}.${j.toestellen>1?` Устройств: ${j.toestellen}.`:""}`:"Пока ничего не пришло. Результаты появятся, когда на устройстве ученика откроют сайт."}</p>${j.laatst?`<section class="card"><h2>${D.length?`Сегодня повторить: ${D.length} ${R.plural(D.length,"тема","темы","тем")}`:"Сегодня повторять нечего"}</h2>${D.length?`<p>${n} ${R.plural(n,"задание","задания","заданий")}. Самые слабые темы: ${D.slice(0,4).map(s=>`<span lang="${R.taal(s.vak)}">${esc(s.t.nl)}</span>`).join(", ")}.</p>`:""}${Z.length?`<p>Ответов «Знаю точно»: ${Z.length}, из них с ошибкой <b>${mis}</b>.</p>`:""}</section>
+    ${T.length?`<h2>Время</h2><p class="soft small">Пауза – страница открыта, но больше минуты нет нажатий: думают, пишут на бумаге или отвлеклись. Отличить одно от другого сайт не может. Процент у ролика – какая его часть была на экране.</p>${T.slice(0,3).join("")}${T.length>3?`<details><summary>Раньше</summary>${T.slice(3).join("")}</details>`:""}`:""}
+    ${kromme(j)}<h2>Результаты по дням</h2><p class="soft small">Оценка за задание – первая попытка. ${key?"Под темой видно, где были ошибки.":"Сами ошибки видны, если открыть полную ссылку."}</p>${await R.journal(j,true)}`:""}<section class="card" id="tg"></section><p class="soft small">Записи стираются через 90 дней.</p>`; telegram();
   }catch(e){ app.innerHTML=`<h1>Не открылось</h1><p>Проверь интернет и обнови страницу. Если не поможет, ссылка могла быть скопирована не целиком.</p>` }
 }
 addEventListener("hashchange",()=>location.reload()); boot();
