@@ -17,6 +17,7 @@ p{margin:8px 0}
 a{color:var(--act);text-underline-offset:3px}
 .soft{color:var(--soft)} .small{font-size:15px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;scroll-margin-top:12px}
+.work{scroll-margin-top:68px} /* место под значок занятия */
 .card h2{margin:0 0 4px}
 button,.btn{font:inherit;cursor:pointer;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:8px 16px;line-height:1.2;touch-action:manipulation}
 button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--act);outline-offset:2px}
