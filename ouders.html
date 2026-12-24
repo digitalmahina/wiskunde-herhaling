@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Результаты для взрослых</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a3f8f'/%3E%3Cpath d='M6 8c3 12 9 15 20 16' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="stijl.css?v=3">
+</head>
+<body>
+<main id="app"><p class="soft">Загружаю…</p></main>
+<script src="gemeen.js?v=7"></script>
+<script>
+// Открывается по ссылке взрослых: #v=<ключ>&k=<семейный ключ>. Ключ взрослых на устройстве не сохраняется.
+const app=document.getElementById("app"), {esc}=R;
+async function boot(){
+  const v=new URLSearchParams(location.hash.slice(1)).get("v");
+  try{
+    const ix=(await R.getIndex()).blokken, key=await R.getKey(); if(key) await R.bank(ix[0].id);
+    const j=v&&R.postAan()?await R.haal(v):null;
+    if(!j){ app.innerHTML=`<h1>Нужна ссылка для взрослых</h1><p>Открой страницу по полной ссылке. Она хранится у взрослых.</p>`; return }
+    if(key) await R.regrade(j.r);
+    const x=R.dn(R.today()), D=R.due(R.memory(R.events(j)),x), n=R.sessie(D).length;
+    app.innerHTML=`<h1>Результаты</h1><p class="soft">${j.laatst?`Последняя отправка: ${esc(R.named(R.dayOf(j.laatst)).replace(/^./,c=>c.toLowerCase()))}, ${R.hm(j.laatst)}.${j.toestellen>1?` Устройств: ${j.toestellen}.`:""}`:"Пока ничего не пришло. Результаты появятся, когда на устройстве ученика откроют сайт."}</p>${j.laatst?`<section class="card"><h2>${D.length?`Сегодня повторить: ${D.length} ${R.plural(D.length,"тема","темы","тем")}`:"Сегодня повторять нечего"}</h2>${D.length?`<p>${n} ${R.plural(n,"задание","задания","заданий")}. Самые слабые темы: ${D.slice(0,4).map(s=>`<span lang="${R.taal(s.vak)}">${esc(s.t.nl)}</span>`).join(", ")}.</p>`:""}</section><p class="soft small">Оценка за задание – первая попытка. ${key?"Под темой видно, где были ошибки.":"Сами ошибки видны, если открыть полную ссылку."}</p>${await R.journal(j,true)}<p class="soft small">Записи стираются через 90 дней.</p>`:""}`;
+  }catch(e){ app.innerHTML=`<h1>Не открылось</h1><p>Проверь интернет и обнови страницу. Если не поможет, ссылка могла быть скопирована не целиком.</p>` }
+}
+addEventListener("hashchange",()=>location.reload()); boot();
+</script>
+</body>
+</html>

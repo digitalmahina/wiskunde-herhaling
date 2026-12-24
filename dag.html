@@ -50,7 +50,7 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <body class="barred">
 <main id="app"><p class="soft">Загружаю…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Результаты</a></div></div>
-<script src="gemeen.js?v=6"></script>
+<script src="gemeen.js?v=7"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
 let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(); // seen: ролик уже включали, теперь главное – задание
@@ -58,7 +58,7 @@ const id=new URLSearchParams(location.search).get("d")||"";
 const store=()=>R.read(R.DAGEN,{}), tries=th=>((store()[id]||{})[th])||[];
 const draft=th=>((R.read(CONCEPT,{})[id]||{})[th])||null;
 function keep(th,d){const c=R.read(CONCEPT,{}); c[id]=c[id]||{}; if(d) c[id][th]=d; else delete c[id][th]; R.write(CONCEPT,c)}
-function log(th,fn){const s=store(); s[id]=s[id]||{}; const A=fn(s[id][th]||[]); s[id][th]=A.length>8?[A[0],...A.slice(-7)]:A; R.write(R.DAGEN,s)}
+function log(th,fn){const s=store(); s[id]=s[id]||{}; const A=fn(s[id][th]||[]); s[id][th]=A.length>8?[A[0],...A.slice(-7)]:A; R.write(R.DAGEN,s); R.stuur()}
 
 function scoreLine(th){ const A=tries(th); if(!A.length) return ""; const a=A[0], z=A[A.length-1];
   return `<span class="tag ${level(a.n,a.of)}">${a.n} из ${a.of}</span> <span class="small soft">с первой попытки${a.n2!=null&&a.n<a.of?`, после исправления ${a.n2}`:""}${A.length>1?`. Последняя попытка: ${z.n} из ${z.of}`:""}</span>` }

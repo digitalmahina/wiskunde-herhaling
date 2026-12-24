@@ -69,7 +69,7 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=6"></script>
+<script src="gemeen.js?v=7"></script>
 <script>
 const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run"; // расписание повторений считает gemeen.js
 const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -105,7 +105,7 @@ const head=p=>p>=80?"Блок усвоен":p>=50?"Усвоен частично
 
 // ---------- повторение ----------
 const state=()=>read(STORE,{q:{},runs:[]}), mem=()=>R.memory(R.events(R.local())), VAK=R.VAK;
-function record(blok,answers,mode,at){ const st=state(); st.runs.push({b:blok,t:at,m:mode,a:answers}); st.runs=st.runs.sort((x,y)=>x.t-y.t).slice(-400); write(STORE,st) }
+function record(blok,answers,mode,at){ const st=state(); st.runs.push({b:blok,t:at,m:mode,a:answers}); st.runs=st.runs.sort((x,y)=>x.t-y.t).slice(-400); write(STORE,st); R.stuur() }
 // незаконченная проверка: {m, items:[[блок,вопрос,ещё раз]], i, a}; раньше была одна на блок
 function getRun(){ const r=read(RUN,null); if(r&&r.ids){ r.items=r.ids.map(x=>[r.b,x]); r.a.forEach(a=>a.b=r.b); delete r.ids; delete r.b } return r&&r.items&&r.items.every(x=>R.blok(x[0]))?r:null }
 

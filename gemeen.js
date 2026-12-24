@@ -176,5 +176,36 @@ const R=(()=>{
     if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:"Результаты",text:"Результаты повторения",url});return}catch(e){if(e.name==="AbortError")return}}
     try{await navigator.clipboard.writeText(url);hint("Ссылка скопирована")}catch(e){prompt("Скопируй ссылку:",url)}
   }
-  return {VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
+  // ---------- отправка взрослым ----------
+  // Снимок журнала за две недели шифруется здесь открытым ключом и уходит в почтовый ящик. Прочитать его может только ключ взрослых.
+  const POST={url:"https://herhaling-post.pages.dev",x:"U-nJ2hOFqPwDTvKaAK5cX3gSMh0u05VxJIQfdsxcAxw",y:"MPwczjZSB-EW5RPks0ddnwVm9cB6zqnWV8aN5iGcAeE"}, PK="post-v1", CURVE={name:"ECDH",namedCurve:"P-256"};
+  if(location.hostname==="localhost") POST.url="http://localhost:8872"; // проверка на своём компьютере
+  const u8=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)), b8=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const pas=async(k,w)=>b8(await crypto.subtle.sign("HMAC",await crypto.subtle.importKey("raw",u8(k),{name:"HMAC",hash:"SHA-256"},false,["sign"]),new TextEncoder().encode(w)));
+  const slot=async(priv,pub,use)=>crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:new TextEncoder().encode("herhaling post v1")},await crypto.subtle.importKey("raw",await crypto.subtle.deriveBits({name:"ECDH",public:pub},priv,256),"HKDF",false,["deriveKey"]),{name:"AES-GCM",length:256},false,[use]);
+  const leeg=j=>!j.r.length&&!marks(j.w).length&&!Object.values(j.d).some(b=>Object.values(b).some(A=>A.length));
+  let bezig=null, nogEens=false;
+  // Ответ: "uit" – отправка выключена, "leeg" – нечего слать, "al" – уже отправлено, "ok", "fout" – не вышло, повторится при следующем открытии.
+  function stuur(){ if(bezig){nogEens=true;return bezig} return bezig=stuurNu().catch(()=>"fout").then(r=>{ bezig=null; if(nogEens){nogEens=false;return stuur()} return r }) }
+  async function stuurNu(){
+    const s=await getKey(); if(!POST.url||!s) return "uit"; const p=pack(local()), j=unpack(p); if(!j||leeg(j)) return "leeg";
+    const st=read(PK,{}), h=b8(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(p))); if(st.h===h) return "al";
+    if(!/^[\w-]{16}$/.test(st.id||"")){ st.id=b8(crypto.getRandomValues(new Uint8Array(12))); write(PK,st) } // случайный номер устройства, без имени
+    const e=await crypto.subtle.generateKey(CURVE,true,["deriveBits"]), pub=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:POST.x,y:POST.y},CURVE,false,[]), iv=crypto.getRandomValues(new Uint8Array(12));
+    const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},await slot(e.privateKey,pub,"encrypt"),new TextEncoder().encode(p));
+    const body=["v1",b8(await crypto.subtle.exportKey("raw",e.publicKey)),b8(iv),b8(c)].join(".");
+    const r=await fetch(`${POST.url}/r/${st.id}`,{method:"PUT",headers:{authorization:"Bearer "+await pas(s.k,"schrijf v1"),"content-type":"text/plain"},body,keepalive:body.length<6e4}); if(!r.ok) return "fout";
+    write(PK,{...st,h,t:now()}); return "ok" }
+  // Для взрослых: d – секретная часть ключа. Собирает снимки всех дней и устройств в один журнал.
+  async function haal(d){
+    if(!/^[\w-]{43}$/.test(d||"")) return null; const priv=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:POST.x,y:POST.y,d},CURVE,false,["deriveBits"]);
+    const r=await fetch(POST.url+"/r",{headers:{authorization:"Bearer "+await pas(d,"lees v1")}}); if(!r.ok) throw new Error("net");
+    const L=[]; for(const k of await r.json()){ try{ const [,e,iv,c]=k.post.split("."); const j=unpack(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u8(iv)},await slot(priv,await crypto.subtle.importKey("raw",u8(e),CURVE,false,[]),"decrypt"),u8(c)))); if(j) L.push({...k,j}) }catch(x){} }
+    return {...voeg(L.sort((a,b)=>a.t-b.t).map(x=>x.j)),laatst:L.length?Math.max(...L.map(x=>x.t)):null,toestellen:new Set(L.map(x=>x.wie)).size} }
+  async function wis(d){ const r=await fetch(POST.url+"/r",{method:"DELETE",headers:{authorization:"Bearer "+await pas(d,"lees v1")}}); if(!r.ok) throw new Error("net"); return +await r.text() }
+  function voeg(L){ const r=new Map(), D={}; let w=""; for(const j of L){ for(const x of j.r) r.set(x.b+x.t+x.m,x); if(marks(j.w).length>=marks(w).length) w=j.w;
+      for(const b in j.d) for(const t in j.d[b]) for(const a of j.d[b][t]) ((D[b]=D[b]||{})[t]=D[b][t]||new Map()).set(a.t,a) }
+    const d={}; for(const b in D){ d[b]={}; for(const t in D[b]) d[b][t]=[...D[b][t].values()].sort((x,y)=>x.t-y.t) } return {d,r:[...r.values()].sort((x,y)=>x.t-y.t),w} }
+  if(typeof addEventListener==="function"){ addEventListener("load",()=>setTimeout(stuur,1200)); addEventListener("online",()=>stuur()) }
+  return {stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
 })();

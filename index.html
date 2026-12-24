@@ -12,7 +12,7 @@
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=6"></script>
+<script src="gemeen.js?v=7"></script>
 <script>
 const app=document.getElementById("app"), {esc}=R;
 async function boot(){
@@ -33,8 +33,9 @@ async function boot(){
       o+=`<section class="card"><p class="soft small" style="margin:0">${esc(R.named(b.id))}</p><h2>${esc(b.naam)}</h2><p>Сделано ${n} из ${b.themas.length}. ${run?`Проверка: <b>${R.percent(run.a)} %</b>.`:"Проверка ещё не пройдена."}</p><div class="go"><a class="btn ${i===0&&!due?"main":""}" href="${b.pagina?esc(b.pagina):"dag.html?d="+esc(b.id)}">${n?"Открыть":"Начать"}</a></div></section>`;
     });
     o+=`<h2>Результаты по дням</h2>${await R.journal(j,false)||`<p class="soft">Здесь появятся результаты заданий и проверок. Они хранятся на этом устройстве, в этом браузере.</p>`}`;
-    o+=`<div class="go"><button type="button" id="send">Отправить результаты</button></div><p class="soft small" id="hint" role="status">В ссылке будут результаты за две недели.</p>`;
+    o+=`<div class="go"><button type="button" id="send">Отправить результаты</button></div><p class="soft small" id="hint" role="status">В ссылке будут результаты за две недели.</p>${key&&R.postAan()?`<p class="soft small" id="post" role="status"></p>`:""}`;
     app.innerHTML=o; document.getElementById("send").onclick=()=>R.share(s=>{document.getElementById("hint").textContent=s});
+    const P=document.getElementById("post"); if(P){ const r=await R.stuur(), t=R.postTijd(), w=t?`${R.named(R.dayOf(t)).replace(/^./,c=>c.toLowerCase())}, ${R.hm(t)}`:""; P.textContent="Результаты приходят взрослым сами. "+(r==="fout"?"Сейчас не отправилось, повторим при следующем открытии.":t?`Последняя отправка: ${w}.`:"Отправлять пока нечего.") }
   }catch(e){ app.innerHTML=`<h1>Не открылось</h1><p>${e&&e.name==="OperationError"?"Ссылка неполная: ключ не подошёл. Попроси её ещё раз.":"Проверь интернет и обнови страницу."}</p>` }
 }
 addEventListener("hashchange",()=>location.reload()); addEventListener("pageshow",e=>{if(e.persisted)boot()}); boot();
