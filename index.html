@@ -12,7 +12,7 @@
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=11"></script>
+<script src="gemeen.js?v=12"></script>
 <script>
 const app=document.getElementById("app"), {esc}=R;
 async function boot(){
@@ -28,7 +28,7 @@ async function boot(){
     let o=`<h1>Повторение</h1>`; if(key&&R.postAan()&&!R.les()) o+=`<section class="card"><h2>Начать занятие</h2><p>После старта не сворачивай страницу. Если уйти дольше чем на ${R.WACHT} секунд, взрослые об этом узнают.</p><div class="go"><button type="button" class="main" id="start">Старт</button></div></section>`; if(!key) o+=`<div class="card"><p>Задания и вопросы открываются по семейной ссылке. Попроси её у взрослых.</p></div>`;
     if(M.length){ const n=R.sessie(D).length, q=k=>`${k} ${R.plural(k,"тема","темы","тем")}`, nx=Math.min(...M.map(s=>s.due));
       o+=`<section class="card"><h2>${due?`Повторить сегодня: ${q(due)}`:"Сегодня повторять нечего"}</h2><p>По расчёту держится: ${vaks.map(([v,L])=>`${(R.VAK[v]||v).toLowerCase()} <b>${Math.round(100*R.wmean(L,s=>R.recall(s,x)))} %</b>`).join(", ")}. ${due?"":`Следующее повторение ${esc(R.nice(R.dd(nx)))}.`}</p><div class="go">${due&&key?`<a class="btn main" href="toets.html#m=h">Повторить, ${n} ${R.plural(n,"задание","задания","заданий")}</a>`:""}<a class="btn" href="geheugen.html">Кривая забывания</a></div></section>` }
-    [...ix].reverse().forEach((b,i)=>{
+    const straks=b=>b.id.slice(0,10)>R.today(); [...[...ix].reverse().filter(b=>!straks(b)),...ix.filter(straks)].forEach((b,i)=>{
       const n=b.pagina?R.marks(j.w).length:b.themas.filter(x=>((j.d[b.id]||{})[x.id]||[]).length).length, run=j.r.filter(r=>r.b===b.id&&r.m==="o").pop();
       o+=`<section class="card"><p class="soft small" style="margin:0">${esc(R.named(b.id))}</p><h2>${esc(b.naam)}</h2><p>Сделано ${n} из ${b.themas.length}. ${run?`Проверка: <b>${R.percent(run.a)} %</b>.`:"Проверка ещё не пройдена."}</p><div class="go"><a class="btn ${i===0&&!due?"main":""}" href="${b.pagina?esc(b.pagina):"dag.html?d="+esc(b.id)}">${n?"Открыть":"Начать"}</a></div></section>`;
     });

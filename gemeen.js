@@ -15,7 +15,7 @@ const R=(()=>{
   const level=(n,of)=>n/of>=.8?"g":n/of>=.5?"y":"r";
   const isId=s=>/^(\d{4}-\d\d-\d\d(-[a-z]{2})?|zapas-[a-z]{2})$/.test(s); // дата, а у второго блока за день ещё и предмет: 2026-12-23-wi
   // сравнение написанного: регистр, лишние пробелы, многоточия и точка в конце не важны
-  const norm=s=>String(s??"").normalize("NFC").toLowerCase().replace(/ĳ/g,"ij").replace(/[’‘ʼ`´]/g,"'").replace(/' +/g,"'").replace(/…|\.{2,}/g," ").replace(/[.,!?;:]+$/,"").replace(/\s+/g," ").trim();
+  const norm=s=>String(s??"").normalize("NFC").toLowerCase().replace(/ĳ/g,"ij").replace(/[’‘ʼ`´]/g,"'").replace(/' +/g,"'").replace(/…|\.{2,}/g," ").replace(/[.,!?;:\s]+$/,"").replace(/\s+/g," ").trim();
 
   // предметы: название, язык заданий
   const VAK={wi:"Математика",nl:"Нидерландский",fr:"Французский"}, taal=vak=>vak==="fr"?"fr":"nl";

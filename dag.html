@@ -37,6 +37,7 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 .pens .o[aria-pressed=true]{background:var(--o-bg);box-shadow:inset 0 0 0 1px var(--o);font-weight:700} .pens .p[aria-pressed=true]{background:var(--p-bg);box-shadow:inset 0 0 0 1px var(--p);font-weight:700}
 .zin{display:flex;flex-wrap:wrap;gap:6px 4px} .zin button{min-height:44px;padding:4px 7px;font-size:18px;border-color:transparent;border-bottom-color:var(--line);border-radius:8px}
 .zin button.o{background:var(--o-bg);color:var(--o);border-color:var(--o);font-weight:650} .zin button.p{background:var(--p-bg);color:var(--p);border-color:var(--p);font-weight:650} .zin button:disabled{opacity:1;cursor:default}
+.leer{margin-top:16px;border-top:1px solid var(--line);padding-top:14px} dl{margin:0} dt{font-weight:700;font-size:18px;margin-top:16px} .regel dt:first-child{margin-top:0} dd{margin:2px 0 0} dd.nl{font-size:18px;line-height:1.4}
 .hint{min-height:22px;margin:10px 0 0;color:var(--soft);font-size:15px}
 .fbs{display:flex;flex-wrap:wrap;gap:0 16px}
 .wide{width:100%;margin-top:10px}
@@ -50,10 +51,10 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <body class="barred">
 <main id="app"><p class="soft">Загружаю…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Результаты</a></div></div>
-<script src="gemeen.js?v=11"></script>
+<script src="gemeen.js?v=12"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
-let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(); // seen: ролик уже включали, теперь главное – задание
+let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(), gelezen=new Set(); // seen: ролик уже включали, gelezen: теорию открывали – теперь главное следующий шаг
 const id=new URLSearchParams(location.search).get("d")||"";
 const store=()=>R.read(R.DAGEN,{}), tries=th=>((store()[id]||{})[th])||[];
 const draft=th=>((R.read(CONCEPT,{})[id]||{})[th])||null;
@@ -65,10 +66,10 @@ function scoreLine(th){ const A=tries(th); if(!A.length) return ""; const a=A[0]
 function build(){
   const T=meta.themas; document.title=meta.naam; document.body.dataset.vak=meta.vak; TL=R.taal(meta.vak);
   app.innerHTML=`<p style="margin:14px 0 0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px">На главную</a></p><h1 style="margin-top:4px">${esc(meta.naam)}</h1><p class="soft">${esc(R.named(id))}. Ролики вместе ${total(T)} минут, с заданиями и проверкой ${esc(meta.tijd||"около часа")}.</p>
-  <ol class="how"><li>Посмотреть ролик.</li><li>Сделать задание под ним. Когда оно открывается, ролик закрывается.</li><li>Исправить ошибки по правилу. После всех роликов – проверка.</li></ol>
+  <ol class="how"><li>Посмотреть ролик.</li>${blok&&T.some(t=>blok.opdrachten[t.id].leer)?"<li>Выучить теорию: прочитать вслух, закрыть рукой, повторить слово в слово.</li>":""}<li>Сделать задание под ним. Когда оно открывается, ролик${blok&&T.some(t=>blok.opdrachten[t.id].leer)?" и теория закрываются":" закрывается"}.</li><li>Исправить ошибки по правилу. После всех роликов – проверка.</li></ol>
   ${blok?"":`<div class="card"><p>Задания открываются по семейной ссылке. Попроси её у взрослых.</p></div>`}
   ${T.map((t,i)=>`<section class="card item" id="i${t.id}" data-th="${t.id}"><div class="top"><div class="num">${i+1}</div><h3 lang="${TL}">${esc(t.nl)}</h3></div><div class="screen"></div>
-   <div class="go"><button type="button" data-play>Смотреть, ${esc(t.duur)}</button>${blok?`<button type="button" data-open></button>`:""}</div>
+   <div class="go"><button type="button" data-play>Смотреть, ${esc(t.duur)}</button>${blok&&blok.opdrachten[t.id].leer?`<button type="button" data-leer aria-expanded="false">Учить теорию</button>`:""}${blok?`<button type="button" data-open></button>`:""}</div><div class="leer" hidden></div>
    <p class="score"></p>${blok?`<p class="small soft" style="margin-bottom:0">${esc(blok.opdrachten[t.id].bron)}</p>`:""}<div class="work" hidden></div></section>`).join("")}
   <section class="card"><h2>Проверка: 10 вопросов</h2><p id="tline"></p><div class="go"><a class="btn main" href="toets.html">Открыть проверку</a></div></section>`;
   document.getElementById("bar").hidden=false; paint();
@@ -78,12 +79,16 @@ function paint(){
   let n=0; const dots=[];
   meta.themas.forEach(t=>{ const el=document.getElementById("i"+t.id), A=tries(t.id), a=A[0], c=a?level(a.n,a.of):""; el.dataset.c=c; dots.push(`<b class="${c}"></b>`); if(a)n++;
     el.querySelector(".score").innerHTML=scoreLine(t.id); const b=el.querySelector("[data-open]"), d=draft(t.id);
-    if(b){ b.hidden=open===t.id; b.textContent=d&&d.s===1?"Исправить ошибки":d&&d.g.some(Boolean)&&!d.s?"Продолжить задание":a?"Решить ещё раз":"Сделать задание"; const hot=!a&&!d&&!seen.has(t.id); b.className=hot||(a&&!d)?"":"main"; el.querySelector("[data-play]").className=hot?"main":"" } });
+    if(b){ b.hidden=open===t.id; b.textContent=d&&d.s===1?"Исправить ошибки":d&&d.g.some(Boolean)&&!d.s?"Продолжить задание":a?"Решить ещё раз":"Сделать задание"; const hot=!a&&!d&&!seen.has(t.id); const le=el.querySelector("[data-leer]"), les=le&&!hot&&!a&&!d&&!gelezen.has(t.id); b.className=hot||les||(a&&!d)?"":"main"; if(le) le.className=les?"main":""; el.querySelector("[data-play]").className=hot?"main":"" } });
   document.getElementById("dots").innerHTML=dots.join(""); document.getElementById("count").textContent=n===meta.themas.length?"Все задания сделаны":`Сделано ${n} из ${meta.themas.length}`;
   const run=R.local().r.filter(r=>r.b===id&&r.m==="o").pop(); document.getElementById("tline").innerHTML=run?`Последняя оценка: <b>${R.percent(run.a)} %</b>, ${esc(R.nice(R.dayOf(run.t)))}.`:"После всех роликов. Около 10 минут, в конце оценка по каждой теме.";
 }
+// ---------- теория: точный текст из школьного списка, перед заданием закрывается ----------
+function leer(th,aan){ const el=document.getElementById("i"+th), p=el.querySelector(".leer"), b=el.querySelector("[data-leer]"); if(!b) return; p.hidden=!aan; b.textContent=aan?"Закрыть теорию":"Учить теорию"; b.setAttribute("aria-expanded",aan);
+  p.innerHTML=aan?`<p class="soft small">На контрольной пишут слово в слово. По-русски – только смысл.</p>${lijst(blok.opdrachten[th].leer)}`:"" }
+const lijst=L=>`<dl>${L.map(x=>`<dt lang="${TL}">${esc(x.t)}</dt><dd class="nl" lang="${TL}">${esc(x.nl)}</dd><dd class="soft small">${esc(x.ru)}</dd>`).join("")}</dl>`;
 // ---------- задание ----------
-function openWork(th){ if(open&&open!==th) closeWork(); open=th; armed=0; pen="o"; R.plek(`d~${id}~${th}`); if(!draft(th)) keep(th,{s:0,g:vakken(blok.opdrachten[th]).map(()=>"")}); const el=document.getElementById("i"+th); el.querySelector(".screen").innerHTML=""; renderWork(); paint(); el.querySelector(".work").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}) }
+function openWork(th){ if(open&&open!==th) closeWork(); open=th; armed=0; pen="o"; R.plek(`d~${id}~${th}`); if(!draft(th)) keep(th,{s:0,g:vakken(blok.opdrachten[th]).map(()=>"")}); const el=document.getElementById("i"+th); el.querySelector(".screen").innerHTML=""; leer(th,false); renderWork(); paint(); el.querySelector(".work").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}) }
 function closeWork(){ if(!open) return; const w=document.querySelector(`#i${open} .work`); w.hidden=true; w.innerHTML=""; open=0; R.plek("l") }
 function renderWork(){
   const th=open, o=blok.opdrachten[th], V=vakken(o), d=draft(th), w=document.querySelector(`#i${th} .work`); w.hidden=false;
@@ -101,7 +106,8 @@ function renderWork(){
       else{ const F=idx.map(i=>field(V[i],i)), kort=idx.length===1&&r.label.length<=16&&!V[idx[0]].opties; h+=`<div class="row ${kort?"short":""}"><p class="lab" lang="${TL}">${nr}${r.label}</p>${idx.length===2&&!idx.some(i=>(V[i].opties||[]).some(x=>x.length>22))?`<div class="two">${F.join("")}</div>`:kort?F[0]:`<div>${F.join("")}</div>`}</div>` } });
     h+=`</div>` });
   const n=d.s?V.filter((v,i)=>st(i)==="ok").length:0;
-  if(d.s) h+=`<p class="regel" lang="nl" id="regel">${o.regel} <span class="soft small" lang="ru">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p>`;
+  if(d.s&&o.leer) h+=`<div class="regel" id="regel">${lijst(o.leer)}<p class="soft small" style="margin-bottom:0">${esc(o.regelbron)}</p></div><p class="soft">${o.tip}</p>`;
+  else if(d.s) h+=`<p class="regel" lang="nl" id="regel">${o.regel} <span class="soft small" lang="ru">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p>`;
   h+=`<p class="hint" id="hint" role="status">${d.s===1?`Верно ${n} из ${V.length}. Прочитай правило и исправь остальное. Завтра эта тема вернётся с новым заданием.`:d.s===2?(n===V.length?"Всё верно.":`Верно ${n} из ${V.length}.`):""}</p>`;
   h+=d.s===2?`<div class="go"><button type="button" data-again>Решить заново</button><button type="button" class="main" data-close>Дальше</button></div>`:`<button type="button" class="main wide" data-check>${d.s?"Проверить исправления":"Проверить"}</button>`;
   w.innerHTML=h;
@@ -120,6 +126,7 @@ app.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b||b.disabled) return; const D=b.dataset, item=b.closest(".item"), th=item?+item.dataset.th:0;
   if("play" in D){ seen.add(th); if(open===th) closeWork(); paint(); const t=meta.themas.find(x=>x.id===th), s=item.querySelector(".screen"); document.querySelectorAll(".screen").forEach(x=>x.innerHTML="");
     s.innerHTML=`<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${esc(t.video)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${esc(t.nl)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="small" style="margin:6px 0 0"><a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">Не играет? Открыть на YouTube</a></p>`; R.kijk(s.querySelector("iframe"),id+"~"+th); return }
+  if("leer" in D){ const aan=b.getAttribute("aria-expanded")!=="true"; if(aan){ gelezen.add(th); if(open===th) closeWork() } leer(th,aan); return paint() }
   if("open" in D){ const d=draft(th); if(d&&d.s===2) keep(th,null); return openWork(th) }
   if("again" in D){ keep(th,null); return openWork(th) }
   if("close" in D){ keep(th,null); closeWork(); paint(); const nx=item.nextElementSibling; if(nx) nx.scrollIntoView({block:"start",behavior:"smooth"}); return }

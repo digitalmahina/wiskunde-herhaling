@@ -69,7 +69,7 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=11"></script>
+<script src="gemeen.js?v=12"></script>
 <script>
 const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run"; // расписание повторений считает gemeen.js
 const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -115,7 +115,8 @@ function home(){
   if(!key) h+=`<div class="card"><p>Вопросы открываются по семейной ссылке. Попроси её у взрослых.</p></div>`;
   if(M.length){ const rep=run&&run.m==="h", n=R.sessie(D).length;
     h+=`<section class="card"><h2 style="margin-top:0">Повторение</h2><p>${D.length?`Сегодня ${tm(D.length)}, ${zd(n)}. ${R.wat(D)}${D.length>R.SESSIE?" Сначала самые слабые темы.":""}`:`Сегодня повторять нечего. Следующее: ${esc(nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`}</p><div class="two" style="grid-template-columns:1fr">${n&&run&&run.m==="o"&&run.i>0?`<p class="soft" style="margin:0">Сначала закончи начатую проверку.</p>`:key&&rep?`<button class="main" data-go="resume">Продолжить, ${run.i+1} из ${run.items.length}</button>`:key&&n?`<button class="main" data-go="h">Повторить, ${zd(n)}</button>`:""}<a class="btn" href="geheugen.html">Кривая забывания</a></div></section>` }
-  for(const b of [...index.blokken].reverse()){
+  const straks=b=>b.id.slice(0,10)>today();
+  for(const b of [...[...index.blokken].reverse().filter(b=>!straks(b)),...index.blokken.filter(straks)]){
     const runs=st.runs.filter(r=>r.b===b.id), last=runs.filter(r=>r.m==="o").pop(), mine=run&&run.m==="o"&&run.items[0][0]===b.id;
     h+=`<section class="card"><h2 style="margin-top:0">${esc(b.naam)}</h2>`;
     if(!last) h+=`<p>${vr(b.vragen.length)}, ${b.themas.length} ${plural(b.themas.length,"тема","темы","тем")}, около 10 минут. В конце оценка: что усвоено, а что повторить.</p>`;
