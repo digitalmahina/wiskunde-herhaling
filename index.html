@@ -45,7 +45,7 @@
 </head>
 <body>
 <main id="app"><p class="soft">Wacht even…</p></main>
-<script src="gemeen.js?v=15"></script>
+<script src="gemeen.js?v=16"></script>
 <script src="kalender.js?v=1"></script>
 <script>
 const app=document.getElementById("app"), {esc}=R, VOLG="volgorde-v1";
@@ -63,9 +63,11 @@ async function boot(){
     const vandaag=R.today(), dezeDag=b=>b.id.slice(0,10)===vandaag, straks=b=>b.id.slice(0,10)>vandaag, minuten=b=>+((/\d+/.exec(b.tijd||"")||[45])[0]);
     // что сделано в блоке: темы и проверка, если она есть
     const stand=b=>{ const run=j.r.filter(r=>r.b===b.id&&r.m==="o").pop(), n=b.pagina?R.marks(j.w).length:b.themas.filter(t=>((j.d[b.id]||{})[t.id]||[]).length).length, of=b.themas.length+(b.vragen.length?1:0), op=n+(run?1:0); return {b,vak:b.vak,naam:b.naam.replace(/^[^:]+: /,"").replace(/^./,c=>c.toUpperCase()),run,n,op,of,af:op>=of,min:Math.max(5,5*Math.round(minuten(b)*(of-op)/of/5)),href:b.pagina?b.pagina:"dag.html?d="+b.id} };
-    const nu=ix.filter(dezeDag).map(stand), nH=R.sessie(D).length, gedaan=j.r.filter(r=>r.m==="h"&&R.dayOf(r.t)===vandaag);
-    if(due&&key) nu.push({h:1,vak:"h",naam:`${nH} ${R.meerv(nH,"opdracht","opdrachten")} uit je hoofd`,sub:[...new Set(D.map(s=>R.VAK[s.vak]||s.vak))].join(", "),op:0,of:1,min:Math.max(5,5*Math.round(nH*1.25/5)),href:"toets.html#m=h"});
-    else if(gedaan.length) nu.push({h:1,vak:"h",naam:"De herhaling is klaar",af:true,p:R.avg(gedaan.flatMap(r=>R.fold(r.a))),href:`toets.html#t=h~${gedaan[gedaan.length-1].t}`});
+    const nu=ix.filter(dezeDag).map(stand), nH=R.sessie(D).length, gedaan=j.r.filter(r=>r.m==="h"&&R.dayOf(r.t)===vandaag), W=key?await R.woordenVandaag(j):null, nW=W?W.open:0, wrd=n=>`${n} ${R.meerv(n,"woord","woorden")}`, wPag="zinnen.html#m=h";
+    // повторение – одно дело из двух частей: задания и слова
+    if(key&&(due||nW)){ const T=due?`${nH} ${R.meerv(nH,"opdracht","opdrachten")}`:"", half=(due&&W&&W.klaar)||(!due&&nW&&gedaan.length);
+      nu.push({h:1,vak:"h",naam:[T,nW?wrd(nW):""].filter(Boolean).join(" en ")+" uit je hoofd",sub:due?[...new Set(D.map(s=>R.VAK[s.vak]||s.vak))].join(", "):"",op:half?1:0,of:half||due&&nW?2:1,min:Math.max(5,5*Math.round((nH*1.25+nW/3)/5)),href:due?"toets.html#m=h":wPag}) }
+    else if(gedaan.length||W&&W.klaar){ const P=[...gedaan.flatMap(r=>R.fold(r.a)).map(R.points),...(W&&W.klaar?W.A.map(a=>+(a[1][1]==="ok")):[])]; nu.push({h:1,vak:"h",naam:"De herhaling is klaar",af:true,p:Math.round(100*R.mean(P)),href:gedaan.length?`toets.html#t=h~${gedaan[gedaan.length-1].t}`:"zinnen.html"}) }
     const regel=(b,wanneer)=>{ const s=stand(b); return `<a class="line" href="${esc(s.href)}"><span>${esc(b.naam)}<small>${esc(wanneer)}</small></span>${s.run?`<span class="tag ${R.level(R.percent(s.run.a),100)}">${R.percent(s.run.a)} %</span>`:s.n?`<span class="tag ${s.af?"g":"y"}">${s.n} van ${b.themas.length}</span>`:""}</a>` };
     // Порядок каждый день другой. Начатое стоит первым, а вчерашний первый предмет сегодня первым не ставим.
     const V=R.read(VOLG,{}); if(V.d!==vandaag) R.write(VOLG,Object.assign(V,{d:vandaag,n:0,oud:V.eerst||""}));
@@ -84,7 +86,7 @@ async function boot(){
     else o+=`<section class="held rust"><span class="teken" aria-hidden="true">✓</span><h2>${af.length?"Klaar voor vandaag":"Vandaag ben je vrij"}</h2><p>${morgen.length?`Volgende keer, ${esc(R.nice(morgen[0].id.slice(0,10)))}: ${morgen.map(b=>esc(b.naam)).join("; ")}.`:M.length?`Volgende herhaling: ${esc(R.nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`:"Hier komen de nieuwe opdrachten."}</p></section>`;
     if(key) o+=`<a class="zet" href="zinnen.html"><span><small>Woorden en regels</small><b>Vul de zinnen aan</b></span><span class="min" aria-hidden="true">→</span></a>`;
     o+=`</div><div class="kolb">`; if(kal) o+=KAL.kaart({ix,stand,lijn:regel,M,runs:j.r.filter(r=>r.m==="h")});
-    if(M.length) o+=`<section class="card"><h2>Je geheugen</h2><p class="soft">Zoveel weet je nu nog, volgens de berekening.</p>${vaks.map(([v,L])=>{ const p=Math.round(100*R.wmean(L,s=>R.recall(s,x))); return `<div class="staaf" data-vak="${v}"><span>${R.VAK[v]||v}</span><i><u style="width:${p}%"></u></i><b>${p} %</b></div>` }).join("")}<a class="btn breed" href="geheugen.html">Bekijk de grafiek</a></section>`;
+    if(M.length) o+=`<section class="card"><h2>Je geheugen</h2><p class="soft">Zoveel weet je nu nog, volgens de berekening.</p>${vaks.map(([v,L])=>{ const p=Math.round(100*R.wmean(L,s=>R.recall(s,x))); return `<div class="staaf" data-vak="${v}"><span>${R.VAK[v]||v}</span><i><u style="width:${p}%"></u></i><b>${p} %</b></div>` }).join("")}${W&&W.M.length?(p=>`<div class="staaf" data-vak="h"><span>${wrd(W.M.length)}</span><i><u style="width:${p}%"></u></i><b>${p} %</b></div>`)(Math.round(100*R.wmean(W.M,s=>R.recall(s,x)))):""}${R.stevig(M)+(W?R.stevig(W.M):0)?`<p class="soft small">Stevig: ${R.stevig(M)} ${R.meerv(R.stevig(M),"onderdeel","onderdelen")}${W?` en ${wrd(R.stevig(W.M))}`:""}. Dat weet je ook na 3 dagen nog.</p>`:""}<a class="btn breed" href="geheugen.html">Bekijk de grafiek</a></section>`;
     else if(key) o+=`<section class="card"><h2>Je geheugen</h2><p style="margin-bottom:0">Na de eerste toets of opdracht zie je hier een grafiek.</p></section>`;
     o+=`</div><div class="kolc">`; if(af.length) o+=af.map(s=>`<a class="zet af" data-vak="${s.vak}" href="${esc(s.href)}"><span><small>${vaknaam(s)}</small><b>${esc(s.naam)}</b></span>${s.h||s.run?`<span class="tag ${R.level(s.h?s.p:R.percent(s.run.a),100)}">${s.h?s.p:R.percent(s.run.a)} %</span>`:`<span class="tag g">klaar</span>`}</a>`).join("");
     const oud=[...ix].reverse().filter(b=>!straks(b)&&!dezeDag(b)), grens=R.dd(x-3), half=oud.filter(b=>b.id.slice(0,10)>=grens&&!b.pagina&&!stand(b).af), klaarOud=oud.filter(b=>!half.includes(b)), vak=(t,L,f,op)=>L.length?`<details class="day lijst" ${op?"open":""}><summary><span><b>${t}</b></span><span class="soft">${L.length}</span></summary>${L.map(f).join("")}</details>`:"";

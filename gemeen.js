@@ -3,7 +3,7 @@ const R=(()=>{
   // Язык: у ученика нидерландский (lang="nl" у страницы), на странице для взрослых и в сообщениях Telegram русский.
   let spraak=typeof document!=="undefined"&&document.documentElement.lang==="nl"?"nl":"ru";
   const zeg=(ru,nl)=>spraak==="nl"?nl:ru, inRu=fn=>{ const oud=spraak; spraak="ru"; try{ return fn() }finally{ spraak=oud } }, meerv=(n,a,b)=>n===1?a:b;
-  const TIJD="tijd-v1", STIL=60, MAXSTIL=900, PLEK=/^(l|h|t~[\w-]{10,13}|d~[\w-]{10,13}~\d{1,3})$/, FILM=/^[\w-]{10,13}~\d{1,3}$/, FILMSITE="https://www.youtube-nocookie.com";
+  const TIJD="tijd-v1", STIL=60, MAXSTIL=900, PLEK=/^(l|h|w|t~[\w-]{10,13}|d~[\w-]{10,13}~\d{1,3})$/, FILM=/^[\w-]{10,13}~\d{1,3}$/, FILMSITE="https://www.youtube-nocookie.com";
   const PKEY="acht-2026-12-21-k", DAGEN="dagen-v1", TOETS="toets-v1", WISK="acht-2026-12-21";
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -165,28 +165,58 @@ const R=(()=>{
   // прогноз: каждое повторение вовремя и верно
   function planned(s,x0,x1){ const segs=[...s.segs], rep=[]; let box=s.box,d=Math.max(s.due,x0); while(d<=x1){ box=Math.min(5,box+1); segs.push({x:d,k:1,iv:STEPS[box]}); rep.push(d); d+=STEPS[box] } return {segs,rep} }
 
+  // ---------- слова из «Vul de zinnen aan» в кривой забывания ----------
+  // Срок есть у слова, а во французском у каждого предложения: je suis и tu es – разные вещи. Ступени те же, что у тем.
+  // Отличие одно: слово, написанное верно в самый первый раз, уже было известно и ждёт сразу 3 дня. Ошибка в букве тоже ошибка: слово приходит завтра.
+  // Stevig – ступень 3 и выше: верно после перерыва в 3 дня. Это же правило и для тем.
+  const STEVIG=3, PORTIE=20, MINW=8, RONDEW="woorden-ronde-v1";
+  const woordKey=i=>{ const [v,w,n]=i.split("|"); return v==="fr"?`${v}|${w}|${n}`:`${v}|${w}` };
+  function woordGeheugen(S=read(WOORDEN,{})){ const M={};
+    for(const i in S){ if(!WID.test(i)||!Array.isArray(S[i])) continue; const k=woordKey(i), s=M[k]=M[k]||{k,vak:i.slice(0,2),t:{nl:i.split("|")[1]},w:1,D:{}}; for(const [t,c] of S[i]){ const x=dn(dayOf(Math.floor(t/60000))); (s.D[x]=s.D[x]||[]).push(c==="ok") } }
+    return Object.values(M).filter(s=>Object.keys(s.D).length).map(({D,...s})=>{ let box=0,due=null; const segs=[],ev=[];
+      for(const x of Object.keys(D).map(Number).sort((a,b)=>a-b)){ const ok=D[x].every(Boolean), prev=segs[segs.length-1]; if(prev) ev.push({gap:x-prev.x,ok,p:curve(prev,x)});
+        if(!ok) box=1; else if(!box) box=2; else if(due<=x) box=Math.min(5,box+1);
+        due=x+STEPS[box]; segs.push({x,k:ok?1:GOAL,iv:STEPS[box]}) }
+      return {...s,box,due,segs,ev} }) }
+  // Всё, что можно спросить: предметы по очереди, внутри предмета по одному слову из каждой темы. Темы «для второго полугодия» в повторение не идут.
+  const vraagt=z=>["W","D"].filter(k=>!(z[3]||"").includes(k)&&(k==="W"?/\*[^*]+\*/:/~[^~]+~/).test(z[0]));
+  function woordLijst(b){ const V={}, plaats={};
+    for(const w of b.woorden){ if(b.themas[w.t].later) continue; const Z=w.z.map((z,i)=>i).filter(i=>vraagt(w.z[i]).length); for(const i of w.v==="fr"?Z:Z.slice(0,1)){ const n=plaats[w.t]=(plaats[w.t]||0)+1; (V[w.v]=V[w.v]||[]).push({k:woordKey(`${w.v}|${w.w}|${i}|W`),vak:w.v,w:w.w,n,t:w.t}) } }
+    return Object.values(V).flatMap(L=>L.sort((a,b)=>a.n-b.n||a.t-b.t).map((o,i)=>[i,o])).sort((a,b)=>a[0]-b[0]).map(x=>x[1]) } // sort устойчив: порядок предметов сохраняется
+  // На сегодня: сначала то, что забывается сильнее всего, и не меньше четверти новых. Если слов с ошибкой набралось на целый круг, новые ждут.
+  function woordPlan(L,G,n,x=dn(today())){ const D=L.map(o=>G.get(o.k)).filter(s=>s&&s.due<=x).sort((a,b)=>recall(a,x)-recall(b,x)||a.box-b.box), N=L.filter(o=>!G.has(o.k)), nw=Math.min(N.length,Math.max(n-D.length,D.filter(s=>s.box===1).length<n?Math.ceil(n/4):0));
+    return [...D.slice(0,n-nw).map(s=>s.k),...N.slice(0,nw).map(o=>o.k)] }
+  // Заданий и слов вместе 20, но слов не меньше 8. По пятницам слов нет.
+  async function woordenVandaag(j=local()){ const b=await bank("../woorden").catch(()=>null); if(!b) return null;
+    const G=new Map(woordGeheugen().map(s=>[s.k,s])), L=woordLijst(b), M=L.map(o=>G.get(o.k)).filter(Boolean), o={L,M,G}, R=read(RONDEW,{}), S=read(WOORDEN,{}), bekend=new Set(b.woorden.map(w=>w.v+"|"+w.w));
+    if(R.d===today()&&Array.isArray(R.ids)){ const A=R.ids.filter(i=>bekend.has(i.split("|").slice(0,2).join("|"))).map(i=>[i,(S[i]||[]).find(a=>a[0]>=R.t)]); return {...o,A,open:A.filter(a=>!a[1]).length,klaar:A.length>0&&A.every(a=>a[1]),ok:A.filter(a=>a[1]&&a[1][1]==="ok").length,of:A.length,bezig:true} }
+    const h=j.r.filter(r=>r.m==="h"&&dayOf(r.t)===today()).reduce((n,r)=>n+fold(r.a).length,0), n=Math.max(MINW,PORTIE-Math.max(h,sessie(due(memory(events(j)))).length)), plan=new Date().getDay()===5?[]:woordPlan(L,G,n);
+    return {...o,plan,open:plan.length,klaar:false,ok:0,of:plan.length} }
+  const stevig=M=>M.filter(s=>s.box>=STEVIG).length;
+
   // ---------- журнал ----------
   // {d:{блок:{тема:[попытка]}}, r:[проверка], w:"отметки математики 21 декабря"}; попытка {t,n,of,n2,w:[[место,ответ]]}
   const marks=s=>{const p=String(s||"").split("."); if(p.length!==8) return []; return p.map((q,i)=>{const k=/^([gyr])([0-9a-z]{1,7})$/.exec(q);return k?{i,c:k[1],t:parseInt(k[2],36)}:null}).filter(Boolean)};
   // «Vul de zinnen aan» (zinnen.html): на устройстве все ответы, отправляется последний на каждое предложение: [номер, минута, оценка, что написано]
   const WOORDEN="woorden-v1", WCODE=["nee","her","sp","ok"], WID=/^(wi|nl|fr)\|[^|]{1,90}\|\d{1,2}\|[WD]$/;
   const woordenKort=()=>Object.entries(read(WOORDEN,{})).flatMap(([i,L])=>{ const a=Array.isArray(L)&&L[L.length-1]; return a&&WID.test(i)&&WCODE.includes(a[1])?[[i,Math.floor(a[0]/60000),WCODE.indexOf(a[1]),a[1]==="ok"?"":String(a[2]||"").slice(0,80)]]:[] });
-  function local(){ let w=""; try{w=localStorage.getItem(WISK)||""}catch(e){} return {d:read(DAGEN,{}),r:read(TOETS,{runs:[]}).runs||[],w,T:read(TIJD,{}),q:woordenKort()} }
+  function local(){ let w=""; try{w=localStorage.getItem(WISK)||""}catch(e){} return {d:read(DAGEN,{}),r:read(TOETS,{runs:[]}).runs||[],w,T:read(TIJD,{}),q:woordenKort(),g:woordGeheugen().map(s=>[s.k,s.box,s.due,s.segs[s.segs.length-1].x,s.segs[s.segs.length-1].k===1?1:0])} }
   function pack(j,tijd){ // tijd: добавить время. В ссылку «Отправить результаты» оно не входит
     const from=now()-14*1440, d={}; for(const b in j.d) for(const t in j.d[b]){const A=j.d[b][t].filter(a=>a.t>=from), D=A.map(a=>dayOf(a.t)), L=A.filter((a,i)=>D.indexOf(D[i])===i||D.lastIndexOf(D[i])===i).slice(-6); // первая и последняя попытка дня
       if(L.length)(d[b]=d[b]||{})[t]=L.map(a=>[a.t,a.n,a.of,a.n2??-1,a.w||[]])}
     const r=j.r.filter(x=>x.t>=from).slice(-40).map(x=>[x.b,x.t,x.m,x.a.map(a=>[a.id,a.res,a.sure,a.res===2?[]:a.g,...(tijd&&a.s>=0?[a.s]:[])])]); // верные ответы не пересылаем: они есть в банке
     if(!tijd) return b64(JSON.stringify([1,d,r,j.w]));
     const z={}, van=dayOf(from), R0=Math.round; for(const k in j.T||{}) if(k>=van){ const D=j.T[k]; z[k]=[Object.entries(D.s).map(([p,[a,b]])=>[p,R0(a),R0(b)]),Object.entries(D.v).map(([p,[a,m]])=>[p,R0(a),m]),D.w.map(R0)] }
-    return b64(JSON.stringify([1,d,r,j.w,z,(j.q||[]).filter(x=>x[1]>=from)]));
+    return b64(JSON.stringify([1,d,r,j.w,z,(j.q||[]).filter(x=>x[1]>=from),j.g||[]]));
   }
   function unpack(s){ try{
-    const [v,d,r,w,z,q]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
+    const [v,d,r,w,z,q,g]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
     for(const b in d){ if(!isId(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,240)])} }) }
     const Rr=r.slice(0,60).map(([b,t,m,a])=>{ if(!isId(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g,s])=>({...(int(s,3600)&&s>=0?{s}:{}),id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,240)):[]}))} });
     const T={}; for(const k of Object.keys(z||{}).slice(0,20)){ const [S,V,W]=z[k]; if(!/^\d{4}-\d\d-\d\d$/.test(k)||!W.every(x=>int(x,86400)&&x>=0)) throw 0; const D=T[k]={s:{},v:{},w:W.slice(0,3)};
       for(const [p,a,b] of S.slice(0,99)) if(PLEK.test(p)&&int(a,86400)&&int(b,86400)) D.s[p]=[a,b]; for(const [p,a,m] of V.slice(0,99)) if(FILM.test(p)&&int(a,86400)&&int(m,1048575)) D.v[p]=[a,m] }
-    return {d:D,r:Rr,w:String(w||"").slice(0,120),T,q:(Array.isArray(q)?q:[]).slice(0,1500).filter(x=>Array.isArray(x)&&WID.test(x[0])&&int(x[1],1e8)&&x[1]>0&&int(x[2],3)&&x[2]>=0).map(x=>[x[0],x[1],x[2],String(x[3]||"").slice(0,80)])} }catch(e){return null} }
+    return {d:D,r:Rr,w:String(w||"").slice(0,120),T,q:(Array.isArray(q)?q:[]).slice(0,1500).filter(x=>Array.isArray(x)&&WID.test(x[0])&&int(x[1],1e8)&&x[1]>0&&int(x[2],3)&&x[2]>=0).map(x=>[x[0],x[1],x[2],String(x[3]||"").slice(0,80)]),
+      g:(Array.isArray(g)?g:[]).slice(0,1500).filter(x=>Array.isArray(x)&&/^(wi|nl|fr)\|[^|]{1,90}(\|\d{1,2})?$/.test(x[0])&&int(x[1],5)&&x[1]>0&&int(x[2],1e5)&&int(x[3],1e5)).map(([k,box,due,x,ok])=>({k,vak:k.slice(0,2),box,due,w:1,segs:[{x,k:ok?1:GOAL,iv:STEPS[box]}]}))} }catch(e){return null} }
 
   // ---------- время ----------
   // {день:{s:{место:[активно,пауза]}, v:{"блок~тема":[секунды,доли]}, w:[уходы,секунды,секунды на YouTube по ссылке]}}, всё в секундах.
@@ -214,7 +244,7 @@ const R=(()=>{
   // Занятие начинается кнопкой «Старт» или с первым роликом, заданием, проверкой и идёт до кнопки «Закончить».
   // Пока оно идёт, уход со страницы дольше 15 секунд даёт взрослым сообщение: свернули, закрыли, перешли в другое окно, погасили экран.
   // Что открыто вместо страницы, отсюда не видно. Ребёнок видит справа вверху, что занятие идёт и что сообщение ушло.
-  const LES="les-v1", WEG="weg-v1", WACHT=15, UUR3=10800e3, bezigMet=()=>film&&film.f.isConnected?"rolik":plekNu[0]==="d"?"opdracht":plekNu[0]==="t"?"toets":plekNu==="h"?"herhaling":"pagina";
+  const LES="les-v1", WEG="weg-v1", WACHT=15, UUR3=10800e3, bezigMet=()=>film&&film.f.isConnected?"rolik":plekNu[0]==="d"?"opdracht":plekNu[0]==="t"?"toets":plekNu==="h"||plekNu==="w"?"herhaling":"pagina";
   let los=0, binnen=false, lamp=null, lampFout=0, melding="", open=false; const seinen=[]; let sein=null;
   const les=()=>{ const L=read(LES,null); return L&&Date.now()-L.a<UUR3?L:null }, nieuwNr=()=>b8(crypto.getRandomValues(new Uint8Array(6)));
   const tekst=(n,e,w,x)=>[sein,n,e,w,...x.map(v=>Math.min(99999,Math.floor(v)))].join(".");
@@ -320,13 +350,13 @@ const R=(()=>{
   // Telegram: GET – подключён ли, POST код – найти чат, где этот код написали боту, DELETE – отключить.
   async function tg(d,method,code){ const r=await fetch(POST.url+"/tg",{method,headers:{authorization:"Bearer "+await pas(d,"lees v1")},...(code?{body:code}:{})}); if(!r.ok) throw new Error("net"); return r.json() }
   async function wis(d){ const r=await fetch(POST.url+"/r",{method:"DELETE",headers:{authorization:"Bearer "+await pas(d,"lees v1")}}); if(!r.ok) throw new Error("net"); return +await r.text() }
-  function voeg(L){ const r=new Map(), D={}, Q=new Map(); let w=""; for(const j of L){ for(const x of j.q||[]) if(!Q.has(x[0])||Q.get(x[0])[1]<=x[1]) Q.set(x[0],x); // предложения: последний ответ со всех устройств
+  function voeg(L){ const r=new Map(), D={}, Q=new Map(), G=new Map(); let w=""; for(const j of L){ for(const s of j.g||[]) if(!G.has(s.k)||G.get(s.k).segs[0].x<=s.segs[0].x) G.set(s.k,s); for(const x of j.q||[]) if(!Q.has(x[0])||Q.get(x[0])[1]<=x[1]) Q.set(x[0],x); // предложения: последний ответ со всех устройств
       for(const x of j.r) r.set(x.b+x.t+x.m,x); if(marks(j.w).length>=marks(w).length) w=j.w;
       for(const b in j.d) for(const t in j.d[b]) for(const a of j.d[b][t]) ((D[b]=D[b]||{})[t]=D[b][t]||new Map()).set(a.t,a) }
-    const d={}; for(const b in D){ d[b]={}; for(const t in D[b]) d[b][t]=[...D[b][t].values()].sort((x,y)=>x.t-y.t) } return {d,r:[...r.values()].sort((x,y)=>x.t-y.t),w,q:[...Q.values()]} }
+    const d={}; for(const b in D){ d[b]={}; for(const t in D[b]) d[b][t]=[...D[b][t].values()].sort((x,y)=>x.t-y.t) } return {d,r:[...r.values()].sort((x,y)=>x.t-y.t),w,q:[...Q.values()],g:[...G.values()]} }
   if(typeof document==="object"&&document.addEventListener){ setInterval(tel,1000); addEventListener("message",vanFilm); document.addEventListener("visibilitychange",zicht); addEventListener("pagehide",bewaar);
     for(const e of ["pointerdown","keydown","input","wheel","touchmove","scroll"]) addEventListener(e,()=>{inp=Date.now()},{passive:true,capture:true});
     document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("a"); if(!a) return; if(/^https:\/\/www\.youtube\.com\/watch/.test(a.href)) naarFilm=true; else if(a.origin===location.origin&&!a.target){ binnen=true; setTimeout(()=>{binnen=false},4000) } },true);
     addEventListener("load",()=>{ setTimeout(stuur,1200); getKey().then(async s=>{ if(s&&tijdAan){ sein=[await pas(s.k,"schrijf v1"),toestel()].join("."); for(const x of seinen.splice(0)) meld(...x); zend() } if(!document.hidden) terug(); teken() }) }); addEventListener("online",()=>{ stuur(); zend() }) }
-  return {zeg,inRu,meerv,begin,eind,les,WACHT,tg,klaar,plat,foutRij,foutTekst,gezien,plek,kijk,sec:()=>sec,geenTijd:()=>{tijdAan=false; const b=document.getElementById("les"); if(b) b.remove()},stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,beste,verschil,ontbreekt,rijenVan3,gelijkheden,meng,PAPIER,foutVak,percent,local,pack,unpack,journal,share,marks};
+  return {woordKey,woordGeheugen,woordLijst,woordPlan,woordenVandaag,stevig,STEVIG,RONDEW,zeg,inRu,meerv,begin,eind,les,WACHT,tg,klaar,plat,foutRij,foutTekst,gezien,plek,kijk,sec:()=>sec,geenTijd:()=>{tijdAan=false; const b=document.getElementById("les"); if(b) b.remove()},stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,beste,verschil,ontbreekt,rijenVan3,gelijkheden,meng,PAPIER,foutVak,percent,local,pack,unpack,journal,share,marks};
 })();

@@ -37,13 +37,14 @@ button.h{background:var(--act);color:var(--on-act);border-color:var(--act);font-
 .uit b{font-weight:700}
 ul{list-style:none;margin:0;padding:0}.card ul{margin:-10px 0}li{padding:10px 0;border-top:1px solid var(--line)}li:first-child{border-top:0}
 .lab{display:inline-block;border-radius:8px;padding:2px 9px;font-size:15px;font-weight:600;margin:3px 6px 0 0}.l-ok{background:var(--g-bg);color:var(--g)}.l-sp{background:var(--y-bg);color:var(--y)}.l-her{background:var(--pick);color:var(--act)}.l-nee{background:var(--r-bg);color:var(--r)}
+.knop{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:inherit;padding:10px 16px;text-decoration:none}.knop.h{flex:1;background:var(--act);color:var(--on-act);border-color:var(--act);font-weight:650}
 .voet{margin-top:34px;font-size:15px}a{color:var(--act)}
 .voet a{display:inline-block;padding:10px 0}
 </style>
 </head>
 <body>
 <main id="m"><p class="s">Wacht even…</p></main>
-<script src="gemeen.js?v=15"></script>
+<script src="gemeen.js?v=16"></script>
 <script>
 "use strict";
 /* los bestand: de zinnen staan in de pagina; op de site: gecodeerd bestand, sleutel uit gemeen.js */
@@ -124,9 +125,9 @@ function begin(){document.body.dataset.v=vak;history.replaceState(null,"",locati
   scrollTo(0,0)}
 
 /* een ronde: één opdracht per woord; wat fout was eerst, dan nieuw, dan wat het langst geleden is */
+const punt=e=>{const h=laatste(e);return !h?1:h[1]=="ok"?2+h[0]/1e13:h[1]=="sp"?.5:0};
 function kiesRonde(t){
   const W=DATA.woorden.filter(w=>w.v==vak&&(t<0?E.some(e=>e.w===w&&zwak(e)):w.t==t)&&kan(w).length),uit=[];
-  const punt=e=>{const h=laatste(e);return !h?1:h[1]=="ok"?2+h[0]/1e13:h[1]=="sp"?.5:0};
   const kans=W.map(w=>{const mijn=k=>E.filter(e=>e.w===w&&e.k==k);let k=kan(w);
     if(t<0)k=k.filter(x=>mijn(x).some(zwak));
     k=k.sort((a,b)=>Math.min(...mijn(a).map(punt))-Math.min(...mijn(b).map(punt)))[0];
@@ -134,11 +135,20 @@ function kiesRonde(t){
   for(let n=0;uit.length<RONDE&&kans.some(k=>k[n]);n++)uit.push(...meng(kans.map(k=>k[n]).filter(Boolean)).sort((a,b)=>punt(a)-punt(b)).slice(0,RONDE-uit.length));
   return meng(uit)}
 
-function ronde(t){const L=kiesRonde(t);if(!L.length)return begin();const N=L.length,U=[];let n=0;
+/* herhaling van vandaag: welke woorden, dat berekent gemeen.js; per woord de zin die fout was, dan een nieuwe, dan de oudste. De lijst blijft de hele dag dezelfde */
+async function vandaag(){await R.getIndex();let W=await R.woordenVandaag();if(!W.bezig){if(!W.open)return begin();
+    const V=meng(["wi","nl","fr"]),ids=meng(W.plan).sort((a,b)=>V.indexOf(a.slice(0,2))-V.indexOf(b.slice(0,2))).map(k=>meng(E.filter(e=>R.woordKey(e.id)==k)).sort((a,b)=>punt(a)-punt(b))[0].id);
+    R.write(R.RONDEW,{d:R.today(),t:Date.now(),ids});W=await R.woordenVandaag()}
+  const L=W.A.filter(a=>!a[1]).map(a=>E.find(e=>e.id==a[0])).filter(Boolean);if(!L.length)return begin();R.plek("w");ronde(-2,L)}
+/* bericht voor Telegram, in het Russisch */
+function bericht(A,W){const V={};A.forEach(([e,a])=>(V[e.w.v]=V[e.w.v]||[]).push(a[1]=="ok"));const n=A.filter(a=>a[1][1]=="ok").length;
+  return `${R.nice(R.today())}, ${R.hm(R.now())}. Повторение. Слова\n\n${Math.round(100*n/A.length)} %. Без ошибок ${n} из ${A.length}.\n${Object.keys(V).map(v=>`${R.VAK[v]}: ${V[v].filter(Boolean).length} из ${V[v].length}`).join(". ")}.\nЗакреплено слов: ${R.stevig(W.M)} из ${W.L.length}.`
+    +R.foutTekst(A.filter(a=>a[1][1]!="ok").map(([e,a])=>R.foutRij(zin(e,()=>"___").replace(/<\/div><div>/g," / ")+(e.z[1]?` (${esc(e.z[1])})`:""),a[2].replace(/[… ]/g,"")?a[2]:"",e.a.map(x=>x[0]).join(" … "))))}
+function ronde(t,lijst){const dag=t==-2,L=lijst||kiesRonde(t);if(!L.length)return begin();const N=L.length,U=[];let n=0;
   const verder=()=>{n++;n<L.length?toon():klaar()};
-  function toon(){const e=L[n],weer=n>=N,v=e.w.v,h=e.z[1];let fase="schrijf",actief=null;
+  function toon(){const e=L[n],weer=n>=N,v=e.w.v,h=e.z[1];let fase="schrijf",actief=null;if(dag)document.body.dataset.v=v;
     M.innerHTML=`<div class="kop"><button id="stop">Stop</button><div class="balk"><i style="width:${100*n/L.length}%"></i></div><span>${n+1} van ${L.length}</span></div>
-     <div class="card"><p class="s">${weer?"Nog een keer. ":""}${e.a.length>1?"Schrijf de juiste woorden.":"Schrijf het juiste woord."}</p>
+     <div class="card"><p class="s">${dag?VAK[v]+". ":""}${weer?"Nog een keer. ":""}${e.a.length>1?"Schrijf de juiste woorden.":"Schrijf het juiste woord."}</p>
      <div class="zin"${taal(v)}>${los(e)?`<div lang="nl">${esc(h)} →</div>`:""}${zin(e,i=>`<input data-i="${i}" aria-label="${v=="fr"?"mot":"woord"} ${i+1}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="${i<e.a.length-1?"next":"done"}">`)}</div>
      ${h&&!los(e)?`<p class="hint">${v=="nl"&&e.w.sw?"Betekenis: ":""}${esc(h)}</p>`:""}
      <div class="tekens">${(v=="fr"?"éèêëàçîïœ":"éëê").split("").map(c=>`<button type="button" tabindex="-1">${c}</button>`).join("")}</div>
@@ -147,7 +157,7 @@ function ronde(t){const L=kiesRonde(t);if(!L.length)return begin();const N=L.len
     I.forEach((x,i)=>{x.onfocus=()=>actief=x;x.oninput=()=>{x.style.width=Math.max(9,x.value.length+3)+"ch"};
       x.onkeydown=ev=>{if(ev.key!="Enter")return;ev.preventDefault();const leeg=I.slice(i+1).find(y=>!y.value.trim()&&!y.disabled);leeg?leeg.focus():kijk()}});
     M.querySelectorAll(".tekens button").forEach(b=>{b.onpointerdown=ev=>ev.preventDefault();b.onclick=()=>{const x=actief||I[0];if(x.disabled)return;const p=x.selectionStart??x.value.length;x.setRangeText(b.textContent,p,x.selectionEnd??p,"end");x.focus();x.oninput()}});
-    M.querySelector("#stop").onclick=()=>{begin();stuur()};M.querySelector("#na").onclick=kijk;M.querySelector("#nw").onclick=()=>oordeel(true);
+    M.querySelector("#stop").onclick=()=>{if(dag){const a=document.createElement("a");a.href="./";M.append(a);a.click();return}/* een echte link: anders telt het als weggaan */begin();stuur()};M.querySelector("#na").onclick=kijk;M.querySelector("#nw").onclick=()=>oordeel(true);
     I[0].focus({preventScroll:true});scrollTo(0,0);
     const volgende=(tekst="Volgende")=>{M.querySelector(".tekens").hidden=true;act.innerHTML=`<button class="h" id="vg">${tekst}</button>`;const b=act.firstChild;b.onclick=verder;return b};
     const bron=()=>`<p class="s">${esc(e.z[2])}</p>`;
@@ -185,9 +195,12 @@ function ronde(t){const L=kiesRonde(t);if(!L.length)return begin();const N=L.len
       const nog=open.find(x=>!x.disabled);if(nog){nog.focus();nog.select();return}
       fase="klaar";uit.innerHTML=`<div class="uit goed"><p><b>Juist.</b></p>${bron()}</div>`;volgende().focus()}
   }
-  function klaar(){const deel=(c,kop)=>{const X=U.filter(r=>c.includes(r[1]));return X.length?`<h2>${kop}: ${X.length}</h2><div class="card"><ul>${X.map(([e])=>`<li><div class="zin" style="font-size:18px;line-height:1.5"${taal(e.w.v)}>${vol(e)}</div>${e.z[1]?`<span class="s">${esc(e.z[1])}</span>`:""}</li>`).join("")}</ul></div>`:""};
-    M.innerHTML=`<h1>Klaar!</h1>${deel(["her","nee"],"Nog leren")}${deel(["sp"],"Let op de spelling")}${deel(["ok"],"Dat ken je")}<div class="rij"><button class="h" id="nog">Nog een ronde</button><button id="weg">Terug</button></div>`;
-    M.querySelector("#nog").onclick=()=>ronde(t);M.querySelector("#weg").onclick=begin;scrollTo(0,0);stuur()}
+  async function klaar(){let W=null,weer="";if(dag){W=await R.woordenVandaag();const A=W.A.map(([i,a])=>[E.find(e=>e.id==i),a]).filter(([e,a])=>e&&a);U.length=0;A.forEach(([e,a])=>U.push([e,a[1]]));
+      R.klaar("herhaling",null,()=>({x:bericht(A,W)}));const T=R.sessie(R.due(R.memory(R.events(R.local())))).length;if(T)weer=`<a class="knop h" href="toets.html#m=h">Nog ${T} ${T==1?"opdracht":"opdrachten"} herhalen</a>`}
+    const deel=(c,kop)=>{const X=U.filter(r=>c.includes(r[1]));return X.length?`<h2>${kop}: ${X.length}</h2><div class="card"><ul>${X.map(([e])=>`<li><div class="zin" style="font-size:18px;line-height:1.5"${taal(e.w.v)}>${vol(e)}</div>${e.z[1]?`<span class="s">${esc(e.z[1])}</span>`:""}</li>`).join("")}</ul></div>`:""};
+    const goed=U.filter(r=>r[1]=="ok").length;
+    M.innerHTML=`<h1>Klaar!</h1>${dag?`<p>${goed} van ${U.length} juist. ${goed==U.length?"":"Wat fout was, komt morgen terug."}</p>`:""}${deel(["her","nee"],"Nog leren")}${deel(["sp"],"Let op de spelling")}${deel(["ok"],"Dat ken je")}<div class="rij">${dag?weer+`<a class="knop${weer?"":" h"}" href="./">Terug naar het begin</a>`:`<button class="h" id="nog">Nog een ronde</button><button id="weg">Terug</button>`}</div>`;
+    if(!dag){M.querySelector("#nog").onclick=()=>ronde(t);M.querySelector("#weg").onclick=begin}scrollTo(0,0);stuur()}
   toon()}
 
 /* для взрослых */
@@ -216,7 +229,7 @@ addEventListener("hashchange",()=>DATA&&location.hash=="#ouders"&&ouders());
 (async()=>{try{
   if(!SITE)maak(JSON.parse(document.getElementById("data").textContent));
   else{const j=await R.bank("../woorden");if(!j){M.innerHTML=`<h1>Vul de zinnen aan</h1><div class="card"><p>Je opent de opdrachten en de vragen met de link van je ouders. Vraag hun die link.</p></div><p><a href="./">Terug naar het begin</a></p>`;return}maak(j)}
-  location.hash=="#ouders"?ouders():begin()
+  if(location.hash=="#ouders")ouders();else if(SITE&&location.hash=="#m=h"){history.replaceState(null,"",location.pathname);await vandaag()}else begin()
 }catch(e){M.innerHTML=`<h1>Dat is niet gelukt</h1><p>${e&&e.name=="OperationError"?"De link is niet volledig. Vraag de link opnieuw aan je ouders.":"Controleer het internet en open de pagina opnieuw."}</p>`}})();
 </script>
 </body>

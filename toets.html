@@ -71,7 +71,7 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 </head>
 <body>
 <main id="app"><p class="soft">Wacht even…</p></main>
-<script src="gemeen.js?v=15"></script>
+<script src="gemeen.js?v=16"></script>
 <script>
 const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run"; // расписание повторений считает gemeen.js
 const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -105,6 +105,8 @@ const verdict=as=>as.some(a=>a.res===0)?["r","ken je nog niet"]:as.every(a=>poin
 const head=p=>p>=80?R.zeg("Блок усвоен","Dit ken je goed"):p>=50?R.zeg("Усвоен частично","Dit ken je voor een deel"):R.zeg("Блок пока не усвоен","Dit ken je nog niet goed");
 
 // ---------- повторение ----------
+// слова на сегодня: кнопка после заданий
+async function naarWoorden(id,main){ const el=document.getElementById(id), W=key&&el?await R.woordenVandaag().catch(()=>null):null; if(W&&W.open&&el.isConnected) el.innerHTML=`<a class="btn wide ${main?"main":""}" href="zinnen.html#m=h">${W.bezig?"Nog":"Nu"} ${W.open} ${R.meerv(W.open,"woord","woorden")}</a><div style="height:10px"></div>`; else if(main){ const s=document.getElementById("send"); if(s) s.classList.add("main") } }
 const state=()=>read(STORE,{q:{},runs:[]}), mem=()=>R.memory(R.events(R.local())), VAK=R.VAK;
 function record(blok,answers,mode,at){ const st=state(); st.runs.push({b:blok,t:at,m:mode,a:answers}); st.runs=st.runs.sort((x,y)=>x.t-y.t).slice(-400); write(STORE,st); R.stuur() }
 // незаконченная проверка: {m, items:[[блок,вопрос,ещё раз]], i, a}; раньше была одна на блок
@@ -115,7 +117,7 @@ function home(){
   R.plek("l"); const st=state(), run=getRun(), M=mem(), D=R.due(M); let h=`<h1>Toetsen en herhaling</h1><p class="soft">Zonder films, bladen en tips. Je mag papier en een potlood gebruiken, maar geen rekenmachine en geen woordenboek.</p>`;
   if(!key) h+=`<div class="card"><p>Je opent de vragen met de link van je ouders. Vraag hun die link.</p></div>`;
   if(M.length){ const rep=run&&run.m==="h", n=R.sessie(D).length;
-    h+=`<section class="card"><h2 style="margin-top:0">Herhaling</h2><p>${D.length?`Vandaag ${tm(D.length)}, ${zd(n)}. ${R.wat(D)}${D.length>R.SESSIE?" Eerst komt wat je nog niet goed kent.":""}`:`Vandaag is er geen herhaling. Volgende keer: ${esc(nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`}</p><div class="two" style="grid-template-columns:1fr">${n&&run&&run.m==="o"&&run.i>0?`<p class="soft" style="margin:0">Maak eerst je toets af.</p>`:key&&rep?`<button class="main" data-go="resume">Verder, ${run.i+1} van ${run.items.length}</button>`:key&&n?`<button class="main" data-go="h">Start de herhaling, ${zd(n)}</button>`:""}<a class="btn" href="geheugen.html">Grafiek van je geheugen</a></div></section>` }
+    h+=`<section class="card"><h2 style="margin-top:0">Herhaling</h2><p>${D.length?`Vandaag ${tm(D.length)}, ${zd(n)}. ${R.wat(D)}${D.length>R.SESSIE?" Eerst komt wat je nog niet goed kent.":""}`:`Vandaag is er geen herhaling. Volgende keer: ${esc(nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`}</p><div class="two" style="grid-template-columns:1fr">${n&&run&&run.m==="o"&&run.i>0?`<p class="soft" style="margin:0">Maak eerst je toets af.</p>`:key&&rep?`<button class="main" data-go="resume">Verder, ${run.i+1} van ${run.items.length}</button>`:key&&n?`<button class="main" data-go="h">Start de herhaling, ${zd(n)}</button>`:""}<div id="wrd"></div><a class="btn" href="geheugen.html">Grafiek van je geheugen</a></div></section>` }
   const straks=b=>b.id.slice(0,10)>today();
   for(const b of [...[...index.blokken].reverse().filter(b=>!straks(b)),...index.blokken.filter(straks)].filter(b=>b.vragen.length)){
     const runs=st.runs.filter(r=>r.b===b.id), last=runs.filter(r=>r.m==="o").pop(), mine=run&&run.m==="o"&&run.items[0][0]===b.id;
@@ -128,7 +130,7 @@ function home(){
       if(last) h+=`<button class="quiet" data-go="last" data-b="${esc(b.id)}">Bekijk het laatste resultaat</button>`; h+=`</div>`; }
     h+=`</section>`;
   }
-  h+=`<p><a class="btn" href="./">Terug naar het begin</a></p>`; app.innerHTML=h; scrollTo(0,0);
+  h+=`<p><a class="btn" href="./">Terug naar het begin</a></p>`; app.innerHTML=h; scrollTo(0,0); naarWoorden("wrd",!D.length);
 }
 const dayOf=t=>{const d=new Date(t*60000);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -233,12 +235,13 @@ async function result(L,shared){
   h+=`</ul>${T.some(x=>verdict(x.as)[0]!=="g")?`<p class="small soft">Bij elke link kun je de film opnieuw bekijken.</p>`:""}</section>`;
   if(!shared){ const M=mem(), D=R.due(M), nx=Math.min(...M.map(s=>s.due)), n=M.filter(s=>s.due===nx).length;
     if(key&&D.length&&!full) h+=`<button class="wide main" data-go="h">Nog ${zd(R.sessie(D).length)} herhalen</button><div style="height:10px"></div>`;
-    h+=`<button class="${D.length&&!full?"":"main "}wide" id="send">Deel je resultaat</button><p class="hint" id="hint" role="status"></p>`;
+    if(!full) h+=`<div id="wrd"></div>`;
+    h+=`<button class="${!full?"":"main "}wide" id="send">Deel je resultaat</button><p class="hint" id="hint" role="status"></p>`;
     if(!D.length&&M.length) h+=`<p><b>Volgende herhaling: ${esc(nice(R.dd(nx)))}, ${tm(n)}.</b></p>`; }
   else if(L.some(r=>!state().runs.some(x=>x.b===r.b&&x.t===r.t))) h+=`<button class="wide" id="keep">Zet op dit toestel</button><p class="hint" id="hint" role="status">Het resultaat komt dan bij je andere resultaten en in de grafiek.</p>`;
   app.innerHTML=h+`<div id="more"></div><p><a class="btn" href="geheugen.html">Grafiek van je geheugen</a> <a class="btn" href="./">Resultaten per dag</a></p><p><button class="quiet" data-go="home">Alle toetsen</button></p>`; scrollTo(0,0);
   const kp=document.getElementById("keep"); if(kp) kp.onclick=()=>{ L.filter(r=>!state().runs.some(x=>x.b===r.b&&x.t===r.t)).forEach(r=>record(r.b,r.a,r.m,r.t)); kp.remove(); document.getElementById("hint").textContent="Klaar." };
-  const s=document.getElementById("send"); if(s) s.onclick=()=>send(L);
+  const s=document.getElementById("send"); if(s) s.onclick=()=>send(L); if(!shared&&!full) naarWoorden("wrd",!R.due(mem()).length);
   const more=document.getElementById("more");
   try{ if(!key){ more.innerHTML=`<p class="soft">De antwoorden zie je op het toestel met de link van de ouders.</p>`; return }
     let weak="",ok="",n=0; for(const r of L){ const b=await bank(r.b); for(const a of fold(r.a)) if(points(a)<1) weak+=review(b,a); else{ ok+=review(b,a); n++ } }
