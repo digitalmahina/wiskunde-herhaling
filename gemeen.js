@@ -57,7 +57,7 @@ const R=(()=>{
       else r.vakken.forEach((v,vi)=>L.push({di,ri,vi,label:r.label,nr:r.nr,kop:v.kop||"",ok:v.ok,opties:v.opties,cijfer:!v.opties&&v.ok.every(o=>/^\d+$/.test(o)),een:r.vakken.length===1})) }));
     return L;
   }
-  const good=(v,g)=>v.mark?g===v.ok[0]:v.ok.some(o=>norm(o)===norm(g));
+  const good=(v,g)=>v.mark?g===v.ok[0]:v.opties?v.ok.includes(g):v.ok.some(o=>norm(o)===norm(g)); // вариант сравниваем точно: Christendom и christendom – разное
   const show=(v,g)=>v.mark?(g?g.split(",").map(i=>v.W[+i]?v.W[+i].t.replace(/[.,!?]$/,""):"").join(" "):"не отмечено"):(g||"пусто");
 
   // ---------- проверка из toets.html ----------
