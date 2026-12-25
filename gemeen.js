@@ -20,11 +20,11 @@ const R=(()=>{
   // предметы: название, язык заданий
   const VAK={wi:"Математика",nl:"Нидерландский",fr:"Французский"}, taal=vak=>vak==="fr"?"fr":"nl";
   // ошибка только в знаках над буквами: etes вместо êtes
-  const kaal=s=>norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g,""), bijna=(v,g)=>!v.mark&&!v.opties&&!!g&&v.ok.some(o=>kaal(o)===kaal(g));
+  const kaal=s=>norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g,""), bijna=(v,g)=>!v.mark&&!v.soort&&!v.opties&&!!g&&v.ok.some(o=>kaal(o)===kaal(g));
   // французские буквы под полем, в котором сейчас пишут
-  function tekens(root,aan){
-    const T=[["é","e, знак вправо"],["è","e, знак влево"],["ê","e с домиком"],["ç","c с хвостиком"],["à","a, знак влево"]];
-    root.addEventListener("focusin",e=>{ const i=e.target; if(i.tagName!=="INPUT"||i.disabled||i.inputMode==="decimal"||!aan()) return; const n=i.nextElementSibling; if(n&&n.className==="tekens") return;
+  function tekens(root,aan){ // aan: false, true – французские буквы, строка – эти знаки
+    const FR=[["é","e, знак вправо"],["è","e, знак влево"],["ê","e с домиком"],["ç","c с хвостиком"],["à","a, знак влево"]];
+    root.addEventListener("focusin",e=>{ const i=e.target; if(!["INPUT","TEXTAREA"].includes(i.tagName)||i.disabled||i.inputMode==="decimal") return; const a=i.dataset.tek||aan(i); if(!a) return; const T=a===true?FR:[...a].map(c=>[c,({"°":"градус","é":"e, знак вправо","ℕ":"натуральные числа","ℤ":"целые числа"})[c]||c]); const n=i.nextElementSibling; if(n&&n.className==="tekens") return;
       root.querySelectorAll(".tekens").forEach(x=>x.remove()); const d=document.createElement("div"); d.className="tekens"; d.innerHTML=T.map(([c,t])=>`<button type="button" tabindex="-1" aria-label="${t}">${c}</button>`).join(""); i.after(d) });
     root.addEventListener("mousedown",e=>{ if(e.target.closest(".tekens")) e.preventDefault() });
     root.addEventListener("click",e=>{ const b=e.target.closest(".tekens button"); if(!b) return; e.stopImmediatePropagation(); const i=b.parentElement.previousElementSibling; i.focus(); i.setRangeText(b.textContent,i.selectionStart,i.selectionEnd,"end"); i.dispatchEvent(new Event("input",{bubbles:true})) },true);
@@ -54,11 +54,39 @@ const R=(()=>{
   function vakken(o){
     const L=[]; o.delen.forEach((d,di)=>d.rijen.forEach((r,ri)=>{
       if(d.type==="markeer"){ const W=words(r.zin); for(const m of ["o","p"]) L.push({di,ri,mark:m,label:W.map(w=>w.t).join(" "),nr:r.nr,kop:m==="o"?"onderwerp":"persoonsvorm",ok:[W.map((w,i)=>w.m===m?i:-1).filter(i=>i>=0).join(",")],W}) }
-      else r.vakken.forEach((v,vi)=>L.push({di,ri,vi,label:r.label,nr:r.nr,kop:v.kop||"",ok:v.ok,opties:v.opties,cijfer:!v.opties&&v.ok.every(o=>/^\d+$/.test(o)),een:r.vakken.length===1})) }));
+      else r.vakken.forEach((v,vi)=>L.push({di,ri,vi,label:r.label||d.kop||"",nr:r.nr,kop:v.kop||"",ok:v.ok||[""],opties:v.opties,cijfer:!v.opties&&!!v.ok&&v.ok.every(o=>/^\d+(,\d+)?$/.test(o)),een:r.vakken.length===1,...(v.soort?{soort:v.soort,moet:v.moet,hint:v.hint}:{})})) }));
     return L;
   }
-  const good=(v,g)=>v.mark?g===v.ok[0]:v.opties?v.ok.includes(g):v.ok.some(o=>norm(o)===norm(g)); // вариант сравниваем точно: Christendom и christendom – разное
-  const show=(v,g)=>v.mark?(g?g.split(",").map(i=>v.W[+i]?v.W[+i].t.replace(/[.,!?]$/,""):"").join(" "):"не отмечено"):(g||"пусто");
+
+  // ---------- написанное целиком ----------
+  // soort: "zin" – определение слово в слово, "antwoord" – предложение, где должны быть слова из moet, "werk" – записанное решение, "veld" – шесть цветов на поле 5 × 5.
+  // Слова сравниваются по порядку. Регистр, точки, знаки ударения и цифра вместо слова не важны, опечатка в длинном слове ошибкой не считается.
+  const GETAL={"0":"nul","1":"een","2":"twee","3":"drie"};
+  const tok=(s,echt)=>(echt?String(s??"").normalize("NFC"):String(s??"").normalize("NFC").toLowerCase().replace(/ℕ/g,"n").replace(/ℤ/g,"z")).replace(/ĳ/g,"ij").replace(/\|(?=n\b)/gi,"").replace(/(\d)\s*(°|graden\b|º)/gi,"$1°").replace(/[-–‑]/g," ").replace(/[^\p{L}\p{N}\p{M}°,\s]/gu," ").replace(/(\d),(?=\d)/g,"$1§").replace(/,/g," ").replace(/§/g,",").split(/\s+/).filter(Boolean);
+  const canon=w=>{ const x=w.normalize("NFD").replace(/[\u0300-\u036f]/g,""); return GETAL[x]||x };
+  function afstand(a,b){ let p=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ const q=[i]; for(let j=1;j<=b.length;j++) q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=q } return p[b.length] }
+  const lijkt=(a,b)=>{ a=canon(a); b=canon(b); if(a===b) return 2; const n=Math.min(a.length,b.length); return n>=5&&!/\d/.test(a+b)&&afstand(a,b)<=(n>=9?2:1)?1:0 }; // 2 – то же слово, 1 – опечатка
+  function woorden(ok,g){ // ответ и образец рядом: [вид, слово ответа, слово образца]; вид: ok, typ – опечатка, extra – лишнее, mis – пропущено
+    const A=tok(g), E=tok(g,1), B=tok(ok), n=A.length, m=B.length, D=[...Array(n+1)].map(()=>Array(m+1).fill(0)); // сколько слов совпало с конца
+    for(let i=n;i>=0;i--) for(let j=m;j>=0;j--){ if(i===n||j===m){ D[i][j]=0; continue } const k=lijkt(A[i],B[j]); D[i][j]=Math.max(D[i+1][j],D[i][j+1],k?D[i+1][j+1]+(k===2?1:.9):0) }
+    const R=[]; let i=0,j=0; while(i<n||j<m){ const k=i<n&&j<m?lijkt(A[i],B[j]):0; if(k&&Math.abs(D[i][j]-(D[i+1][j+1]+(k===2?1:.9)))<1e-6){ R.push([k===2?"ok":"typ",E[i++],B[j++]]) } else if(j>=m||(i<n&&D[i+1][j]>=D[i][j+1])) R.push(["extra",E[i++],""]); else R.push(["mis","",B[j++]]) }
+    const raak=R.filter(x=>x[0]==="ok"||x[0]==="typ").length; return {R,raak,of:m,goed:raak===m&&n===m,deel:raak/Math.max(n,m,1)} }
+  const beste=(L,g)=>L.map(o=>({...woorden(o,g),o})).sort((a,b)=>b.deel-a.deel)[0];
+  const ontbreekt=(v,g)=>{ const A=tok(g), L=v.moet.filter(m=>!m.w.some(w=>A.some(a=>lijkt(a,w)))).map(m=>m.n); if(A.length<4) L.unshift("полное предложение"); return L };
+  const rijenVan3=g=>{ const P=String(g||"").split(",").filter(Boolean).map(Number), S=new Set(), xy=i=>[i%5,Math.floor(i/5)]; for(const a of P) for(const b of P) if(a<b){ const [x,y]=xy(a),[u,w]=xy(b), L=P.filter(c=>{const [p,q]=xy(c);return (u-x)*(q-y)===(w-y)*(p-x)}); if(L.length===3) S.add(L.sort((m,n)=>m-n).join()) } return [...S] };
+  const goedSoort=(v,g)=>v.soort==="zin"?!!g&&beste(v.ok,g).goed:v.soort==="antwoord"?!!g&&!ontbreekt(v,g).length:v.soort==="veld"?String(g||"").split(",").filter(Boolean).length===6&&rijenVan3(g).length>=3:g===PAPIER||(tok(g).length>=2&&/\d/.test(g));
+  const PAPIER="op papier";
+  // Показать разницу. toon=false: лишнее зачёркнуто, на месте пропуска квадратик, само слово не подсказано. toon=true: образец, пропущенные слова жирные.
+  const verschil=(v,g,toon)=>{ const b=beste(v.ok,g); if(toon){ const S=b.o.split(" "), mis=b.R.filter(x=>x[0]==="mis").map(x=>x[2]), T=b.R.filter(x=>x[2]).map(x=>x[0]==="mis"); let k=0; return S.map(w=>{ const n=tok(w).length, m=T.slice(k,k+n).some(Boolean); k+=n; return m?`<b>${esc(w)}</b>`:esc(w) }).join(" ") }
+    return b.R.map(([k,a])=>k==="ok"?esc(a):k==="typ"?`<u>${esc(a)}</u>`:k==="extra"?`<s>${esc(a)}</s>`:`<i class="gat" aria-label="пропущено слово">▢</i>`).join(" ") };
+  // Проверка равенств в записанном решении: 3 + 3 = 6 − 2 = 4 – знак = стоит неверно. Только замечание, на оценку не влияет.
+  function gelijkheden(g){ const uit=[]; for(let z of String(g||"").replace(/(\d),(?=\d)/g,"$1.").split(/[\n;,]/)){ z=z.replace(/^\s*\d+[).]\s+/,"").replace(/[a-zà-ÿ]+\s*\d+\s*:/gi," ").replace(/(\d)\s*[xX×*•]\s*(?=\d)/g,"$1·").replace(/[−–]/g,"-").replace(/²/g,"^2").replace(/³/g,"^3").replace(/[a-zà-ÿ€°%]+/gi," ");
+      const P=z.split("="); for(let i=0;i+1<P.length;i++){ const a=/((?:-?\s*\(?\s*\d+(?:[.,]\d+)?(?:\^\d)?\s*\)?\s*[+\-·:/]\s*)*-?\s*\(?\s*\d+(?:[.,]\d+)?(?:\^\d)?\s*\)?)\s*$/.exec(P[i]), b=/^\s*((?:-?\s*\(?\s*\d+(?:[.,]\d+)?(?:\^\d)?\s*\)?\s*[+\-·:/]\s*)*-?\s*\(?\s*\d+(?:[.,]\d+)?(?:\^\d)?\s*\)?)/.exec(P[i+1]); if(!a||!b) continue; const x=reken(a[1]), y=reken(b[1]); if(x!==null&&y!==null&&Math.abs(x-y)>.011*Math.max(1,Math.abs(y)/1000)) uit.push(`${a[1].trim()} = ${b[1].trim()}`.replace(/-/g,"−").replace(/\./g,",").replace(/\s+/g," ")) } } return uit }
+  function reken(s){ const T=s.replace(/,/g,".").match(/\d+(?:\.\d+)?|[+\-·:/()^]/g)||[]; let i=0; const kop=()=>T[i], atoom=()=>{ if(kop()==="-"){ i++; return -macht() } if(kop()==="("){ i++; const v=som(); if(T[i++]!==")") throw 0; return v } const t=T[i++]; if(!/^\d/.test(t||"")) throw 0; return +t }, macht=()=>{ let v=atoom(); if(kop()==="^"){ i++; v=v**+T[i++] } return v }, prod=()=>{ let v=macht(); while(["·",":","/"].includes(kop())){ const o=T[i++], w=macht(); v=o==="·"?v*w:v/w } return v }, som=()=>{ let v=prod(); while(["+","-"].includes(kop())){ const o=T[i++], w=prod(); v=o==="+"?v+w:v-w } return v }; try{ const v=som(); return i===T.length&&isFinite(v)?v:null }catch(e){ return null } }
+  // Тот же порядок для того же числа: перемешать можно заново, но пока задание открыто, строки стоят на местах.
+  function meng(L,zaad){ let h=2166136261; for(const c of String(zaad)) h=Math.imul(h^c.charCodeAt(0),16777619); const w=()=>{ h=Math.imul(h^h>>>15,2246822507); h=Math.imul(h^h>>>13,3266489909); h^=h>>>16; return (h>>>0)/4294967296 }, A=[...L]; w(); for(let i=A.length-1;i>0;i--){ const j=Math.floor(w()*(i+1)); [A[i],A[j]]=[A[j],A[i]] } return A }
+  const good=(v,g)=>v.soort?goedSoort(v,g):v.mark?g===v.ok[0]:v.opties?v.ok.includes(g):v.ok.some(o=>norm(o)===(v.cijfer?norm(g).replace(".",","):norm(g))); // вариант сравниваем точно: Christendom и christendom – разное
+  const show=(v,g)=>v.soort==="veld"?`цветов ${String(g||"").split(",").filter(Boolean).length}, рядов по три ${rijenVan3(g).length}`:v.mark?(g?g.split(",").map(i=>v.W[+i]?v.W[+i].t.replace(/[.,!?]$/,""):"").join(" "):"не отмечено"):(g||"пусто");
 
   // ---------- проверка из toets.html ----------
   const points=a=>a.res===2?(a.sure?1:.5):a.res===1?.5:0, avg=U=>Math.round(100*U.reduce((s,a)=>s+points(a),0)/U.length), percent=as=>avg(fold(as));
@@ -73,8 +101,9 @@ const R=(()=>{
   // ---------- проверка ответа ----------
   const num=s=>{s=String(s??"").trim().replace(/[−–—]/g,"-").replace(",",".").replace(/[°\s]/g,"");return /^-?\d+(\.\d+)?$/.test(s)?Number(s):null};
   const okText=(r,g)=>r.ok.some(o=>norm(o)===norm(g));
-  const okRow=(q,r,g)=>q.type==="fill"?r.ok.includes(g):q.type==="text"?!!g&&okText(r,g):num(g)!==null&&Math.abs(num(g)-r.ok)<=r.marge;
+  const okRow=(q,r,g)=>q.type==="zin"?!!g&&beste(r.ok,g).goed:q.type==="fill"?r.ok.includes(g):q.type==="text"?!!g&&okText(r,g):num(g)!==null&&Math.abs(num(g)-r.ok)<=r.marge;
   function check(q,given){ // 2 верно, 1 частично, 0 неверно
+    if(q.type==="zin"){ const D=q.rijen.map((r,i)=>given[i]?beste(r.ok,given[i]):{deel:0}); return D.every(d=>d.goed)?2:D.reduce((s,d)=>s+d.deel,0)/D.length>=.7?1:0 } // определение почти слово в слово – частично
     if(q.rijen){const n=q.rijen.filter((r,i)=>okRow(q,r,given[i])).length;return n===q.rijen.length?2:n>=q.rijen.length/2?1:0}
     const s=new Set(given.filter(Boolean)), okN=q.ok.filter(o=>s.has(o)).length, wrong=[...s].filter(o=>!q.ok.includes(o)).length;
     if(okN===q.ok.length&&!wrong) return 2; return q.type==="multi"&&okN>0&&!wrong?1:0;
@@ -92,7 +121,7 @@ const R=(()=>{
   const dn=day=>{const [y,m,d]=day.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5}, dd=n=>new Date(n*864e5).toISOString().slice(0,10);
   const curve=(g,x)=>g.k/Math.sqrt(1+C*Math.max(0,x-g.x)/g.iv);
   // Ошибки из заданий под роликами: тема попадает в повторение после первой ошибки. Верный ответ в тот же день не считается.
-  function fromWork(d){ const out=[]; for(const b in d) for(const th in d[b]){ const seen={};
+  function fromWork(d){ const out=[]; for(const b in d) for(const th in d[b]){ const seen={}; if(((blok(b)||{themas:[]}).themas.find(t=>t.id===+th)||{}).los) continue; // los – задача: в повторение не идёт
       for(const a of [...d[b][th]].sort((x,y)=>x.t-y.t)){ const x=dn(dayOf(a.t)), bad=new Map(a.w||[]), L=[]; bad.forEach((g,i)=>{seen[i]=x; L.push({id:th*RIJ+i,res:0,sure:1,g:[g]})});
         for(const i in seen) if(!bad.has(+i)&&x>seen[i]) L.push({id:th*RIJ+ +i,res:2,sure:1,g:[]}); if(L.length) out.push({b,t:a.t,m:"d",a:L}) } } return out }
   const events=j=>[...j.r,...fromWork(j.d)];
@@ -116,7 +145,8 @@ const R=(()=>{
   // Что дать по теме сегодня. Через день – следующее новое задание, через 3 дня – с письменным ответом, с 7 дней – смешанное.
   // Через 16 и 35 дней к новому добавляется старый вопрос для сравнения. После ошибки – второе новое, если запас позволяет.
   function kaarten(s){
-    const N=[...s.nw], voor=s.box===2?q=>q.s:s.box>=3?q=>q.x:null; if(voor){ const i=N.findIndex(voor); if(i>0) N.unshift(...N.splice(i,1)) }
+    // через 3 дня сначала s:2 – написать определение целиком
+    const N=[...s.nw], voor=s.box===2?q=>q.s:s.box>=3?q=>q.x:null; if(voor){ let i=s.box===2?N.findIndex(q=>q.s===2):-1; if(i<0) i=N.findIndex(voor); if(i>0) N.unshift(...N.splice(i,1)) }
     const old=[...s.seen].map(([k,v])=>{const i=k.lastIndexOf("/");return {b:k.slice(0,i),id:+k.slice(i+1),...v}}).filter(o=>!isRow(o.id)&&(blok(o.b)||{vragen:[]}).vragen.some(q=>q.id===o.id)).sort((a,b)=>a.x-b.x||(a.b+a.id<b.b+b.id?-1:1));
     const vgl=[...old].sort((a,b)=>b.mis-a.mis)[0], K=o=>[o.b,o.id], nieuw=q=>[s.b,q.id], out=[];
     if(N.length) out.push(nieuw(N[0])); else if(old.length) out.push(K(old[0])); // запас кончился: то, что не видели дольше всего
@@ -145,8 +175,8 @@ const R=(()=>{
   }
   function unpack(s){ try{
     const [v,d,r,w,z]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
-    for(const b in d){ if(!isId(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,60)])} }) }
-    const Rr=r.slice(0,60).map(([b,t,m,a])=>{ if(!isId(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g,s])=>({...(int(s,3600)&&s>=0?{s}:{}),id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,60)):[]}))} });
+    for(const b in d){ if(!isId(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,240)])} }) }
+    const Rr=r.slice(0,60).map(([b,t,m,a])=>{ if(!isId(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g,s])=>({...(int(s,3600)&&s>=0?{s}:{}),id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,240)):[]}))} });
     const T={}; for(const k of Object.keys(z||{}).slice(0,20)){ const [S,V,W]=z[k]; if(!/^\d{4}-\d\d-\d\d$/.test(k)||!W.every(x=>int(x,86400)&&x>=0)) throw 0; const D=T[k]={s:{},v:{},w:W.slice(0,3)};
       for(const [p,a,b] of S.slice(0,99)) if(PLEK.test(p)&&int(a,86400)&&int(b,86400)) D.s[p]=[a,b]; for(const [p,a,m] of V.slice(0,99)) if(FILM.test(p)&&int(a,86400)&&int(m,1048575)) D.v[p]=[a,m] }
     return {d:D,r:Rr,w:String(w||"").slice(0,120),T} }catch(e){return null} }
@@ -208,6 +238,10 @@ const R=(()=>{
   // Простой текст: степени и индексы настоящими знаками, подчёркнутое слово в кавычках.
   const plat=s=>String(s).replace(/<su([pb])>(.*?)<\/su[pb]>/g,(_,a,x)=>[...x].map(c=>/\d/.test(c)?(a==="p"?HOOG:LAAG)[c]:c==="+"?"⁺":/[−-]/.test(c)?"⁻":c).join("")).replace(/<u>(.*?)<\/u>/g,"«$1»").replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
   const foutRij=(label,g,ok)=>`• ${kort(plat(label).replace("{}","___"),110)} ❌ ${kort(String(g||"пусто"),50)} ✅ ${kort(String(ok),70)}`;
+  // Ошибка в определении: сколько слов на месте и чего не хватает, а не весь текст дважды.
+  const foutVak=(v,g)=>{ if(!v.soort) return foutRij(v.label+(v.kop?` (${v.kop})`:""),g?show(v,g):"",show(v,v.ok[0])); const kop=`• ${kort(plat(v.label),60)}: `; if(!g) return kop+"не написано"; if(v.soort==="antwoord") return kop+`«${kort(g,140)}». Не хватает: ${ontbreekt(v,g).join(", ")}`; if(v.soort!=="zin") return kop+(v.soort==="veld"?show(v,g):`«${kort(g,140)}»`);
+    const b=beste(v.ok,g), W=k=>b.R.filter(x=>x[0]===k).map(x=>x[1]||x[2]), m=W("mis"), e=W("extra"); return kop+`${b.raak} из ${b.of} слов.${m.length?` Пропущено: ${kort(m.join(", "),90)}.`:""}${e.length?` Лишнее: ${kort(e.join(", "),60)}.`:""}` };
+  const foutHtml=(v,g)=>{ if(v.soort==="zin"&&g){ const b=beste(v.ok,g); return `${b.raak} из ${b.of} слов. ${verschil(v,g,false)} → ${verschil(v,g,true)}` } if(v.soort==="antwoord"&&g) return `${esc(g)} <b lang="ru">Не хватает: ${esc(ontbreekt(v,g).join(", "))}</b>`; return `<s>${esc(show(v,g))}</s> → <b>${esc(show(v,v.ok[0]))}</b>` };
   const foutTekst=(L,max=12)=>L.length?`\n\nОшибки (❌ ответ, ✅ верно):\n${L.slice(0,max).join("\n")}${L.length>max?`\n…и ещё ${L.length-max}. Все есть на странице для взрослых.`:""}`:"";
   function bericht({x,r}){ if(!POST.url) return; write(RIJB,[...read(RIJB,[]),{n:nieuwNr(),t:Date.now(),p:0,x:x.slice(0,3500),r}].slice(-12)); return zend() }
   let zendt=false;
@@ -234,7 +268,7 @@ const R=(()=>{
           h+=`<details ${day===today()||shared?"open":""}><summary><span><b>Задания.</b> ${esc(e.B.naam)}, сделано ${T.length} из ${e.B.themas.length}</span><span class="tag ${level(n,of)}">${n} из ${of}</span></summary><ul>`;
           for(const t of T){ const A=e.th[t.id], a=A[0], z=A[A.length-1], V=b?vakken(b.opdrachten[t.id]):null;
             h+=`<li><span><span lang="${taal(e.B.vak)}">${esc(t.nl)}</span><small>${a.n===a.of?"":a.n2!=null?`после исправления ${a.n2} из ${a.of}`:"ошибки не исправлены"}${A.length>1?`${a.n<a.of?", ":""}ещё попытка: ${z.n} из ${z.of}`:""}</small></span><span class="tag ${level(a.n,a.of)}">${a.n} из ${a.of}</span></li>`;
-            if(V&&a.w&&a.w.length) h+=`<li class="err"><ul lang="${taal(e.B.vak)}">${a.w.filter(([i])=>V[i]).map(([i,g])=>`<li>${V[i].label.replace("{}","…")}${V[i].kop?` <i>${esc(V[i].kop)}</i>`:""}: <s>${esc(show(V[i],g))}</s> → <b>${esc(show(V[i],V[i].ok[0]))}</b></li>`).join("")}</ul></li>` }
+            if(V&&a.w&&a.w.length) h+=`<li class="err"><ul lang="${taal(e.B.vak)}">${a.w.filter(([i])=>V[i]).map(([i,g])=>`<li>${V[i].label.replace("{}","…")}${V[i].kop?` <i>${esc(V[i].kop)}</i>`:""}: ${foutHtml(V[i],g)}</li>`).join("")}</ul></li>` }
           h+=`</ul></details>` }
       }
       h+=`</section>`;
@@ -286,5 +320,5 @@ const R=(()=>{
     for(const e of ["pointerdown","keydown","input","wheel","touchmove","scroll"]) addEventListener(e,()=>{inp=Date.now()},{passive:true,capture:true});
     document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("a"); if(!a) return; if(/^https:\/\/www\.youtube\.com\/watch/.test(a.href)) naarFilm=true; else if(a.origin===location.origin&&!a.target){ binnen=true; setTimeout(()=>{binnen=false},4000) } },true);
     addEventListener("load",()=>{ setTimeout(stuur,1200); getKey().then(async s=>{ if(s&&tijdAan){ sein=[await pas(s.k,"schrijf v1"),toestel()].join("."); for(const x of seinen.splice(0)) meld(...x); zend() } if(!document.hidden) terug(); teken() }) }); addEventListener("online",()=>{ stuur(); zend() }) }
-  return {begin,eind,les,WACHT,tg,klaar,plat,foutRij,foutTekst,gezien,plek,kijk,sec:()=>sec,geenTijd:()=>{tijdAan=false; const b=document.getElementById("les"); if(b) b.remove()},stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
+  return {begin,eind,les,WACHT,tg,klaar,plat,foutRij,foutTekst,gezien,plek,kijk,sec:()=>sec,geenTijd:()=>{tijdAan=false; const b=document.getElementById("les"); if(b) b.remove()},stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,beste,verschil,ontbreekt,rijenVan3,gelijkheden,meng,PAPIER,foutVak,percent,local,pack,unpack,journal,share,marks};
 })();

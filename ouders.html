@@ -19,7 +19,7 @@
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=12"></script>
+<script src="gemeen.js?v=13"></script>
 <script>
 // Открывается по ссылке взрослых: #v=<ключ>&k=<семейный ключ>. Ключ взрослых на устройстве не сохраняется, время этой страницы не считается.
 R.geenTijd();
@@ -33,7 +33,7 @@ function tijd(j,day){
   for(const [k,v] of V){ const [b,th]=k.split("~"); (P[k]=P[k]||{b,th}).v=v } for(const [k,s] of S){ const [w,b,th]=k.split("~"); if(w==="d") (P[b+"~"+th]=P[b+"~"+th]||{b,th}).s=s }
   for(const {b,th,v,s} of Object.values(P)){ const A=((j.d[b]||{})[th]||[]).filter(a=>R.dayOf(a.t)===day), a=A[0], p=v?bits(v[1]):0, B=R.blok(b), t=B&&B.themas.find(x=>x.id===+th);
     const eerder=!v&&Object.keys(j.T).some(k=>k<day&&j.T[k].v[b+"~"+th]);
-    rij.push([naam(b,th),`Ролик: ${v?`показано ${p} %, ${duur(v[0])}${t&&t.duur?` из ${esc(t.duur)}`:""}`:eerder?"смотрели раньше":"на сайте не включали"}.${a?` Задание: ${a.n} из ${a.of}${p<50&&!eerder&&a.n/a.of<.8?", ролик до этого почти не смотрели":""}.`:s?" Задание начато, не сдано.":""}`,s?duur(s[0]+s[1]):"–"]) }
+    rij.push([naam(b,th),`${t&&!t.video?"":`Ролик: ${v?`показано ${p} %, ${duur(v[0])}${t&&t.duur?` из ${esc(t.duur)}`:""}`:eerder?"смотрели раньше":"на сайте не включали"}.`}${a?` Задание: ${a.n} из ${a.of}${t&&t.video&&p<50&&!eerder&&a.n/a.of<.8?", ролик до этого почти не смотрели":""}.`:s?" Задание начато, не сдано.":""}`,s?duur(s[0]+s[1]):"–"]) }
   const toets=(w,titel)=>{ const L=S.filter(([k])=>k[0]===w); if(!L.length) return; const s=L.reduce((x,[,v])=>x+v[0]+v[1],0), Q=j.r.filter(r=>R.dayOf(r.t)===day&&(w==="h")===(r.m==="h")).flatMap(r=>R.fold(r.a)).filter(a=>!a.rows&&a.s>=0), snel=Q.filter(a=>a.s<5&&a.g.length+a.res), mis=snel.filter(a=>a.res<2).length;
     rij.push([titel,Q.length?`${Q.length} ${R.plural(Q.length,"вопрос","вопроса","вопросов")}, в среднем ${duur(Q.reduce((x,a)=>x+a.s,0)/Q.length)}.${snel.length?` Быстрее 5 секунд: ${snel.length}, из них с ошибкой ${mis}.`:""}`:"Не закончено.",duur(s)]) };
   toets("t","Проверка"); toets("h","Повторение");

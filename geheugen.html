@@ -26,7 +26,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;c
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=12"></script>
+<script src="gemeen.js?v=13"></script>
 <script>
 const app=document.getElementById("app"), {esc,plural,nice,dn,dd,curve,recall,mean,wmean,due,planned,sessie}=R, VAK=R.VAK;
 const pc=v=>Math.round(v*100), vr=n=>`${n} ${plural(n,"тема","темы","тем")}`, zd=n=>`${n} ${plural(n,"задание","задания","заданий")}`, dag=n=>`${n} ${plural(n,"день","дня","дней")}`, AHEAD=21;
@@ -36,7 +36,7 @@ const vakOf=s=>s.vak;
 function level(P,x,before){ let a=0,w=0; for(const {segs,w:q} of P){ let g=null; for(const y of segs) if(before?y.x<x:y.x<=x) g=y; if(g){a+=q*curve(g,x);w+=q} } return w?a/w:null }
 
 function build(){
-  const D=due(M,now), all=D.length, pick=sessie(D), n=pick.length, min=n*2, vaks=[...new Set(ix.map(b=>b.vak))].filter(v=>M.some(s=>vakOf(s)===v)); if(!vaks.includes(vak)) vak=vaks[vaks.length-1];
+  const D=due(M,now), all=D.length, pick=sessie(D), n=pick.length, min=Math.max(5,5*Math.round(n*1.25/5)), vaks=[...new Set(ix.map(b=>b.vak))].filter(v=>M.some(s=>vakOf(s)===v)); if(!vaks.includes(vak)) vak=vaks[vaks.length-1];
   const S=M.filter(s=>vakOf(s)===vak), next=Math.min(...M.map(s=>s.due)), nowR=wmean(S,s=>recall(s,now));
   const keep=S.map(s=>({...planned(s,now,now+AHEAD),w:s.w})), drop=S.map(s=>({segs:s.segs,w:s.w}));
   let h=`<p style="margin:14px 0 0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px">На главную</a></p><h1 style="margin-top:4px">Кривая забывания</h1><p class="soft">Новое быстрее всего забывается в первые дни. После каждого удачного повторения кривая падает медленнее.</p>`;

@@ -37,7 +37,13 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 .pens .o[aria-pressed=true]{background:var(--o-bg);box-shadow:inset 0 0 0 1px var(--o);font-weight:700} .pens .p[aria-pressed=true]{background:var(--p-bg);box-shadow:inset 0 0 0 1px var(--p);font-weight:700}
 .zin{display:flex;flex-wrap:wrap;gap:6px 4px} .zin button{min-height:44px;padding:4px 7px;font-size:18px;border-color:transparent;border-bottom-color:var(--line);border-radius:8px}
 .zin button.o{background:var(--o-bg);color:var(--o);border-color:var(--o);font-weight:650} .zin button.p{background:var(--p-bg);color:var(--p);border-color:var(--p);font-weight:650} .zin button:disabled{opacity:1;cursor:default}
-.leer{margin-top:16px;border-top:1px solid var(--line);padding-top:14px} dl{margin:0} dt{font-weight:700;font-size:18px;margin-top:16px} .regel dt:first-child{margin-top:0} dd{margin:2px 0 0} dd.nl{font-size:18px;line-height:1.4}
+.leer{margin-top:16px;border-top:1px solid var(--line);padding-top:14px} dl{margin:0} dt{font-weight:700;font-size:18px;margin-top:16px} .regel dt:first-child{margin-top:0} dd{margin:2px 0 0} dd.nl{font-size:18px;line-height:1.4} dd.sy{font-size:17px;color:var(--soft)}
+.vak textarea{font:inherit;font-size:19px;line-height:1.4;width:100%;min-height:84px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;resize:vertical;display:block;field-sizing:content}
+.vak.ok textarea{border-color:var(--g);background:var(--g-bg);color:var(--g);opacity:1;-webkit-text-fill-color:currentColor} .vak.no textarea{border-color:var(--r)}
+.vgl{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:19px;line-height:1.6} .vgl s{color:var(--r)} .vgl u{text-decoration-style:wavy;text-decoration-color:var(--y);text-underline-offset:4px} .vgl .gat{font-style:normal;color:var(--r);font-weight:700} .vgl b{color:var(--g)}
+.tekst{margin:14px 0 18px;font-size:20px;line-height:1.45;font-weight:500} .stap{display:flex;gap:10px;align-items:center;font-size:19px;margin:0 0 6px} .stap b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--act);color:var(--on-act);font-size:16px}
+.veld{position:relative;display:grid;grid-template-columns:repeat(5,1fr);width:min(100%,320px);margin:4px auto;touch-action:manipulation} .veld button{aspect-ratio:1;min-height:44px;padding:0;border:0;background:none;display:grid;place-items:center} .veld button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--soft)} .veld button[aria-pressed=true]::before{display:none} .veld button svg{display:none;width:72%;height:72%} .veld button[aria-pressed=true] svg{display:block} .veld button,.vak.ok .veld button,.vak.no .veld button{background:none;border:0;position:relative;z-index:1} .veld button:disabled{opacity:1} .veld>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vak .fb+textarea{margin-top:8px} .papier{margin-top:8px} .papier[aria-pressed=true]{background:var(--pick);border-color:var(--act);font-weight:700}
 .hint{min-height:22px;margin:10px 0 0;color:var(--soft);font-size:15px}
 .fbs{display:flex;flex-wrap:wrap;gap:0 16px}
 .wide{width:100%;margin-top:10px}
@@ -51,7 +57,7 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <body class="barred">
 <main id="app"><p class="soft">Загружаю…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Результаты</a></div></div>
-<script src="gemeen.js?v=12"></script>
+<script src="gemeen.js?v=13"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
 let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(), gelezen=new Set(); // seen: ролик уже включали, gelezen: теорию открывали – теперь главное следующий шаг
@@ -64,64 +70,83 @@ function log(th,fn){const s=store(); s[id]=s[id]||{}; const A=fn(s[id][th]||[]);
 function scoreLine(th){ const A=tries(th); if(!A.length) return ""; const a=A[0], z=A[A.length-1];
   return `<span class="tag ${level(a.n,a.of)}">${a.n} из ${a.of}</span> <span class="small soft">с первой попытки${a.n2!=null&&a.n<a.of?`, после исправления ${a.n2}`:""}${A.length>1?`. Последняя попытка: ${z.n} из ${z.of}`:""}</span>` }
 function build(){
-  const T=meta.themas; document.title=meta.naam; document.body.dataset.vak=meta.vak; TL=R.taal(meta.vak);
-  app.innerHTML=`<p style="margin:14px 0 0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px">На главную</a></p><h1 style="margin-top:4px">${esc(meta.naam)}</h1><p class="soft">${esc(R.named(id))}. Ролики вместе ${total(T)} минут, с заданиями и проверкой ${esc(meta.tijd||"около часа")}.</p>
-  <ol class="how"><li>Посмотреть ролик.</li>${blok&&T.some(t=>blok.opdrachten[t.id].leer)?"<li>Выучить теорию: прочитать вслух, закрыть рукой, повторить слово в слово.</li>":""}<li>Сделать задание под ним. Когда оно открывается, ролик${blok&&T.some(t=>blok.opdrachten[t.id].leer)?" и теория закрываются":" закрывается"}.</li><li>Исправить ошибки по правилу. После всех роликов – проверка.</li></ol>
+  const T=orde(), film=T.some(t=>t.video), les=blok&&T.some(t=>blok.opdrachten[t.id].leer); document.title=meta.naam; document.body.dataset.vak=meta.vak; TL=R.taal(meta.vak);
+  app.innerHTML=`<p style="margin:14px 0 0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px">На главную</a></p><h1 style="margin-top:4px">${esc(meta.naam)}</h1><p class="soft">${esc(R.named(id))}. ${film?`Ролики вместе ${total(T)} минут, с заданиями и проверкой ${esc(meta.tijd||"около часа")}`:`Вместе ${esc(meta.tijd||"около получаса")}`}.</p>
+  <ol class="how">${film?`<li>Посмотреть ролик.</li>${les?"<li>Выучить теорию: прочитать вслух, закрыть рукой, повторить слово в слово.</li>":""}<li>Сделать задание под ним. Когда оно открывается, ролик${les?" и теория закрываются":" закрывается"}.</li><li>Исправить ошибки по правилу. После всех роликов – проверка.</li>`:`<li>Определения: выучить вслух, закрыть и написать целиком по памяти. Сайт сверит каждое слово.</li><li>Задача: четыре шага. Считать лучше на бумаге.</li><li>Начать можно с любого.</li>`}</ol>
   ${blok?"":`<div class="card"><p>Задания открываются по семейной ссылке. Попроси её у взрослых.</p></div>`}
   ${T.map((t,i)=>`<section class="card item" id="i${t.id}" data-th="${t.id}"><div class="top"><div class="num">${i+1}</div><h3 lang="${TL}">${esc(t.nl)}</h3></div><div class="screen"></div>
-   <div class="go"><button type="button" data-play>Смотреть, ${esc(t.duur)}</button>${blok&&blok.opdrachten[t.id].leer?`<button type="button" data-leer aria-expanded="false">Учить теорию</button>`:""}${blok?`<button type="button" data-open></button>`:""}</div><div class="leer" hidden></div>
+   <div class="go">${t.video?`<button type="button" data-play>Смотреть, ${esc(t.duur)}</button>`:""}${blok&&blok.opdrachten[t.id].leer?`<button type="button" data-leer aria-expanded="false">Учить теорию</button>`:""}${blok?`<button type="button" data-open></button>`:""}</div><div class="leer" hidden></div>
    <p class="score"></p>${blok?`<p class="small soft" style="margin-bottom:0">${esc(blok.opdrachten[t.id].bron)}</p>`:""}<div class="work" hidden></div></section>`).join("")}
-  <section class="card"><h2>Проверка: 10 вопросов</h2><p id="tline"></p><div class="go"><a class="btn main" href="toets.html">Открыть проверку</a></div></section>`;
+  ${meta.vragen.length?`<section class="card"><h2>Проверка: ${meta.vragen.length} вопросов</h2><p id="tline"></p><div class="go"><a class="btn main" href="toets.html">Открыть проверку</a></div></section>`:""}`;
   document.getElementById("bar").hidden=false; paint();
 }
-const total=T=>Math.round(T.reduce((s,t)=>{const [m,c]=t.duur.split(":").map(Number);return s+m*60+c},0)/60);
+// Темы, которые не опираются друг на друга (vrij), каждый день стоят в другом порядке; остальные – только когда день открывают снова.
+const orde=()=>meta.vrij||id.slice(0,10)<R.today()?R.meng(meta.themas,id+R.today()):meta.themas;
+const total=T=>Math.round(T.filter(t=>t.duur).reduce((s,t)=>{const [m,c]=t.duur.split(":").map(Number);return s+m*60+c},0)/60);
 function paint(){
   let n=0; const dots=[];
-  meta.themas.forEach(t=>{ const el=document.getElementById("i"+t.id), A=tries(t.id), a=A[0], c=a?level(a.n,a.of):""; el.dataset.c=c; dots.push(`<b class="${c}"></b>`); if(a)n++;
+  orde().forEach(t=>{ const el=document.getElementById("i"+t.id), A=tries(t.id), a=A[0], c=a?level(a.n,a.of):""; el.dataset.c=c; dots.push(`<b class="${c}"></b>`); if(a)n++;
     el.querySelector(".score").innerHTML=scoreLine(t.id); const b=el.querySelector("[data-open]"), d=draft(t.id);
-    if(b){ b.hidden=open===t.id; b.textContent=d&&d.s===1?"Исправить ошибки":d&&d.g.some(Boolean)&&!d.s?"Продолжить задание":a?"Решить ещё раз":"Сделать задание"; const hot=!a&&!d&&!seen.has(t.id); const le=el.querySelector("[data-leer]"), les=le&&!hot&&!a&&!d&&!gelezen.has(t.id); b.className=hot||les||(a&&!d)?"":"main"; if(le) le.className=les?"main":""; el.querySelector("[data-play]").className=hot?"main":"" } });
+    if(b){ b.hidden=open===t.id; b.textContent=d&&d.s===1?"Исправить ошибки":d&&d.g.some(Boolean)&&!d.s?"Продолжить задание":a?"Решить ещё раз":"Сделать задание"; const pl=el.querySelector("[data-play]"), hot=!!pl&&!a&&!d&&!seen.has(t.id); const le=el.querySelector("[data-leer]"), les=le&&!hot&&!a&&!d&&!gelezen.has(t.id); b.className=hot||les||(a&&!d)?"":"main"; if(le) le.className=les?"main":""; if(pl) pl.className=hot?"main":"" } });
   document.getElementById("dots").innerHTML=dots.join(""); document.getElementById("count").textContent=n===meta.themas.length?"Все задания сделаны":`Сделано ${n} из ${meta.themas.length}`;
-  const run=R.local().r.filter(r=>r.b===id&&r.m==="o").pop(); document.getElementById("tline").innerHTML=run?`Последняя оценка: <b>${R.percent(run.a)} %</b>, ${esc(R.nice(R.dayOf(run.t)))}.`:"После всех роликов. Около 10 минут, в конце оценка по каждой теме.";
+  const run=R.local().r.filter(r=>r.b===id&&r.m==="o").pop(); const tl=document.getElementById("tline"); if(tl) tl.innerHTML=run?`Последняя оценка: <b>${R.percent(run.a)} %</b>, ${esc(R.nice(R.dayOf(run.t)))}.`:"После всех роликов. Около 10 минут, в конце оценка по каждой теме.";
 }
 // ---------- теория: точный текст из школьного списка, перед заданием закрывается ----------
 function leer(th,aan){ const el=document.getElementById("i"+th), p=el.querySelector(".leer"), b=el.querySelector("[data-leer]"); if(!b) return; p.hidden=!aan; b.textContent=aan?"Закрыть теорию":"Учить теорию"; b.setAttribute("aria-expanded",aan);
   p.innerHTML=aan?`<p class="soft small">На контрольной пишут слово в слово. По-русски – только смысл.</p>${lijst(blok.opdrachten[th].leer)}`:"" }
-const lijst=L=>`<dl>${L.map(x=>`<dt lang="${TL}">${esc(x.t)}</dt><dd class="nl" lang="${TL}">${esc(x.nl)}</dd><dd class="soft small">${esc(x.ru)}</dd>`).join("")}</dl>`;
+const lijst=L=>`<dl>${L.map(x=>`<dt lang="${TL}">${esc(x.t)}</dt><dd class="nl" lang="${TL}">${esc(x.nl)}</dd>${x.sy?`<dd class="sy" lang="${TL}">${esc(x.sy)}</dd>`:""}<dd class="soft small">${esc(x.ru)}</dd>`).join("")}</dl>`;
 // ---------- задание ----------
-function openWork(th){ if(open&&open!==th) closeWork(); open=th; armed=0; pen="o"; R.plek(`d~${id}~${th}`); if(!draft(th)) keep(th,{s:0,g:vakken(blok.opdrachten[th]).map(()=>"")}); const el=document.getElementById("i"+th); el.querySelector(".screen").innerHTML=""; leer(th,false); renderWork(); paint(); el.querySelector(".work").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}) }
+function openWork(th){ if(open&&open!==th) closeWork(); open=th; armed=0; pen="o"; R.plek(`d~${id}~${th}`); if(!draft(th)) keep(th,{s:0,g:vakken(blok.opdrachten[th]).map(()=>""),z:R.now()}); const el=document.getElementById("i"+th); el.querySelector(".screen").innerHTML=""; leer(th,false); renderWork(); paint(); el.querySelector(".work").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}) }
 function closeWork(){ if(!open) return; const w=document.querySelector(`#i${open} .work`); w.hidden=true; w.innerHTML=""; open=0; R.plek("l") }
 function renderWork(){
   const th=open, o=blok.opdrachten[th], V=vakken(o), d=draft(th), w=document.querySelector(`#i${th} .work`); w.hidden=false;
   const st=i=>d.s===0?"":good(V[i],d.s===1?d.f[i]:d.g[i])?"ok":"no";       // s: 0 решаем, 1 исправляем, 2 готово; f – ответы первой попытки
-  const locked=i=>d.s===2||(d.s===1&&st(i)==="ok");
+  const locked=i=>d.s===2||(d.s===1&&st(i)==="ok"&&V[i].soort!=="werk");
   const fb=i=>{ if(st(i)!=="no") return ""; return d.s===1?`<p class="fb">${R.bijna(V[i],d.f[i])?"Проверь знаки над буквами":"Исправь"}</p>`:`<p class="fb">Верно: <b lang="${TL}">${esc(show(V[i],V[i].ok[0]))}</b></p>` };
-  const field=(v,i)=>{ const L=locked(i)?"disabled":"", g=d.g[i], aria=esc((v.nr?v.nr+". ":"")+v.label.replace(/<[^>]+>/g,"")+(v.kop?", "+v.kop:""));
+  const tek=v=>{ const S=V.filter(x=>x.di===v.di&&x.soort==="zin").flatMap(x=>x.ok).join(""), T=["°","é","ℕ","ℤ"].filter(c=>S.includes(c)).join(""); return T&&v.soort==="zin"?`data-tek="${T}"`:"" };
+  const field=(v,i)=>{ if(v.soort) return groot(v,i); const L=locked(i)?"disabled":"", g=d.g[i], aria=esc((v.nr?v.nr+". ":"")+v.label.replace(/<[^>]+>/g,"")+(v.kop?", "+v.kop:""));
     return `<div class="vak ${st(i)}">${v.kop?`<span class="kop" lang="${TL}">${esc(v.kop)}</span>`:""}${v.opties?`<div class="opts" role="group" aria-label="${aria}" lang="${TL}">${v.opties.map(x=>`<button type="button" data-i="${i}" data-o="${esc(x)}" aria-pressed="${g===x}" ${L}>${esc(x)}</button>`).join("")}</div>`:`<input data-i="${i}" value="${esc(g)}" ${v.cijfer?`inputmode="decimal"`:""} aria-label="${aria}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" ${L}>`}${fb(i)}</div>` };
-  let h="",k=0;
-  o.delen.forEach((deel,di)=>{ h+=`<div class="deel"><p class="vraag" lang="${TL}">${deel.vraag}</p>${deel.wenk?`<p class="soft small">${esc(deel.wenk)}</p>`:""}${deel.svg?`<div class="fig">${deel.svg}</div>`:""}`;
+  // большие поля: определение целиком, решение, предложение-ответ, поле с цветами
+  const groot=(v,i)=>{ const L=locked(i)?"disabled":"", g=d.g[i], s=st(i), veld=(rows,x="")=>`<textarea data-i="${i}" rows="${rows}" ${x} aria-label="${esc((v.kop||v.label).replace(/<[^>]+>/g,""))}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="${v.soort==="werk"?"off":"sentences"}" spellcheck="false" ${L}>${esc(g===R.PAPIER?"":g)}</textarea>`;
+    if(v.soort==="zin"){ const e=d.s===1?d.f[i]:g, b=e?R.beste(v.ok,e):null, vgl=s==="no"?(d.s===1?e?`<div class="vgl" lang="${TL}">${R.verschil(v,e,false)}</div><p class="fb">На месте ${b.raak} из ${b.of} слов. Исправь по памяти.</p>`:`<p class="fb">Не написано. Вспомни и напиши.</p>`:`<div class="vgl" lang="${TL}">${e?R.verschil(v,e,true):esc(v.ok[0])}</div><p class="fb">${e?`На месте ${b.raak} из ${b.of} слов. Жирным – чего не было.`:"Не написано."}</p>`):b&&b.R.some(x=>x[0]==="typ")?`<p class="fb">Слово в слово. Проверь буквы: ${b.R.filter(x=>x[0]==="typ").map(x=>`<span lang="${TL}">${esc(x[1])} → ${esc(x[2])}</span>`).join(", ")}</p>`:s==="ok"?`<p class="fb">Слово в слово</p>`:"";
+      return `<div class="vak ${s}">${s==="no"&&d.s===1?vgl+veld(2,tek(v)):veld(2,tek(v))+vgl}</div>` }
+    if(v.soort==="antwoord"){ const m=s==="no"?R.ontbreekt(v,d.s===1?d.f[i]:g):[]; return `<div class="vak ${s}">${veld(2)}${m.length?`<p class="fb">Не хватает: ${m.map(esc).join(", ")}.${d.s===2?` Образец: <b lang="${TL}">${esc(v.ok[0])}</b>`:""}</p>`:""}</div>` }
+    if(v.soort==="werk"){ const f=R.gelijkheden(g); return `<div class="vak ${s==="no"?"no":""}">${veld(4)}<button type="button" class="papier" data-papier="${i}" aria-pressed="${g===R.PAPIER}" ${L}>Решение на бумаге</button>${s==="no"?`<p class="fb">Запиши вычисления или реши на бумаге и отметь это.</p>`:""}${d.s&&f.length?`<p class="fb" style="color:var(--y)">Проверь знак =: ${f.map(esc).join("; ")}. Слева и справа должно быть поровну.</p>`:""}${d.s===2?`<p class="fb">Вычисления сайт не проверяет. Сравни с решением ниже.</p>`:""}</div>` }
+    const S=g.split(",").filter(Boolean), Q=s==="ok"?R.rijenVan3(g):[], c=n=>[(n%5)*20+10,Math.floor(n/5)*20+10];
+    return `<div class="vak ${s}"><div class="veld" role="group" aria-label="Поле 5 на 5">${Q.length?`<svg viewBox="0 0 100 100" aria-hidden="true">${Q.map(l=>{ const P=l.split(",").map(Number).map(c), a=P[0], b=P[2]; return `<path d="M${a} L${b}" stroke="var(--g)" stroke-width="1.6" stroke-linecap="round"/>` }).join("")}</svg>`:""}${[...Array(25).keys()].map(n=>`<button type="button" data-veld="${i}" data-n="${n}" aria-pressed="${S.includes(String(n))}" aria-label="Ряд ${Math.floor(n/5)+1}, место ${n%5+1}" ${L}><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#e9a800">${[0,45,90,135].map(a=>`<ellipse cx="12" cy="12" rx="11" ry="3.6" transform="rotate(${a} 12 12)"/>`).join("")}</g><circle cx="12" cy="12" r="4.4" fill="#6b3f12"/></svg></button>`).join("")}</div>${s==="no"?`<p class="fb">Цветов ${S.length} из 6, рядов ровно по три ${R.rijenVan3(g).length} из 3.</p>`:""}</div>` };
+  const PR=!!o.tekst, plek=[]; { let k=0; o.delen.forEach((deel,di)=>deel.rijen.forEach((r,ri)=>{ const L=[]; while(k<V.length&&V[k].di===di&&V[k].ri===ri) L.push(k++); plek.push([di,ri,L]) })) }
+  const rijen=(deel,di)=>{ const L=deel.rijen.map((r,ri)=>[r,ri]); return deel.vast||PR||L.length<3||deel.rijen.some(r=>r.nr)?L:R.meng(L,(d.z||0)+"/"+di) }; // строки без номеров каждый раз в другом порядке
+  let h=PR?`<p class="tekst" lang="${TL}">${esc(o.tekst)}</p>`:"";
+  o.delen.forEach((deel,di)=>{ h+=`<div class="deel">${deel.stap?`<h4 class="stap" lang="${TL}"><b>${deel.stap}</b>${deel.kop}</h4>`:""}${deel.vraag?`<p class="vraag" lang="${TL}">${deel.vraag}</p>`:""}${deel.wenk?`<p class="soft small">${esc(deel.wenk)}</p>`:""}${deel.svg?`<div class="fig">${deel.svg}</div>`:""}`;
     if(deel.type==="markeer"&&d.s<2) h+=`<div class="pens" role="group" aria-label="Цвет">${[["o","onderwerp"],["p","persoonsvorm"]].map(([p,t])=>`<button type="button" class="${p}" data-pen="${p}" lang="${TL}" aria-pressed="${pen===p}">${t}</button>`).join("")}</div><p class="small soft" style="margin:4px 0">Выбери цвет и нажимай на слова.</p>`;
-    deel.rijen.forEach((r,ri)=>{ const idx=[]; while(k<V.length&&V[k].di===di&&V[k].ri===ri) idx.push(k++); const nr=r.nr?`<span class="nr">${esc(r.nr)}</span> `:"";
+    rijen(deel,di).forEach(([r,ri])=>{ const idx=plek.find(p=>p[0]===di&&p[1]===ri)[2]; const nr=r.nr?`<span class="nr">${esc(r.nr)}</span> `:"";
       if(deel.type==="markeer"){ const [a,b]=idx, sa=(d.g[a]||"").split(","), sb=(d.g[b]||"").split(",");
         h+=`<div class="row"><p class="lab" style="margin-bottom:2px">${nr}</p><div class="zin" lang="${TL}">${V[a].W.map((x,wi)=>{const c=sa.includes(String(wi))?"o":sb.includes(String(wi))?"p":"";const dis=(c==="o"&&locked(a))||(c==="p"&&locked(b))||(locked(a)&&locked(b));return `<button type="button" data-w="${wi}" data-a="${a}" class="${c}" aria-label="${esc(x.t)}${c==="o"?", onderwerp":c==="p"?", persoonsvorm":""}" ${dis?"disabled":""}>${esc(x.t)}</button>`}).join("")}</div><div class="fbs">${idx.map(i=>st(i)?`<div class="${st(i)}"><p class="fb">${st(i)==="ok"?`✓ <span lang="${TL}">${V[i].kop}</span>`:d.s===1?`✗ <span lang="${TL}">${V[i].kop}</span>: исправь`:`✗ <span lang="${TL}">${V[i].kop}</span>, верно: <b lang="${TL}">${esc(show(V[i],V[i].ok[0]))}</b>`}</p></div>`:"").join("")}</div></div>` }
-      else{ const F=idx.map(i=>field(V[i],i)), kort=idx.length===1&&r.label.length<=16&&!V[idx[0]].opties; h+=`<div class="row ${kort?"short":""}"><p class="lab" lang="${TL}">${nr}${r.label}</p>${idx.length===2&&!idx.some(i=>(V[i].opties||[]).some(x=>x.length>22))?`<div class="two">${F.join("")}</div>`:kort?F[0]:`<div>${F.join("")}</div>`}</div>` } });
+      else{ const F=idx.map(i=>field(V[i],i)), kort=idx.length===1&&r.label.length<=16&&!V[idx[0]].opties&&!V[idx[0]].soort; h+=`<div class="row ${kort?"short":""}">${r.label?`<p class="lab" lang="${TL}">${nr}${r.label}</p>`:""}${idx.length===2&&!idx.some(i=>(V[i].opties||[]).some(x=>x.length>22))?`<div class="two">${F.join("")}</div>`:kort?F[0]:`<div>${F.join("")}</div>`}</div>` } });
     h+=`</div>` });
-  const n=d.s?V.filter((v,i)=>st(i)==="ok").length:0;
-  if(d.s&&o.leer) h+=`<div class="regel" id="regel">${lijst(o.leer)}<p class="soft small" style="margin-bottom:0">${esc(o.regelbron)}</p></div><p class="soft">${o.tip}</p>`;
+  const n=d.s?V.filter((v,i)=>meet(v)&&st(i)==="ok").length:0, of=V.filter(meet).length;
+  const ZIN=V.some(v=>v.soort==="zin");
+  if(PR&&d.s===1) h+=`<div class="regel" id="regel"><b>Подсказка</b><p style="margin-bottom:0">${o.hulp}</p></div>`;
+  else if(PR&&d.s) h+=`<div class="regel" id="regel"><b>Решение</b><p style="margin-bottom:0" lang="${TL}">${o.oplossing}</p></div><p class="soft">${o.tip}</p>`;
+  else if(ZIN&&d.s===1) h+=`<p class="regel" id="regel"><s style="color:var(--r)">Зачёркнуто</s> – лишнее или не то слово. <span class="gat" style="color:var(--r);font-weight:700">▢</span> – слово пропущено. Не вспоминается – нажми «Учить теорию»: написанное сохранится.</p>`;
+  else if(ZIN&&d.s) h+=`<p class="soft" id="regel">${o.tip}</p>`;
+  else if(d.s&&o.leer) h+=`<div class="regel" id="regel">${lijst(o.leer)}<p class="soft small" style="margin-bottom:0">${esc(o.regelbron)}</p></div><p class="soft">${o.tip}</p>`;
   else if(d.s) h+=`<p class="regel" lang="nl" id="regel">${o.regel} <span class="soft small" lang="ru">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p>`;
-  h+=`<p class="hint" id="hint" role="status">${d.s===1?`Верно ${n} из ${V.length}. Прочитай правило и исправь остальное. Завтра эта тема вернётся с новым заданием.`:d.s===2?(n===V.length?"Всё верно.":`Верно ${n} из ${V.length}.`):""}</p>`;
+  h+=`<p class="hint" id="hint" role="status">${d.s===1?`Верно ${n} из ${of}. ${PR&&n===of?"Осталось записать решение.":PR?"Прочитай подсказку и исправь остальное.":ZIN?"Исправь остальное. Завтра эта тема вернётся в повторении.":"Прочитай правило и исправь остальное. Завтра эта тема вернётся с новым заданием."}`:d.s===2?(n===of?"Всё верно.":`Верно ${n} из ${of}.`):""}</p>`;
   h+=d.s===2?`<div class="go"><button type="button" data-again>Решить заново</button><button type="button" class="main" data-close>Дальше</button></div>`:`<button type="button" class="main wide" data-check>${d.s?"Проверить исправления":"Проверить"}</button>`;
   w.innerHTML=h;
 }
+const meet=v=>v.soort!=="werk", telt=(V,g)=>V.filter((v,i)=>meet(v)&&good(v,g[i])).length; // решение своими словами в счёт верных не входит
 function check(){
   const th=open, V=vakken(blok.opdrachten[th]), d=draft(th), left=V.filter((v,i)=>!d.g[i].trim()).length;
   if(left&&!armed){ armed=1; document.getElementById("hint").textContent=`Пустых мест: ${left}. Заполни их или нажми ещё раз, тогда пустые – ошибка.`; return }
-  armed=0; const n=V.filter((v,i)=>good(v,d.g[i])).length;
-  if(d.s===0){ const t=R.now(); log(th,A=>[...A,{t,n,of:V.length,n2:n===V.length?n:null,w:V.map((v,i)=>good(v,d.g[i])?null:[i,d.g[i]]).filter(Boolean)}]); keep(th,{s:n===V.length?2:1,g:d.g,f:[...d.g]}); R.klaar("opdracht",id+"~"+th,p=>({r:{t,k:"d",b:id+"~"+th,n:meta.themas.find(x=>x.id===+th).nl,x:meta.naam,p:Math.round(100*n/V.length),s:[[meta.vak,Math.round(100*n/V.length)]]},x:`${R.nice(R.dayOf(t))}, ${R.hm(t)}. Задание. ${meta.naam}\nТема: ${meta.themas.find(x=>x.id===+th).nl}\n\n${n} из ${V.length} с первой попытки. Ролик просмотрен на ${p} %.`+R.foutTekst(V.map((v,i)=>good(v,d.g[i])?"":R.foutRij(v.label+(v.kop?` (${v.kop})`:""),d.g[i]?show(v,d.g[i]):"",show(v,v.ok[0]))).filter(Boolean))})) }
-  else{ log(th,A=>{const z=A[A.length-1]; if(z) z.n2=n; return A}); keep(th,{s:2,g:d.g}) }
+  armed=0; const n=telt(V,d.g), of=V.filter(meet).length, alles=V.every((v,i)=>good(v,d.g[i])), TH=meta.themas.find(x=>x.id===+th), WK=V.findIndex(v=>v.soort==="werk"), O=blok.opdrachten[th];
+  if(d.s===0){ const t=R.now(); log(th,A=>[...A,{t,n,of,n2:n===of?n:null,w:V.map((v,i)=>good(v,d.g[i])?null:[i,d.g[i]]).filter(Boolean)}]); keep(th,{s:alles?2:1,g:d.g,f:[...d.g],z:d.z}); R.klaar("opdracht",id+"~"+th,p=>({r:{t,k:"d",b:id+"~"+th,n:meta.themas.find(x=>x.id===+th).nl,x:meta.naam,p:Math.round(100*n/of),s:[[meta.vak,Math.round(100*n/of)]]},x:`${R.nice(R.dayOf(t))}, ${R.hm(t)}. Задание. ${meta.naam}\nТема: ${meta.themas.find(x=>x.id===+th).nl}\n\n${n} из ${of} с первой попытки.${TH.video?` Ролик просмотрен на ${p} %.`:""}${WK>=0?`\n\nРешение: ${d.g[WK]===R.PAPIER?"на бумаге, посмотрите лист":d.g[WK].trim().slice(0,600)||"не записано"}`:""}`+R.foutTekst(V.map((v,i)=>good(v,d.g[i])?"":R.foutVak(O.tekst?{...v,label:O.delen[v.di].kop+(v.soort?"":". "+v.label)}:v,d.g[i])).filter(Boolean))})) }
+  else{ log(th,A=>{const z=A[A.length-1]; if(z) z.n2=n; return A}); keep(th,{s:2,g:d.g,z:d.z}) }
   renderWork(); paint(); const h=document.getElementById("regel"); if(h) h.scrollIntoView({block:"center",behavior:"smooth"});
 }
 const set=(i,v)=>{const d=draft(open); d.g[i]=v; keep(open,d); if(armed){armed=0;document.getElementById("hint").textContent=""}};
-R.tekens(app,()=>meta&&meta.vak==="fr");
+R.tekens(app,()=>!!meta&&meta.vak==="fr");
 app.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b||b.disabled) return; const D=b.dataset, item=b.closest(".item"), th=item?+item.dataset.th:0;
   if("play" in D){ seen.add(th); if(open===th) closeWork(); paint(); const t=meta.themas.find(x=>x.id===th), s=item.querySelector(".screen"); document.querySelectorAll(".screen").forEach(x=>x.innerHTML="");
@@ -131,6 +156,8 @@ app.addEventListener("click",e=>{
   if("again" in D){ keep(th,null); return openWork(th) }
   if("close" in D){ keep(th,null); closeWork(); paint(); const nx=item.nextElementSibling; if(nx) nx.scrollIntoView({block:"start",behavior:"smooth"}); return }
   if("check" in D) return check();
+  if(D.papier!==undefined){ const i=+D.papier, d=draft(open), aan=d.g[i]!==R.PAPIER; set(i,aan?R.PAPIER:""); b.setAttribute("aria-pressed",aan); const t=b.previousElementSibling; if(aan) t.value=""; return }
+  if(D.veld!==undefined){ const i=+D.veld, S=(draft(open).g[i]||"").split(",").filter(Boolean), aan=!S.includes(D.n); if(aan&&S.length===6){ document.getElementById("hint").textContent="Все шесть цветов уже посажены. Убери один, чтобы пересадить."; return } document.getElementById("hint").textContent=""; set(i,(aan?[...S,D.n]:S.filter(x=>x!==D.n)).sort((x,y)=>x-y).join(",")); b.setAttribute("aria-pressed",aan); return }
   if(D.pen){ pen=D.pen; document.querySelectorAll("[data-pen]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.pen===pen)); return }
   if(D.o!==undefined){ b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); return set(+D.i,D.o) }
   if(D.w!==undefined){ const a=+D.a, i=pen==="o"?a:a+1, j=pen==="o"?a+1:a, V=vakken(blok.opdrachten[open]), d=draft(open); if(d.s===1&&good(V[i],d.f[i])) return;
@@ -138,7 +165,7 @@ app.addEventListener("click",e=>{
     if(!on&&O.includes(D.w)){ if(d.s===1&&good(V[j],d.f[j])) return; d.g[j]=O.filter(x=>x!==D.w).join(",") }
     d.g[i]=(on?L.filter(x=>x!==D.w):[...L,D.w]).sort((x,y)=>x-y).join(","); keep(open,d); b.className=on?"":pen; b.setAttribute("aria-label",b.textContent+(on?"":pen==="o"?", onderwerp":", persoonsvorm")); if(armed){armed=0;document.getElementById("hint").textContent=""} }
 });
-app.addEventListener("input",e=>{ if(e.target.dataset.i!==undefined) set(+e.target.dataset.i,e.target.value) });
+app.addEventListener("input",e=>{ const t=e.target; if(t.dataset.i===undefined) return; set(+t.dataset.i,t.value); if(t.tagName==="TEXTAREA"){ t.style.height="auto"; t.style.height=t.scrollHeight+4+"px"; const p=t.nextElementSibling; if(p&&p.dataset.papier) p.setAttribute("aria-pressed",false) } });
 app.addEventListener("keydown",e=>{ if(e.key!=="Enter"||e.target.tagName!=="INPUT") return; e.preventDefault(); const L=[...document.querySelectorAll(".work input:not(:disabled)")], n=L[L.indexOf(e.target)+1]; n?n.focus():e.target.blur() });
 (async()=>{ try{
   meta=(await R.getIndex()).blokken.find(b=>b.id===id&&!b.pagina); if(!meta){ location.replace("./"); return }
