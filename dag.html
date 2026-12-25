@@ -50,7 +50,7 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <body class="barred">
 <main id="app"><p class="soft">Загружаю…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Результаты</a></div></div>
-<script src="gemeen.js?v=10"></script>
+<script src="gemeen.js?v=11"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
 let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(); // seen: ролик уже включали, теперь главное – задание
@@ -110,7 +110,7 @@ function check(){
   const th=open, V=vakken(blok.opdrachten[th]), d=draft(th), left=V.filter((v,i)=>!d.g[i].trim()).length;
   if(left&&!armed){ armed=1; document.getElementById("hint").textContent=`Пустых мест: ${left}. Заполни их или нажми ещё раз, тогда пустые – ошибка.`; return }
   armed=0; const n=V.filter((v,i)=>good(v,d.g[i])).length;
-  if(d.s===0){ const t=R.now(); log(th,A=>[...A,{t,n,of:V.length,n2:n===V.length?n:null,w:V.map((v,i)=>good(v,d.g[i])?null:[i,d.g[i]]).filter(Boolean)}]); keep(th,{s:n===V.length?2:1,g:d.g,f:[...d.g]}); R.klaar("opdracht",id+"~"+th,p=>`${R.nice(R.dayOf(t))}, ${R.hm(t)}. Задание. ${meta.naam}\nТема: ${meta.themas.find(x=>x.id===+th).nl}\n\n${n} из ${V.length} с первой попытки. Ролик просмотрен на ${p} %.`+R.foutTekst(V.map((v,i)=>good(v,d.g[i])?"":R.foutRij(v.label+(v.kop?` (${v.kop})`:""),d.g[i]?show(v,d.g[i]):"",show(v,v.ok[0]))).filter(Boolean))) }
+  if(d.s===0){ const t=R.now(); log(th,A=>[...A,{t,n,of:V.length,n2:n===V.length?n:null,w:V.map((v,i)=>good(v,d.g[i])?null:[i,d.g[i]]).filter(Boolean)}]); keep(th,{s:n===V.length?2:1,g:d.g,f:[...d.g]}); R.klaar("opdracht",id+"~"+th,p=>({r:{t,k:"d",b:id+"~"+th,n:meta.themas.find(x=>x.id===+th).nl,x:meta.naam,p:Math.round(100*n/V.length),s:[[meta.vak,Math.round(100*n/V.length)]]},x:`${R.nice(R.dayOf(t))}, ${R.hm(t)}. Задание. ${meta.naam}\nТема: ${meta.themas.find(x=>x.id===+th).nl}\n\n${n} из ${V.length} с первой попытки. Ролик просмотрен на ${p} %.`+R.foutTekst(V.map((v,i)=>good(v,d.g[i])?"":R.foutRij(v.label+(v.kop?` (${v.kop})`:""),d.g[i]?show(v,d.g[i]):"",show(v,v.ok[0]))).filter(Boolean))})) }
   else{ log(th,A=>{const z=A[A.length-1]; if(z) z.n2=n; return A}); keep(th,{s:2,g:d.g}) }
   renderWork(); paint(); const h=document.getElementById("regel"); if(h) h.scrollIntoView({block:"center",behavior:"smooth"});
 }

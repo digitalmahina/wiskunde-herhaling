@@ -19,7 +19,7 @@
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=10"></script>
+<script src="gemeen.js?v=11"></script>
 <script>
 // Открывается по ссылке взрослых: #v=<ключ>&k=<семейный ключ>. Ключ взрослых на устройстве не сохраняется, время этой страницы не считается.
 R.geenTijd();
@@ -52,9 +52,9 @@ function kromme(j){
     <text x="${X(L[0].x)}" y="${H-3}" text-anchor="middle">${+L[0].d.slice(8)}.${L[0].d.slice(5,7)}</text>${L.length>1?`<text x="${X(L[L.length-1].x)}" y="${H-3}" text-anchor="middle">${+L[L.length-1].d.slice(8)}.${L[L.length-1].d.slice(5,7)}</text>`:""}</svg></div>` }).join("")}</section>` }
 // ---------- Telegram ----------
 async function telegram(){ const el=document.getElementById("tg"); let s; try{ s=await R.tg(sleutel,"GET") }catch(e){ el.innerHTML=`<h2>Telegram</h2><p>Состояние сейчас не открылось.</p>`; return }
-  const nieuw=()=>{ const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000); el.innerHTML=`<h2>Подключить Telegram</h2><p>Открой бота <a href="https://t.me/${esc(s.bot)}" target="_blank" rel="noopener noreferrer">@${esc(s.bot)}</a>, нажми «Запустить» и отправь ему этот код:</p><p class="code">${code}</p><div class="go"><button type="button" class="main" id="klaar">Код отправлен</button></div><p class="hint" id="tgh" role="status"></p>`;
-    document.getElementById("klaar").onclick=async()=>{ const h=document.getElementById("tgh"); h.textContent="Проверяю…"; try{ const r=await R.tg(sleutel,"POST",code); if(r.nieuw){ s=r; toon() } else h.textContent="Код у бота пока не найден. Отправь его и нажми ещё раз." }catch(e){ h.textContent="Не получилось. Попробуй ещё раз." } } };
-  const toon=()=>{ el.innerHTML=!s.bot?`<h2>Telegram</h2><p>Бот ещё не создан. Пока его нет, уходы со страницы видны только здесь.</p>`:s.chats?`<h2>Telegram подключён</h2><p>Сигналы приходят от @${esc(s.bot)}. Чатов: ${s.chats}.</p><div class="go"><button type="button" id="plus">Добавить ещё один</button><button type="button" id="uit">Отключить</button></div>`:`<h2>Telegram</h2><p>Бот @${esc(s.bot)} готов. Подключи его, чтобы получать сигнал, когда со страницы ушли.</p><div class="go"><button type="button" class="main" id="plus">Подключить</button></div>`;
+  const nieuw=()=>{ const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000); el.innerHTML=`<h2>Подключить Telegram</h2><p>Открой бота <a href="https://t.me/${esc(s.bot)}" target="_blank" rel="noopener noreferrer">@${esc(s.bot)}</a>, нажми «Запустить» и отправь ему этот код. Бот ответит «Готово». Код действует час.</p><p class="code">${code}</p><div class="go"><button type="button" class="main" id="klaar">Проверить</button></div><p class="hint" id="tgh" role="status"></p>`; R.tg(sleutel,"POST",code).catch(()=>{ document.getElementById("tgh").textContent="Код не записался: проверь интернет и открой страницу заново." });
+    document.getElementById("klaar").onclick=async()=>{ const h=document.getElementById("tgh"); h.textContent="Проверяю…"; try{ const r=await R.tg(sleutel,"POST",code); if(r.nieuw){ s=r; toon() } else h.textContent="Пока не видно. Если бот уже ответил «Готово», всё подключено, просто страница узнаёт об этом с опозданием до минуты." }catch(e){ h.textContent="Не получилось. Попробуй ещё раз." } } };
+  const toon=()=>{ el.innerHTML=!s.bot?`<h2>Telegram</h2><p>Бот ещё не создан. Пока его нет, уходы со страницы видны только здесь.</p>`:s.chats?`<h2>Telegram подключён</h2><p>Сигналы приходят от @${esc(s.bot)}. Чатов: ${s.chats}. Картинки с результатами: напиши боту «день», «неделя», «месяц» или «год».</p><div class="go"><button type="button" id="plus">Добавить ещё один</button><button type="button" id="uit">Отключить</button></div>`:`<h2>Telegram</h2><p>Бот @${esc(s.bot)} готов. Подключи его, чтобы получать сигнал, когда со страницы ушли.</p><div class="go"><button type="button" class="main" id="plus">Подключить</button></div>`;
     const p=document.getElementById("plus"), u=document.getElementById("uit"); if(p) p.onclick=nieuw; if(u) u.onclick=async()=>{ s={...s,...await R.tg(sleutel,"DELETE"),bot:s.bot}; toon() } }; toon() }
 async function boot(){
   try{

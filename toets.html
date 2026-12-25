@@ -69,7 +69,7 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=10"></script>
+<script src="gemeen.js?v=11"></script>
 <script>
 const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run"; // расписание повторений считает gemeen.js
 const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -168,8 +168,11 @@ async function answer(sure,skip){
 }
 function finish(){ const run=getRun(), ids=[...new Set(run.a.map(a=>a.b))], L=[]; let t=Math.floor(Date.now()/60000); write(RUN,null); while(state().runs.some(x=>x.t===t)) t++; // у частей одного повторения общее время
   for(const id of ids){ const a=run.a.filter(x=>x.b===id).map(({b,...x})=>x); record(id,a,run.m,t); L.push({b:id,t,m:run.m,a}) }
-  if(L.length) tekstVoor(L).catch(()=>"").then(t=>R.klaar(run.m==="h"?"herhaling":"toets",null,()=>t)); L.length?result(L,false):home() }
+  if(L.length) tekstVoor(L).catch(()=>"").then(x=>R.klaar(run.m==="h"?"herhaling":"toets",null,()=>({x,r:rijVoor(L)}))); L.length?result(L,false):home() }
 
+// Строка учёта для картинок бота: когда, что, сколько процентов, без ошибок.
+function rijVoor(L){ const full=L[0].m==="o", V={}; for(const r of L){ const v=R.blok(r.b).vak; (V[v]=V[v]||[]).push(...fold(r.a)) }
+  return {t:L[0].t,k:full?"o":"h",b:full?L[0].b:"h",n:full?R.blok(L[0].b).naam:Object.keys(V).map(v=>VAK[v]).join(", "),p:avg(Object.values(V).flat()),s:Object.keys(V).map(v=>[v,avg(V[v])])} }
 // Итог для взрослых, уходит в Telegram: процент, темы, ошибки.
 async function tekstVoor(L){
   const full=L[0].m==="o", A=L.flatMap(r=>fold(r.a)), p=avg(A), vast=A.filter(a=>points(a)===1).length, mis=A.filter(a=>a.sure&&a.res<2).length, sec=L.flatMap(r=>r.a).reduce((s,a)=>s+(a.s||0),0), F=[];

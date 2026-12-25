@@ -200,8 +200,8 @@ const R=(()=>{
   // Пока идёт занятие, экран сам не гаснет: иначе каждая задача на бумаге выглядела бы как уход.
   async function wakker(){ if(!navigator.wakeLock||lampFout>2) return; const nodig=!!les()&&Date.now()-inp<600000; if(nodig&&!lamp){ lamp={}; try{ const l=await navigator.wakeLock.request("screen"); l.addEventListener("release",()=>{lamp=null}); lamp=l }catch(e){ lamp=null; lampFout++ } } else if(!nodig&&lamp&&lamp.release) lamp.release() }
   const gezien=k=>{ const m=Object.values(read(TIJD,{})).reduce((s,D)=>s|((D.v[k]||[0,0])[1]),0); let n=0; for(let i=0;i<20;i++) n+=m>>i&1; return n*5 }; // сколько процентов ролика показано за все дни
-  // tekst – функция, которая по проценту ролика составляет итог для Telegram. Нет текста – уходит короткий сигнал без результата.
-  const klaar=(w,k,tekst)=>{ bewaar(); const p=k?gezien(k):0; let t=""; try{ t=tekst?tekst(p):"" }catch(e){} if(t) bericht(t); else if(les()) meld(nieuwNr(),"klaar",w,p) };
+  // tekst – функция, которая по проценту ролика составляет итог для Telegram: {x – текст, r – строка для картинок бота}. Нет текста – уходит короткий сигнал без результата.
+  const klaar=(w,k,tekst)=>{ bewaar(); const p=k?gezien(k):0; let t=null; try{ t=tekst?tekst(p):null }catch(e){} if(t&&t.x) bericht(t); else if(les()) meld(nieuwNr(),"klaar",w,p) };
   // ---------- итог в Telegram ----------
   // Процент, темы и ошибки, без имени. Итог ждёт в очереди, пока сервер не ответит, что сообщение дошло; старше двух суток не отправляется.
   const RIJB="bericht-v1", RUST=90000, HOOG="⁰¹²³⁴⁵⁶⁷⁸⁹", LAAG="₀₁₂₃₄₅₆₇₈₉", kort=(s,n)=>s.length>n?s.slice(0,n-1)+"…":s;
@@ -209,11 +209,11 @@ const R=(()=>{
   const plat=s=>String(s).replace(/<su([pb])>(.*?)<\/su[pb]>/g,(_,a,x)=>[...x].map(c=>/\d/.test(c)?(a==="p"?HOOG:LAAG)[c]:c==="+"?"⁺":/[−-]/.test(c)?"⁻":c).join("")).replace(/<u>(.*?)<\/u>/g,"«$1»").replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
   const foutRij=(label,g,ok)=>`• ${kort(plat(label).replace("{}","___"),110)} ❌ ${kort(String(g||"пусто"),50)} ✅ ${kort(String(ok),70)}`;
   const foutTekst=(L,max=12)=>L.length?`\n\nОшибки (❌ ответ, ✅ верно):\n${L.slice(0,max).join("\n")}${L.length>max?`\n…и ещё ${L.length-max}. Все есть на странице для взрослых.`:""}`:"";
-  function bericht(t){ if(!POST.url) return; write(RIJB,[...read(RIJB,[]),{n:nieuwNr(),t:Date.now(),p:0,x:t.slice(0,3500)}].slice(-12)); return zend() }
+  function bericht({x,r}){ if(!POST.url) return; write(RIJB,[...read(RIJB,[]),{n:nieuwNr(),t:Date.now(),p:0,x:x.slice(0,3500),r}].slice(-12)); return zend() }
   let zendt=false;
   async function zend(){ if(zendt||!sein) return; zendt=true; let later=false; const zet=(n,o)=>write(RIJB,read(RIJB,[]).flatMap(q=>q.n!==n?[q]:o?[{...q,...o}]:[]));
     try{ for(;;){ const n=Date.now(), Q=read(RIJB,[]); Q.filter(q=>n-q.t>1728e5).forEach(q=>zet(q.n)); const q=Q.find(q=>n-q.t<=1728e5&&Math.abs(n-q.p)>RUST); if(!q){ later=Q.some(q=>n-q.t<=1728e5); break } // отправлен меньше полутора минут назад, ответа не видели: подождать, чтобы не прислать дважды
-        zet(q.n,{p:n}); let r=null; try{ r=await fetch(POST.url+"/b",{method:"POST",body:`${sein}.${q.n}\n${q.x}`,keepalive:true}) }catch(e){} const j=r&&r.ok?await r.json().catch(()=>null):null;
+        zet(q.n,{p:n}); let r=null; try{ r=await fetch(POST.url+"/b",{method:"POST",body:`${sein}.${q.n}\n${q.r?`#${JSON.stringify(q.r)}\n`:""}${q.x}`,keepalive:true}) }catch(e){} const j=r&&r.ok?await r.json().catch(()=>null):null;
         if(j&&j.ok) zet(q.n); else{ if(r) zet(q.n,{p:0}); break } } }finally{ zendt=false } if(later) setTimeout(zend,RUST+2000) }
 
   const LAB={g:"без ошибок",y:"получается",r:"много ошибок"};
