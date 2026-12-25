@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Vul de zinnen aan</title>
+<style>
+:root{--bg:#eef0f8;--card:#fff;--ink:#1c1f3b;--soft:#565b7d;--line:#d5d9ea;--act:#3a3f8f;--on-act:#fff;--pick:#e4e6fb;--g:#1f8a4c;--g-bg:#d9f2e2;--y:#8a6100;--y-bg:#fdeab0;--r:#b8246b;--r-bg:#fbd9e8;color-scheme:light}
+[data-v=nl]{--act:#0b6672;--pick:#dcf0f2}[data-v=fr]{--act:#7c3a86;--pick:#f4e2f6}
+@media(prefers-color-scheme:dark){:root{--bg:#14162a;--card:#1e2140;--ink:#eceefb;--soft:#a9aecf;--line:#353a63;--act:#aab0ff;--on-act:#14162a;--pick:#323869;--g:#7fdca4;--g-bg:#173f2a;--y:#f3cf6b;--y-bg:#453709;--r:#ff9cc6;--r-bg:#4d1a33;color-scheme:dark}
+[data-v=nl]{--act:#7fd3df;--pick:#173f47}[data-v=fr]{--act:#e2a6ec;--pick:#45244c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:660px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:26px;line-height:1.2;margin:6px 0 14px}h2{font-size:18px;margin:26px 0 8px}
+p{margin:0 0 10px}.s{color:var(--soft);font-size:15px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:10px 16px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+button.h{background:var(--act);color:var(--on-act);border-color:var(--act);font-weight:650}
+.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{flex:1;padding:10px 6px}.tabs [aria-pressed=true]{background:var(--act);color:var(--on-act);border-color:var(--act);font-weight:650}
+.th{display:flex;width:100%;align-items:center;gap:12px;text-align:left;margin-bottom:8px;padding:12px 16px}
+.th b{flex:1;font-weight:600}.th span{color:var(--soft);font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}.th.klaar span{color:var(--g)}
+.kop{display:flex;align-items:center;gap:12px;margin-bottom:14px}.kop button{min-height:44px;padding:6px 14px}.kop span{color:var(--soft);font-size:15px}
+.balk{flex:1;height:8px;border-radius:9px;background:var(--line);overflow:hidden}.balk i{display:block;height:100%;background:var(--act);border-radius:9px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 20px;margin-bottom:14px}
+.zin{font-size:21px;line-height:1.75;margin:4px 0 6px;overflow-wrap:break-word}.zin div+div{margin-top:4px}
+.zin input{font:inherit;font-weight:600;line-height:1.3;color:var(--ink);background:var(--pick);border:0;border-bottom:2.5px solid var(--act);border-radius:8px 8px 0 0;padding:2px 8px;width:9ch;max-width:100%;margin:0 4px;text-align:center}
+.tekens[hidden]{display:none}.zin input:disabled{opacity:1;-webkit-text-fill-color:currentColor}.zin input.nieuw{background:var(--pick);border-color:var(--act)}.zin input.goed{background:var(--g-bg);border-color:var(--g)}.zin input.bijna{background:var(--y-bg);border-color:var(--y)}.zin input.fout{background:var(--r-bg);border-color:var(--r)}
+.zin mark{background:var(--pick);color:inherit;font-weight:650;border-radius:6px;padding:1px 6px}
+.hint{color:var(--soft);margin:8px 0 0}
+.rij{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.rij .h{flex:1}.rij button:disabled{opacity:.55;cursor:default}
+.tekens{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.tekens button{min-width:44px;min-height:44px;padding:4px 8px;font-size:19px}
+.kies{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}.kies button{overflow-wrap:anywhere}.kies .goed{background:var(--g-bg);border-color:var(--g)}.kies .fout{background:var(--r-bg);border-color:var(--r)}
+.uit{border-radius:14px;padding:12px 16px;margin:0 0 14px}.uit p:last-child{margin:0}.uit.goed{background:var(--g-bg)}.uit.bijna{background:var(--y-bg)}.uit.fout{background:var(--r-bg)}
+.uit b{font-weight:700}
+ul{list-style:none;margin:0;padding:0}.card ul{margin:-10px 0}li{padding:10px 0;border-top:1px solid var(--line)}li:first-child{border-top:0}
+.lab{display:inline-block;border-radius:8px;padding:2px 9px;font-size:15px;font-weight:600;margin:3px 6px 0 0}.l-ok{background:var(--g-bg);color:var(--g)}.l-sp{background:var(--y-bg);color:var(--y)}.l-her{background:var(--pick);color:var(--act)}.l-nee{background:var(--r-bg);color:var(--r)}
+.voet{margin-top:34px;font-size:15px}a{color:var(--act)}
+.voet a{display:inline-block;padding:10px 0}
+</style>
+</head>
+<body>
+<main id="m"><p class="s">Wacht even…</p></main>
+<script src="gemeen.js?v=14"></script>
+<script>
+"use strict";
+/* los bestand: de zinnen staan in de pagina; op de site: gecodeerd bestand, sleutel uit gemeen.js */
+const M=document.getElementById("m"),SITE=typeof R!=="undefined";let DATA;
+const VAK={wi:"Wiskunde",nl:"Nederlands",fr:"Frans"},RONDE=8,KEY="woorden-v1";
+let vak="wi",S={};
+try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
+const bewaar=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const meng=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* zinnen: *woord* = het woord zelf (W), ~sleutel~ = een woord uit de uitleg (D) */
+const RE=/\*([^*]+)\*|~([^~]+)~/g;
+const E=[];
+const maak=j=>{DATA=j;DATA.woorden.forEach((w,wi)=>w.z.forEach((z,zi)=>{for(const k of ["W","D"]){
+  const a=[...z[0].matchAll(RE)].map(m=>m[k=="W"?1:2]).filter(Boolean);
+  if(a.length&&!(z[3]||"").includes(k))E.push({id:[w.v,w.w,zi,k].join("|"),w,wi,z,k,a:a.map(x=>x.split("/"))});}}))};
+const laatste=e=>{const h=S[e.id];return h&&h[h.length-1]};
+/* vergelijken */
+const plat=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function norm(t,v){t=t.replace(/\u200b/g,"").toLowerCase().replace(/[’‘`´]/g,"'").replace(/œ/g,"oe").replace(/\s+/g," ").replace(/\s*'\s*/g,"'").replace(/\s*-\s*/g,"-").trim().replace(/[.,;:!?°]+$/,"").trim();
+  return v=="fr"?t:t.replace(/^één$/,"een")}
+const zonder=t=>t.replace(/^(le|la|les|un|une|des|de|het|een) |^l'/,"");
+function afstand(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const q=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]!=b[j-1]));p=q}}return d[b.length]}
+function toets(t,goed,e){const v=e.w.v,x=norm(t,v);if(!x)return "fout";
+  const G=goed.map(g=>norm(g,v));if(G.includes(x))return "goed";
+  const ander=pool(e,goed).some(o=>o.some(q=>{q=norm(q,v);return q==x&&(v=="fr"||!G.some(g=>g.startsWith(x)||x.startsWith(g)))}));
+  if(ander)return "fout";
+  if(e.k=="W"&&x!=norm(e.z[1],v)&&vormen(e.w.w).some(l=>norm(l,v)==x))return "bijna";
+  for(const g of G){if(/^\d+$/.test(g))continue;
+    if(plat(g)==plat(x)||(zonder(g)==zonder(x)&&zonder(x).length>1))return "bijna";
+    if(g.length>3&&afstand(x,g)<=(g.length>6?2:1))return "bijna"}
+  return "fout"}
+/* "gentil(le)" -> gentil, gentille; "sérieux, sérieuse" -> allebei */
+function vormen(w){return w.split(/, /).flatMap(l=>{const m=l.match(/^(\S+?)\((\S+)\)$/);return m?[m[1],m[1]+m[2]]:[l.replace(/ \(.*$/,"")]}).filter(l=>!/^\d/.test(l))}
+const TWEE=["kleine letter","hoofdletter"],GETAL=["één","twee","drie","nul","geen"];
+const glos=h=>h.toLowerCase().split(/[,;=/]/).map(s=>s.trim()).filter(Boolean);
+/* andere antwoorden van dezelfde soort: eerst hetzelfde woord, dan hetzelfde thema, dan het vak */
+function pool(e,goed){const uit=[],zien=new Set(goed.map(g=>norm(g,e.w.v))),gl=e.k=="W"?glos(e.z[1]):[];
+  e.a.forEach(a=>a.forEach(x=>zien.add(norm(x,e.w.v))));
+  const T=E.filter(o=>o.w.v==e.w.v&&o.k==e.k&&o!==e&&!(e.w.sw&&(!o.w.sw||o.a.length!=e.a.length))),plek=e.w.sw&&e.a.length>1?e.a.findIndex(a=>a[0]==goed[0]):-1;
+  for(const deel of [T.filter(o=>o.w===e.w),T.filter(o=>o.w!==e.w&&o.w.t==e.w.t)])
+    for(const o of meng(deel)){if(o.w!==e.w&&gl.length&&glos(o.z[1]).some(g=>gl.includes(g)))continue;
+      for(const a of plek<0?o.a:[o.a[plek]]){const n=a.map(x=>norm(x,e.w.v));if(n.some(x=>zien.has(x)))continue;n.forEach(x=>zien.add(x));uit.push(a)}}
+  return uit}
+function keuzes(e,goed,niet=""){if(TWEE.includes(goed[0]))return TWEE.slice();
+  const lw=x=>e.w.v=="fr"&&zonder(norm(x,"fr"))!=norm(x,"fr"),mag=a=>!a.some(x=>norm(x,e.w.v)==norm(niet,e.w.v));
+  if(GETAL.slice(0,4).includes(goed[0]))return meng([goed[0],...meng(GETAL.filter(x=>x!=goed[0]&&mag([x,{één:"1",twee:"2",drie:"3",nul:"0"}[x]||x]))).slice(0,3)]);
+  let P=pool(e,goed).filter(mag);P=P.filter(a=>lw(a[0])==lw(goed[0])).concat(P.filter(a=>lw(a[0])!=lw(goed[0])));const num=x=>/^\d+$/.test(x[0])||x.some(y=>/^\d+$/.test(y)),n=num(goed);
+  if(P.length<3||(n&&P.filter(num).length<3)){const zien=new Set(goed.concat(...P));
+    P=P.concat(meng(E.filter(o=>o.w.v==e.w.v&&o.k==e.k&&!!o.w.sw==!!e.w.sw)).flatMap(o=>o.a).filter(a=>mag(a)&&!a.some(x=>zien.has(x))&&(a.forEach(x=>zien.add(x)),true)))}
+  if(n)P=P.filter(num).concat(P.filter(x=>!num(x)));else P=P.filter(x=>!num(x)).concat(P.filter(num));
+  return meng([goed[0],...P.slice(0,3).map(a=>a[0])])}
+/* tekst van een zin; leeg(i,antwoord) geeft de html voor een open plaats */
+function zin(e,leeg){let i=0;return e.z[0].split(/ = | - (?=[a-z~])/).map(d=>{let u="",p=0;for(const m of d.matchAll(RE)){u+=esc(d.slice(p,m.index));p=m.index+m[0].length;
+  u+=(m[1]&&e.k=="W")||(m[2]&&e.k=="D")?leeg(i,e.a[i++]):esc((m[1]||m[2]).split("/")[0])}return "<div>"+u+esc(d.slice(p))+"</div>"}).join("")}
+/* los woord zonder zin: de vertaling staat ervoor */
+const los=e=>e.w.v=="fr"&&!/[a-zà-ÿ]/i.test(e.z[0].replace(RE,""));
+const vol=e=>zin(e,(i,a)=>`<mark>${esc(a[0])}</mark>`);
+const taal=v=>v=="fr"?' lang="fr"':"";
+/* stand van een woord */
+function soort(w,k){const L=E.filter(e=>e.w===w&&e.k==k).map(laatste).filter(Boolean).map(h=>h[1]);return L.length?["nee","her","sp","ok"].find(c=>L.includes(c)):null}
+const kan=w=>["W","D"].filter(k=>E.some(e=>e.w===w&&e.k==k));
+const kent=w=>kan(w).every(k=>soort(w,k)=="ok");
+const zwak=e=>{const h=laatste(e);return h&&h[1]!="ok"};
+
+function begin(){document.body.dataset.v=vak;history.replaceState(null,"",location.pathname+location.search);
+  const D=DATA.themas.map((t,i)=>({t,i,W:DATA.woorden.filter(w=>w.t==i&&kan(w).length)})).filter(o=>o.t.v==vak&&o.W.length);
+  const rij=o=>{const n=o.W.filter(kent).length;return `<button class="th${n==o.W.length?" klaar":""}" data-t="${o.i}"><b>${esc(o.t.nl)}</b><span>${n} van ${o.W.length}</span></button>`};
+  const zw=E.filter(e=>e.w.v==vak&&zwak(e)),nw=new Set(zw.map(e=>e.w)).size;
+  M.innerHTML=`${SITE?`<p><a href="./" style="display:inline-flex;align-items:center;min-height:44px">Terug naar het begin</a></p>`:""}<h1>Vul de zinnen aan</h1><div class="tabs">${Object.entries(VAK).map(([k,n])=>`<button data-v="${k}" aria-pressed="${k==vak}">${n}</button>`).join("")}</div>`
+   +(nw?`<button class="th h" id="zw"><b>Nog leren</b><span style="color:inherit">${nw} ${nw==1?"woord":"woorden"}</span></button>`:"")
+   +D.filter(o=>!o.t.later).map(rij).join("")+(D.some(o=>o.t.later)?`<div style="height:18px"></div>`+D.filter(o=>o.t.later).map(rij).join(""):"")
+   +`<p class="voet">${SITE?`<a href="#ouders">Voor de ouders</a>`:`<a href="#ouders" lang="ru">Для взрослых: что он знает</a>`}</p>`;
+  M.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{vak=b.dataset.v;begin()});
+  M.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>ronde(+b.dataset.t));
+  if(nw)M.querySelector("#zw").onclick=()=>ronde(-1);
+  scrollTo(0,0)}
+
+/* een ronde: één opdracht per woord; wat fout was eerst, dan nieuw, dan wat het langst geleden is */
+function kiesRonde(t){
+  const W=DATA.woorden.filter(w=>w.v==vak&&(t<0?E.some(e=>e.w===w&&zwak(e)):w.t==t)&&kan(w).length),uit=[];
+  const punt=e=>{const h=laatste(e);return !h?1:h[1]=="ok"?2+h[0]/1e13:h[1]=="sp"?.5:0};
+  const kans=W.map(w=>{const mijn=k=>E.filter(e=>e.w===w&&e.k==k);let k=kan(w);
+    if(t<0)k=k.filter(x=>mijn(x).some(zwak));
+    k=k.sort((a,b)=>Math.min(...mijn(a).map(punt))-Math.min(...mijn(b).map(punt)))[0];
+    return meng(mijn(k)).sort((a,b)=>punt(a)-punt(b)).filter(e=>t>=0||zwak(e))});
+  for(let n=0;uit.length<RONDE&&kans.some(k=>k[n]);n++)uit.push(...meng(kans.map(k=>k[n]).filter(Boolean)).sort((a,b)=>punt(a)-punt(b)).slice(0,RONDE-uit.length));
+  return meng(uit)}
+
+function ronde(t){const L=kiesRonde(t);if(!L.length)return begin();const N=L.length,R=[];let n=0;
+  const verder=()=>{n++;n<L.length?toon():klaar()};
+  function toon(){const e=L[n],weer=n>=N,v=e.w.v,h=e.z[1];let fase="schrijf",actief=null;
+    M.innerHTML=`<div class="kop"><button id="stop">Stop</button><div class="balk"><i style="width:${100*n/L.length}%"></i></div><span>${n+1} van ${L.length}</span></div>
+     <div class="card"><p class="s">${weer?"Nog een keer. ":""}${e.a.length>1?"Schrijf de juiste woorden.":"Schrijf het juiste woord."}</p>
+     <div class="zin"${taal(v)}>${los(e)?`<div lang="nl">${esc(h)} →</div>`:""}${zin(e,i=>`<input data-i="${i}" aria-label="${v=="fr"?"mot":"woord"} ${i+1}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="${i<e.a.length-1?"next":"done"}">`)}</div>
+     ${h&&!los(e)?`<p class="hint">${v=="nl"&&e.w.sw?"Betekenis: ":""}${esc(h)}</p>`:""}
+     <div class="tekens">${(v=="fr"?"éèêëàçîïœ":"éëê").split("").map(c=>`<button type="button" tabindex="-1">${c}</button>`).join("")}</div>
+     <div id="act" class="rij"><button class="h" id="na">Kijk na</button><button id="nw">Ik weet het niet</button></div></div><div id="uit" aria-live="polite"></div>`;
+    const I=[...M.querySelectorAll(".zin input")],uit=M.querySelector("#uit"),act=M.querySelector("#act");
+    I.forEach((x,i)=>{x.onfocus=()=>actief=x;x.oninput=()=>{x.style.width=Math.max(9,x.value.length+3)+"ch"};
+      x.onkeydown=ev=>{if(ev.key!="Enter")return;ev.preventDefault();const leeg=I.slice(i+1).find(y=>!y.value.trim()&&!y.disabled);leeg?leeg.focus():kijk()}});
+    M.querySelectorAll(".tekens button").forEach(b=>{b.onpointerdown=ev=>ev.preventDefault();b.onclick=()=>{const x=actief||I[0];if(x.disabled)return;const p=x.selectionStart??x.value.length;x.setRangeText(b.textContent,p,x.selectionEnd??p,"end");x.focus();x.oninput()}});
+    M.querySelector("#stop").onclick=begin;M.querySelector("#na").onclick=kijk;M.querySelector("#nw").onclick=()=>oordeel(true);
+    I[0].focus({preventScroll:true});scrollTo(0,0);
+    const volgende=(tekst="Volgende")=>{M.querySelector(".tekens").hidden=true;act.innerHTML=`<button class="h" id="vg">${tekst}</button>`;const b=act.firstChild;b.onclick=verder;return b};
+    const bron=()=>`<p class="s">${esc(e.z[2])}</p>`;
+    function noteer(c,typ){if(!weer){(S[e.id]=S[e.id]||[]).push([Date.now(),c,typ]);bewaar();R.push([e,c]);if(c=="her"||c=="nee")L.push(e)}}
+    function kijk(){if(fase=="over")return over();if(fase!="schrijf")return;const leeg=I.find(x=>!x.value.trim());if(leeg&&I.every(x=>!x.value.trim())){leeg.focus();return}oordeel(false)}
+    function oordeel(weetNiet){fase="kies";const T=I.map(x=>x.value.trim());let A=e.a.slice();
+      /* "passer en liniaal" mag ook "liniaal en passer" zijn */
+      if(A.length>1&&!e.z[0].includes("→")){for(let i=0;i<A.length-1;i++){const m=e.z[0].match(new RegExp("[*~]"+A[i].join("/").replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[*~]( en| of)( de| een| het)? [*~]"+A[i+1].join("/").replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));
+        if(m&&toets(T[i],A[i],e)=="fout"&&toets(T[i],A[i+1],e)!="fout"&&toets(T[i+1],A[i],e)!="fout")[A[i],A[i+1]]=[A[i+1],A[i]]}}
+      const O=T.map((t,i)=>weetNiet&&!t?"fout":toets(t,A[i],e)),typ=T.join(" … ");
+      I.forEach((x,i)=>{x.className=O[i];x.disabled=true});
+      if(O.every(o=>o=="goed")){noteer("ok",typ);uit.innerHTML=`<div class="uit goed"><p><b>Goed!</b></p>${bron()}</div>`;volgende().focus();return}
+      if(!O.includes("fout")){noteer("sp",typ);fase="over";
+        uit.innerHTML=`<div class="uit bijna"><p><b>Bijna juist.</b> Let op de spelling: ${O.map((o,i)=>o=="bijna"?`<b${taal(v)}>${esc(A[i][0])}</b>`:"").filter(Boolean).join(", ")}</p><p>Schrijf het nog een keer.</p></div>`;
+        I.forEach((x,i)=>{if(O[i]=="bijna"){x.disabled=false;x.value="";x.dataset.g=A[i][0]}});
+        act.innerHTML=`<button class="h" id="na">Kijk na</button><button id="vg">Volgende</button>`;act.querySelector("#na").onclick=over;act.querySelector("#vg").onclick=verder;
+        I.find(x=>!x.disabled).focus();return}
+      /* kiezen: herkent hij het woord? */
+      const F=O.map((o,i)=>o=="fout"?i:-1).filter(i=>i>=0);let q=0,mis=0;act.innerHTML="";
+      const einde=()=>{noteer(mis?"nee":"her",typ);
+          I.forEach((x,m)=>{x.value=A[m][0];x.oninput();if(O[m]!="goed")x.className="nieuw"});
+          uit.innerHTML=`<div class="uit ${mis?"fout":"bijna"}"><p><b>${mis?"Dit woord moet je nog leren.":"Je herkent het, maar je schrijft het nog niet zelf."}</b></p>${T.some(Boolean)?`<p>Jouw antwoord: <b>${esc(typ)}</b></p>`:""}${bron()}</div>`;
+          volgende().focus({preventScroll:true});act.scrollIntoView({block:"nearest"})};
+      /* hoofdletter of kleine letter: na een fout antwoord valt er niets meer te kiezen */
+      if(TWEE.includes(A[0][0])&&T[0]){mis=1;einde();return}
+      M.querySelector(".tekens").hidden=true;
+      (function stap(){const i=F[q],K=keuzes(e,A[i],T[i]);
+        uit.innerHTML=`<div class="card"><p><b>Kies het juiste woord${F.length>1?` (${q+1} van ${F.length})`:""}.</b></p><div class="kies"${taal(v)}>${K.map(k=>`<button>${esc(k)}</button>`).join("")}</div></div>`;
+        I.forEach((x,j)=>x.style.outline=j==i?"3px solid var(--act)":"");
+        const B=[...uit.querySelectorAll(".kies button")];B[0].focus({preventScroll:true});uit.scrollIntoView({block:"nearest"});
+        B.forEach((b,j)=>b.onclick=()=>{const ok=K[j]==A[i][0];if(!ok)mis++;B.forEach((c,m)=>{c.disabled=true;if(K[m]==A[i][0])c.className="goed"});if(!ok)b.className="fout";
+          I[i].value=A[i][0];I[i].oninput();I[i].style.outline="";q++;
+          setTimeout(()=>q<F.length?stap():einde(),ok?650:1300)})})()}
+    function over(){const open=I.filter(x=>!x.disabled);open.forEach(x=>{if(norm(x.value,v)==norm(x.dataset.g,v)){x.className="goed";x.disabled=true}else x.className="bijna"});
+      const nog=open.find(x=>!x.disabled);if(nog){nog.focus();nog.select();return}
+      fase="klaar";uit.innerHTML=`<div class="uit goed"><p><b>Juist.</b></p>${bron()}</div>`;volgende().focus()}
+  }
+  function klaar(){const deel=(c,kop)=>{const X=R.filter(r=>c.includes(r[1]));return X.length?`<h2>${kop}: ${X.length}</h2><div class="card"><ul>${X.map(([e])=>`<li><div class="zin" style="font-size:18px;line-height:1.5"${taal(e.w.v)}>${vol(e)}</div>${e.z[1]?`<span class="s">${esc(e.z[1])}</span>`:""}</li>`).join("")}</ul></div>`:""};
+    M.innerHTML=`<h1>Klaar!</h1>${deel(["her","nee"],"Nog leren")}${deel(["sp"],"Let op de spelling")}${deel(["ok"],"Dat ken je")}<div class="rij"><button class="h" id="nog">Nog een ronde</button><button id="weg">Terug</button></div>`;
+    M.querySelector("#nog").onclick=()=>ronde(t);M.querySelector("#weg").onclick=begin;scrollTo(0,0)}
+  toon()}
+
+/* для взрослых */
+const LAB={ok:"знает",sp:"знает, пишет с ошибкой",her:"узнаёт, сам не пишет",nee:"не знает"};
+function ouders(){document.body.dataset.v="wi";
+  const kop={wi:{W:"по объяснению называет слово",D:"по слову дополняет объяснение"},nl:{W:"пишет слово",D:"дополняет правило или форму"},fr:{W:"пишет слово",D:"дополняет"}};
+  const datum=d=>new Date(d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}),rang={nee:0,her:1,sp:2,ok:3};
+  let tekst="",html="";
+  for(const v in VAK){const W=DATA.woorden.filter(w=>w.v==v).map(w=>({w,k:kan(w).map(k=>[k,soort(w,k)]).filter(x=>x[1])})).filter(o=>o.k.length);
+    const naam={wi:"Математика",nl:"Нидерландский",fr:"Французский"}[v],al=DATA.woorden.filter(w=>w.v==v&&kan(w).length&&!DATA.themas[w.t].later).length;
+    if(!W.length){html+=`<h2>${naam}</h2><p class="s">Ещё не начинал. Всего слов: ${al}.</p>`;continue}
+    W.forEach(o=>o.r=Math.min(...o.k.map(x=>rang[x[1]])));W.sort((a,b)=>a.r-b.r||a.w.t-b.w.t);
+    const tel=["nee","her","sp","ok"].map(c=>[c,W.filter(o=>o.r==rang[c]).length]).filter(x=>x[1]);
+    tekst+=`${naam}: ${tel.map(([c,n])=>`${LAB[c]} – ${n}`).join("; ")}\n`;
+    html+=`<h2>${naam}</h2><p>${tel.map(([c,n])=>`<span class="lab l-${c}">${LAB[c]}: ${n}</span>`).join("")}</p><p class="s">Спрошено слов: ${W.length} из ${al}.</p><div class="card"><ul>`;
+    for(const o of W){const mis=E.filter(e=>e.w===o.w&&zwak(e)).map(e=>{const h=laatste(e);return `${datum(h[0])}: ${h[2].replace(/[… ]/g,"")?`написал «${h[2]}»`:"не написал ничего"}, нужно «${e.a.map(a=>a[0]).join(" … ")}»`});
+      html+=`<li><b lang="${v=="fr"?"fr":"nl"}">${esc(o.w.w)}</b> – ${esc(o.w.ru)}<br>${o.k.map(([k,c])=>`<span class="lab l-${c}">${kop[v][k]}: ${LAB[c]}</span>`).join("")}${kan(o.w).filter(k=>!o.k.some(x=>x[0]==k)).map(k=>`<br><span class="s">${kop[v][k]}: ещё не спрашивали</span>`).join("")}${mis.map(m=>`<br><span class="s">${esc(m)}</span>`).join("")}</li>`;
+      if(o.r<3)tekst+=`- ${o.w.w} (${o.w.ru}): ${o.k.map(([k,c])=>`${kop[v][k]} – ${LAB[c]}`).join("; ")}${mis.length?". "+mis.join("; "):""}\n`}
+    html+="</ul></div>"}
+  M.innerHTML=`<div lang="ru"><h1>Что он знает, а что нет</h1><p class="s">Считается последний ответ на каждое предложение. Ответы хранятся только на этом устройстве, в этом браузере. Переводы на русский сделаны не школой.</p>${html}<div class="rij"><button class="h" id="kop"${tekst?"":" disabled"}>Скопировать итог</button><button id="weg">К заданиям</button></div>${SITE?"":`<p class="voet"><button id="wis"${tekst?"":" disabled"}>Стереть все ответы</button></p>`}</div>`;
+  M.querySelector("#weg").onclick=begin;
+  const k=M.querySelector("#kop");k.onclick=async()=>{try{await navigator.clipboard.writeText(tekst)}catch(e){const a=document.createElement("textarea");a.value=tekst;document.body.append(a);a.select();document.execCommand("copy");a.remove()}k.textContent="Скопировано"};
+  const w=M.querySelector("#wis");if(w)w.onclick=()=>{if(w.dataset.z){S={};bewaar();ouders()}else{w.dataset.z=1;w.textContent="Точно стереть? Вернуть будет нельзя"}};
+  scrollTo(0,0)}
+addEventListener("hashchange",()=>DATA&&location.hash=="#ouders"&&ouders());
+(async()=>{try{
+  if(!SITE)maak(JSON.parse(document.getElementById("data").textContent));
+  else{const j=await R.bank("../woorden");if(!j){M.innerHTML=`<h1>Vul de zinnen aan</h1><div class="card"><p>Je opent de opdrachten en de vragen met de link van je ouders. Vraag hun die link.</p></div><p><a href="./">Terug naar het begin</a></p>`;return}maak(j)}
+  location.hash=="#ouders"?ouders():begin()
+}catch(e){M.innerHTML=`<h1>Dat is niet gelukt</h1><p>${e&&e.name=="OperationError"?"De link is niet volledig. Vraag de link opnieuw aan je ouders.":"Controleer het internet en open de pagina opnieuw."}</p>`}})();
+</script>
+</body>
+</html>
