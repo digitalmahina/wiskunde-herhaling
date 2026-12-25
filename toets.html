@@ -69,7 +69,7 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=9"></script>
+<script src="gemeen.js?v=10"></script>
 <script>
 const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run"; // расписание повторений считает gemeen.js
 const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -168,7 +168,19 @@ async function answer(sure,skip){
 }
 function finish(){ const run=getRun(), ids=[...new Set(run.a.map(a=>a.b))], L=[]; let t=Math.floor(Date.now()/60000); write(RUN,null); while(state().runs.some(x=>x.t===t)) t++; // у частей одного повторения общее время
   for(const id of ids){ const a=run.a.filter(x=>x.b===id).map(({b,...x})=>x); record(id,a,run.m,t); L.push({b:id,t,m:run.m,a}) }
-  if(L.length) R.klaar(run.m==="h"?"herhaling":"toets"); L.length?result(L,false):home() }
+  if(L.length) tekstVoor(L).catch(()=>"").then(t=>R.klaar(run.m==="h"?"herhaling":"toets",null,()=>t)); L.length?result(L,false):home() }
+
+// Итог для взрослых, уходит в Telegram: процент, темы, ошибки.
+async function tekstVoor(L){
+  const full=L[0].m==="o", A=L.flatMap(r=>fold(r.a)), p=avg(A), vast=A.filter(a=>points(a)===1).length, mis=A.filter(a=>a.sure&&a.res<2).length, sec=L.flatMap(r=>r.a).reduce((s,a)=>s+(a.s||0),0), F=[];
+  let h=`${nice(dayOf(L[0].t))}, ${R.hm(L[0].t)}. ${full?`Проверка. ${R.blok(L[0].b).naam}`:`Повторение. ${[...new Set(L.map(r=>VAK[R.blok(r.b).vak]))].join(", ")}`}\n\n${p} %${full?`, ${head(p).toLowerCase()}`:""}. Твёрдо верно ${vast} из ${A.length}. Время на ответы: ${sec<90?`${sec} с`:`${Math.round(sec/60)} мин`}.`;
+  if(mis) h+=`\n«Знаю точно», но с ошибкой: ${mis}.`;
+  const T=perThema(L,full); h+="\n"; for(const [k,w] of [["r","Не усвоено"],["y","Нетвёрдо"],["g","Усвоено"]]){ const N=T.filter(x=>verdict(x.as)[0]===k).map(x=>x.t.nl); if(N.length) h+=`\n${w}: ${N.join("; ")}.` }
+  for(const r of L){ const b=await bank(r.b); for(const a of fold(r.a)){ if(a.res===2) continue;
+    if(a.rows){ const V=R.vakken(b.opdrachten[a.id/RIJ]); for(const x of a.rows){ const v=V[x.id%RIJ]; if(v&&x.res<2) F.push(R.foutRij(v.label+(v.kop?` (${v.kop})`:""),x.g[0]?R.show(v,x.g[0]):"не знаю",R.show(v,v.ok[0]))) } continue }
+    const q=b.vragen.find(x=>x.id===a.id); if(!q) continue; if(!a.g.length){ F.push(`• ${b.themas.find(t=>t.id===q.thema).nl}: не знаю`); continue }
+    if(q.rijen) q.rijen.forEach((x,i)=>{ if(!okRow(q,x,a.g[i])) F.push(R.foutRij(x.label,a.g[i],String([].concat(x.ok)[0]).replace(/^-/,"−")+(x.eenheid||""))) }); else F.push(R.foutRij(q.vraag,a.g.join(" | "),q.ok.join(" | "))) } }
+  return h+R.foutTekst(F) }
 
 // карточка из строк задания: idx – места для ответа, как их считает R.vakken
 function kaart(b,th,idx){ const o=b.opdrachten[th], V=R.vakken(o); return {id:th*RIJ,thema:th,type:"kaart",o,rijen:idx.map(i=>V[i])} }
@@ -197,6 +209,9 @@ const isNieuw=(r,a)=>r.b.startsWith("zapas-")&&!state().runs.some(q=>q.b===r.b&&
 function splits(L){ const N=[0,0],O=[0,0],P={}; for(const r of L) for(const a of fold(r.a)){ const nw=isNieuw(r,a), ok=points(a)===1, k=(R.tema(r.b,R.themaOf(R.blok(r.b),a.id))||{}).k, X=nw?N:O; X[1]++; if(ok) X[0]++; const p=P[k]=P[k]||{}; if(nw) p.n=(p.n??true)&&ok; else p.o=(p.o??true)&&ok }
   if(!N[1]) return ""; const los=Object.values(P).some(p=>p.o===true&&p.n===false);
   return `<p>Новые задания: ${N[0]} из ${N[1]} твёрдо.${O[1]?` Старые вопросы: ${O[0]} из ${O[1]}.`:""}</p>${los?`<p class="small soft">Есть тема, где старый вопрос верен, а новое задание нет. Похоже, запомнился ответ, а не правило: прочти правило в разборе ещё раз.</p>`:""}` }
+// ответы по темам, сначала самые слабые
+function perThema(L,full){ const per={}, rank={r:0,y:1,g:2}; for(const r of L){ const m=R.blok(r.b); for(const a of fold(r.a)){ const th=R.themaOf(m,a.id), v=full?{k:th,t:m.themas.find(x=>x.id===th),vak:m.vak}:R.tema(r.b,th); if(v&&v.t) (per[v.k]=per[v.k]||{t:v.t,L:R.taal(v.vak),as:[]}).as.push(a) } }
+  return Object.values(per).sort((x,y)=>rank[verdict(x.as)[0]]-rank[verdict(y.as)[0]]) }
 async function result(L,shared){
   R.plek("l"); L=L.filter(r=>R.blok(r.b)); if(!L.length) return home(); if(key) await R.regrade(L);
   const A=L.flatMap(r=>fold(r.a)), p=avg(A), full=L[0].m==="o", when=R.hm(L[0].t);
@@ -206,8 +221,7 @@ async function result(L,shared){
   <p>Твёрдо верно: ${good}. Верно с сомнением: ${doubt}. Частично: ${part}. Неверно или «не знаю»: ${bad}.</p>
   ${full?`<p class="small soft">Это оценка на день проверки. Осталось ли надолго, покажут повторения.</p>`:splits(L)}</section>`;
   h+=`<section class="card"><h2 style="margin-top:0">По темам</h2><ul class="themes">`;
-  const per={}; for(const r of L){ const m=R.blok(r.b); for(const a of fold(r.a)){ const th=R.themaOf(m,a.id), v=full?{k:th,t:m.themas.find(x=>x.id===th),vak:m.vak}:R.tema(r.b,th); if(v&&v.t) (per[v.k]=per[v.k]||{t:v.t,L:R.taal(v.vak),as:[]}).as.push(a) } } const T=Object.values(per);
-  const rank={r:0,y:1,g:2}; T.sort((x,y)=>rank[verdict(x.as)[0]]-rank[verdict(y.as)[0]]);
+  const T=perThema(L,full);
   for(const {t,L:TL,as} of T){const v=verdict(as); h+=`<li><span lang="${TL}">${v[0]==="g"?esc(t.nl):`<a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">${esc(t.nl)}</a>`}</span><span class="tag ${v[0]}">${v[1]}</span></li>`}
   h+=`</ul>${T.some(x=>verdict(x.as)[0]!=="g")?`<p class="small soft">Названия со ссылкой ведут к ролику, который стоит пересмотреть.</p>`:""}</section>`;
   if(!shared){ const M=mem(), D=R.due(M), nx=Math.min(...M.map(s=>s.due)), n=M.filter(s=>s.due===nx).length;

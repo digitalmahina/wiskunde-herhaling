@@ -200,7 +200,21 @@ const R=(()=>{
   // Пока идёт занятие, экран сам не гаснет: иначе каждая задача на бумаге выглядела бы как уход.
   async function wakker(){ if(!navigator.wakeLock||lampFout>2) return; const nodig=!!les()&&Date.now()-inp<600000; if(nodig&&!lamp){ lamp={}; try{ const l=await navigator.wakeLock.request("screen"); l.addEventListener("release",()=>{lamp=null}); lamp=l }catch(e){ lamp=null; lampFout++ } } else if(!nodig&&lamp&&lamp.release) lamp.release() }
   const gezien=k=>{ const m=Object.values(read(TIJD,{})).reduce((s,D)=>s|((D.v[k]||[0,0])[1]),0); let n=0; for(let i=0;i<20;i++) n+=m>>i&1; return n*5 }; // сколько процентов ролика показано за все дни
-  const klaar=(w,k)=>{ bewaar(); if(les()) meld(nieuwNr(),"klaar",w,k?gezien(k):0) };
+  // tekst – функция, которая по проценту ролика составляет итог для Telegram. Нет текста – уходит короткий сигнал без результата.
+  const klaar=(w,k,tekst)=>{ bewaar(); const p=k?gezien(k):0; let t=""; try{ t=tekst?tekst(p):"" }catch(e){} if(t) bericht(t); else if(les()) meld(nieuwNr(),"klaar",w,p) };
+  // ---------- итог в Telegram ----------
+  // Процент, темы и ошибки, без имени. Итог ждёт в очереди, пока сервер не ответит, что сообщение дошло; старше двух суток не отправляется.
+  const RIJB="bericht-v1", RUST=90000, HOOG="⁰¹²³⁴⁵⁶⁷⁸⁹", LAAG="₀₁₂₃₄₅₆₇₈₉", kort=(s,n)=>s.length>n?s.slice(0,n-1)+"…":s;
+  // Простой текст: степени и индексы настоящими знаками, подчёркнутое слово в кавычках.
+  const plat=s=>String(s).replace(/<su([pb])>(.*?)<\/su[pb]>/g,(_,a,x)=>[...x].map(c=>/\d/.test(c)?(a==="p"?HOOG:LAAG)[c]:c==="+"?"⁺":/[−-]/.test(c)?"⁻":c).join("")).replace(/<u>(.*?)<\/u>/g,"«$1»").replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+  const foutRij=(label,g,ok)=>`• ${kort(plat(label).replace("{}","___"),110)} ❌ ${kort(String(g||"пусто"),50)} ✅ ${kort(String(ok),70)}`;
+  const foutTekst=(L,max=12)=>L.length?`\n\nОшибки (❌ ответ, ✅ верно):\n${L.slice(0,max).join("\n")}${L.length>max?`\n…и ещё ${L.length-max}. Все есть на странице для взрослых.`:""}`:"";
+  function bericht(t){ if(!POST.url) return; write(RIJB,[...read(RIJB,[]),{n:nieuwNr(),t:Date.now(),p:0,x:t.slice(0,3500)}].slice(-12)); return zend() }
+  let zendt=false;
+  async function zend(){ if(zendt||!sein) return; zendt=true; let later=false; const zet=(n,o)=>write(RIJB,read(RIJB,[]).flatMap(q=>q.n!==n?[q]:o?[{...q,...o}]:[]));
+    try{ for(;;){ const n=Date.now(), Q=read(RIJB,[]); Q.filter(q=>n-q.t>1728e5).forEach(q=>zet(q.n)); const q=Q.find(q=>n-q.t<=1728e5&&Math.abs(n-q.p)>RUST); if(!q){ later=Q.some(q=>n-q.t<=1728e5); break } // отправлен меньше полутора минут назад, ответа не видели: подождать, чтобы не прислать дважды
+        zet(q.n,{p:n}); let r=null; try{ r=await fetch(POST.url+"/b",{method:"POST",body:`${sein}.${q.n}\n${q.x}`,keepalive:true}) }catch(e){} const j=r&&r.ok?await r.json().catch(()=>null):null;
+        if(j&&j.ok) zet(q.n); else{ if(r) zet(q.n,{p:0}); break } } }finally{ zendt=false } if(later) setTimeout(zend,RUST+2000) }
 
   const LAB={g:"без ошибок",y:"получается",r:"много ошибок"};
   async function journal(j,shared){
@@ -271,6 +285,6 @@ const R=(()=>{
   if(typeof document==="object"&&document.addEventListener){ setInterval(tel,1000); addEventListener("message",vanFilm); document.addEventListener("visibilitychange",zicht); addEventListener("pagehide",bewaar);
     for(const e of ["pointerdown","keydown","input","wheel","touchmove","scroll"]) addEventListener(e,()=>{inp=Date.now()},{passive:true,capture:true});
     document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("a"); if(!a) return; if(/^https:\/\/www\.youtube\.com\/watch/.test(a.href)) naarFilm=true; else if(a.origin===location.origin&&!a.target){ binnen=true; setTimeout(()=>{binnen=false},4000) } },true);
-    addEventListener("load",()=>{ setTimeout(stuur,1200); getKey().then(async s=>{ if(s&&tijdAan){ sein=[await pas(s.k,"schrijf v1"),toestel()].join("."); for(const x of seinen.splice(0)) meld(...x) } if(!document.hidden) terug(); teken() }) }); addEventListener("online",()=>stuur()) }
-  return {begin,eind,les,WACHT,tg,klaar,gezien,plek,kijk,sec:()=>sec,geenTijd:()=>{tijdAan=false; const b=document.getElementById("les"); if(b) b.remove()},stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
+    addEventListener("load",()=>{ setTimeout(stuur,1200); getKey().then(async s=>{ if(s&&tijdAan){ sein=[await pas(s.k,"schrijf v1"),toestel()].join("."); for(const x of seinen.splice(0)) meld(...x); zend() } if(!document.hidden) terug(); teken() }) }); addEventListener("online",()=>{ stuur(); zend() }) }
+  return {begin,eind,les,WACHT,tg,klaar,plat,foutRij,foutTekst,gezien,plek,kijk,sec:()=>sec,geenTijd:()=>{tijdAan=false; const b=document.getElementById("les"); if(b) b.remove()},stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,percent,local,pack,unpack,journal,share,marks};
 })();
