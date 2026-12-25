@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Проверка и повторение</title>
+<title>Toetsen en herhaling</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a3f8f'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'%3E?%3C/text%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light dark;
@@ -70,18 +70,17 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 </style>
 </head>
 <body>
-<main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=13"></script>
+<main id="app"><p class="soft">Wacht even…</p></main>
+<script src="gemeen.js?v=14"></script>
 <script>
 const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run"; // расписание повторений считает gemeen.js
 const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}, write=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
 function plus(day,n){const [y,m,d]=day.split("-").map(Number),x=new Date(y,m-1,d+n);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`}
-const nice=day=>{const [y,m,d]=day.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("ru",{day:"numeric",month:"long"})};
-const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
+const nice=day=>R.nice(day), meerv=(n,a,b)=>n===1?a:b;
 const lab=r=>(r.nr?`<span class="nr">${esc(r.nr)}${/^\d+$/.test(r.nr)?")":""}</span> `:"")+r.label.replace("{}",'<span class="gap"></span>');
-const vr=n=>`${n} ${plural(n,"вопрос","вопроса","вопросов")}`, zd=n=>`${n} ${plural(n,"задание","задания","заданий")}`, tm=n=>`${n} ${plural(n,"тема","темы","тем")}`;
+const vr=n=>`${n} ${meerv(n,"vraag","vragen")}`, zd=n=>`${n} ${meerv(n,"opdracht","opdrachten")}`, tm=n=>`${n} ${meerv(n,"onderdeel","onderdelen")}`;
 let index=null, key=null; const banks={};
 
 async function getKey(){
@@ -102,8 +101,8 @@ async function bank(id){
 // ---------- оценка ----------
 // res: 2 верно, 1 частично, 0 неверно. sure: ответ «знаю точно»
 const {check,num,okRow,points,percent,fold,avg,isRow,RIJ}=R;
-const verdict=as=>as.some(a=>a.res===0)?["r","не усвоено"]:as.every(a=>points(a)===1)?["g","усвоено"]:["y","нетвёрдо"];
-const head=p=>p>=80?"Блок усвоен":p>=50?"Усвоен частично":"Блок пока не усвоен";
+const verdict=as=>as.some(a=>a.res===0)?["r","ken je nog niet"]:as.every(a=>points(a)===1)?["g","ken je goed"]:["y","nog niet zeker"];
+const head=p=>p>=80?R.zeg("Блок усвоен","Dit ken je goed"):p>=50?R.zeg("Усвоен частично","Dit ken je voor een deel"):R.zeg("Блок пока не усвоен","Dit ken je nog niet goed");
 
 // ---------- повторение ----------
 const state=()=>read(STORE,{q:{},runs:[]}), mem=()=>R.memory(R.events(R.local())), VAK=R.VAK;
@@ -113,23 +112,23 @@ function getRun(){ const r=read(RUN,null); if(r&&r.ids){ r.items=r.ids.map(x=>[r
 
 // ---------- экраны ----------
 function home(){
-  R.plek("l"); const st=state(), run=getRun(), M=mem(), D=R.due(M); let h=`<h1>Проверка и повторение</h1><p class="soft">Без роликов, листов и подсказок. Бумага и карандаш можно, калькулятор и словарь нельзя.</p>`;
-  if(!key) h+=`<div class="card"><p>Вопросы открываются по семейной ссылке. Попроси её у взрослых.</p></div>`;
+  R.plek("l"); const st=state(), run=getRun(), M=mem(), D=R.due(M); let h=`<h1>Toetsen en herhaling</h1><p class="soft">Zonder films, bladen en tips. Je mag papier en een potlood gebruiken, maar geen rekenmachine en geen woordenboek.</p>`;
+  if(!key) h+=`<div class="card"><p>Je opent de vragen met de link van je ouders. Vraag hun die link.</p></div>`;
   if(M.length){ const rep=run&&run.m==="h", n=R.sessie(D).length;
-    h+=`<section class="card"><h2 style="margin-top:0">Повторение</h2><p>${D.length?`Сегодня ${tm(D.length)}, ${zd(n)}. ${R.wat(D)}${D.length>R.SESSIE?" Сначала самые слабые темы.":""}`:`Сегодня повторять нечего. Следующее: ${esc(nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`}</p><div class="two" style="grid-template-columns:1fr">${n&&run&&run.m==="o"&&run.i>0?`<p class="soft" style="margin:0">Сначала закончи начатую проверку.</p>`:key&&rep?`<button class="main" data-go="resume">Продолжить, ${run.i+1} из ${run.items.length}</button>`:key&&n?`<button class="main" data-go="h">Повторить, ${zd(n)}</button>`:""}<a class="btn" href="geheugen.html">Кривая забывания</a></div></section>` }
+    h+=`<section class="card"><h2 style="margin-top:0">Herhaling</h2><p>${D.length?`Vandaag ${tm(D.length)}, ${zd(n)}. ${R.wat(D)}${D.length>R.SESSIE?" Eerst komt wat je nog niet goed kent.":""}`:`Vandaag is er geen herhaling. Volgende keer: ${esc(nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`}</p><div class="two" style="grid-template-columns:1fr">${n&&run&&run.m==="o"&&run.i>0?`<p class="soft" style="margin:0">Maak eerst je toets af.</p>`:key&&rep?`<button class="main" data-go="resume">Verder, ${run.i+1} van ${run.items.length}</button>`:key&&n?`<button class="main" data-go="h">Start de herhaling, ${zd(n)}</button>`:""}<a class="btn" href="geheugen.html">Grafiek van je geheugen</a></div></section>` }
   const straks=b=>b.id.slice(0,10)>today();
   for(const b of [...[...index.blokken].reverse().filter(b=>!straks(b)),...index.blokken.filter(straks)].filter(b=>b.vragen.length)){
     const runs=st.runs.filter(r=>r.b===b.id), last=runs.filter(r=>r.m==="o").pop(), mine=run&&run.m==="o"&&run.items[0][0]===b.id;
     h+=`<section class="card"><h2 style="margin-top:0">${esc(b.naam)}</h2>`;
-    if(!last) h+=`<p>${vr(b.vragen.length)}, ${b.themas.length} ${plural(b.themas.length,"тема","темы","тем")}, около 10 минут. В конце оценка: что усвоено, а что повторить.</p>`;
-    else h+=`<p>Последняя оценка: <b>${percent(last.a)} %</b>, ${esc(nice(dayOf(last.t)))}.</p>`;
+    if(!last) h+=`<p>${vr(b.vragen.length)}, ${tm(b.themas.length)}, ongeveer 10 minuten. Op het einde zie je wat je goed kent en wat je moet herhalen.</p>`;
+    else h+=`<p>Laatste resultaat: <b>${percent(last.a)} %</b>, ${esc(nice(dayOf(last.t)))}.</p>`;
     if(key){ h+=`<div class="two" style="grid-template-columns:1fr">`;
-      if(mine) h+=`<button class="main" data-go="resume">Продолжить, ${run.i+1} из ${run.items.length}</button>`;
-      h+=`<button class="${mine||last?"":"main"}" data-go="o" data-b="${esc(b.id)}">${last?"Пройти всю оценку заново":"Начать оценку"}</button>`;
-      if(last) h+=`<button class="quiet" data-go="last" data-b="${esc(b.id)}">Показать последний результат</button>`; h+=`</div>`; }
+      if(mine) h+=`<button class="main" data-go="resume">Verder, ${run.i+1} van ${run.items.length}</button>`;
+      h+=`<button class="${mine||last?"":"main"}" data-go="o" data-b="${esc(b.id)}">${last?"Maak de toets opnieuw":"Start de toets"}</button>`;
+      if(last) h+=`<button class="quiet" data-go="last" data-b="${esc(b.id)}">Bekijk het laatste resultaat</button>`; h+=`</div>`; }
     h+=`</section>`;
   }
-  h+=`<p><a class="btn" href="./">На главную</a></p>`; app.innerHTML=h; scrollTo(0,0);
+  h+=`<p><a class="btn" href="./">Terug naar het begin</a></p>`; app.innerHTML=h; scrollTo(0,0);
 }
 const dayOf=t=>{const d=new Date(t*60000);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -143,31 +142,31 @@ async function ask(){
   const run=getRun(); if(!run) return home(); if(run.i>=run.items.length) return finish();
   const [bid,qid,again,idx]=run.items[run.i], b=await bank(bid), q=idx?kaart(b,qid/RIJ,idx):b.vragen.find(x=>x.id===qid), vak=(R.blok(bid)||{}).vak; TL=R.taal(vak);
   given=q.rijen?q.rijen.map(()=>""):[];
-  let h=`<div class="bar" aria-hidden="true">${run.items.map((_,i)=>`<b class="${i<=run.i?"on":""}"></b>`).join("")}</div><p class="soft small">${run.m==="h"?`${VAK[vak]||""}. `:""}${again?"Ещё раз: здесь была ошибка":`Вопрос ${run.i+1} из ${run.items.length}${idx?". Ошибки из задания":""}`}</p><section class="card">${idx?"":`<p class="q" lang="${TL}">${q.vraag}</p>`}`;
-  if(q.svg) h+=`<div class="fig">${q.svg}</div>`; if(q.beeld) h+=`<div class="fig"><button type="button" class="zoom" data-zoom aria-pressed="false"><img alt="${esc(q.beeldtekst||"")}" src="${q.beeld}"></button><p class="hint">Нажми на картинку, чтобы увеличить. Увеличенную можно двигать.</p></div>`;
+  let h=`<div class="bar" aria-hidden="true">${run.items.map((_,i)=>`<b class="${i<=run.i?"on":""}"></b>`).join("")}</div><p class="soft small">${run.m==="h"?`${VAK[vak]||""}. `:""}${again?"Nog een keer: hier was een fout":`Vraag ${run.i+1} van ${run.items.length}${idx?". Fouten uit de opdracht":""}`}</p><section class="card">${idx?"":`<p class="q" lang="${TL}">${q.vraag}</p>`}`;
+  if(q.svg) h+=`<div class="fig">${q.svg}</div>`; if(q.beeld) h+=`<div class="fig"><button type="button" class="zoom" data-zoom aria-pressed="false"><img alt="${esc(q.beeldtekst||"")}" src="${q.beeld}"></button><p class="hint">Tik op de figuur: dan zie je ze groter.</p></div>`;
   const opt=(o,i,role)=>`<button type="button" data-r="${i}" data-o="${esc(o)}" ${role}>${esc(o)}</button>`;
   if(idx) h+=kaartRijen(q); else if(q.type==="fill") q.rijen.forEach((r,i)=>{const O=run.m==="h"&&eigen(q)?shuffle(r.opties):r.opties; h+=`<div class="row ${r.opties.some(o=>o.length>22)?"list":""}"><p class="lab" lang="${TL}">${lab(r)}</p><div class="opts" role="group">${O.map(o=>opt(o,i,'aria-pressed="false"')).join("")}</div></div>`});
-  else if(q.type==="num") q.rijen.forEach((r,i)=>{h+=`<div class="row num"><label class="lab" for="n${i}">${lab(r)}</label>${r.eenheid?"":`<button type="button" data-sign="${i}" aria-label="Поменять знак">+/−</button>`}<input id="n${i}" data-n="${i}" inputmode="decimal" autocomplete="off">${r.eenheid?`<span>${esc(r.eenheid)}</span>`:""}</div>`});
+  else if(q.type==="num") q.rijen.forEach((r,i)=>{h+=`<div class="row num"><label class="lab" for="n${i}">${lab(r)}</label>${r.eenheid?"":`<button type="button" data-sign="${i}" aria-label="Verander het teken">+/−</button>`}<input id="n${i}" data-n="${i}" inputmode="decimal" autocomplete="off">${r.eenheid?`<span>${esc(r.eenheid)}</span>`:""}</div>`});
   else if(q.type==="zin"){ const T=["°","é","ℕ","ℤ"].filter(c=>q.rijen.some(r=>r.ok.join("").includes(c))).join(""); q.rijen.forEach((r,i)=>{h+=`<div class="row"><label class="lab" for="n${i}" lang="${TL}">${lab(r)}</label><textarea class="zin-in" id="n${i}" data-n="${i}" ${T?`data-tek="${T}"`:""} rows="2" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false"></textarea></div>`}) }
   else if(q.type==="text") q.rijen.forEach((r,i)=>{h+=`<div class="row ${r.label.length<=16?"kort":""}"><label class="lab" for="n${i}" lang="${TL}">${lab(r)}</label><input class="txt" id="n${i}" data-n="${i}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></div>`});
   else h+=`<div class="list"><div class="opts" role="group">${shuffle(q.opties).map(o=>opt(o,0,'aria-pressed="false"')).join("")}</div></div>`;
-  h+=`</section><p class="hint" id="hint" role="status"></p><div class="two"><button type="button" data-done="1" class="main">Знаю точно</button><button type="button" data-done="0">Сомневаюсь</button></div><p style="text-align:center"><button type="button" class="quiet" data-skip>Не знаю</button></p>`;
+  h+=`</section><p class="hint" id="hint" role="status"></p><div class="two"><button type="button" data-done="1" class="main">Ik weet het zeker</button><button type="button" data-done="0">Ik twijfel</button></div><p style="text-align:center"><button type="button" class="quiet" data-skip>Ik weet het niet</button></p>`;
   app.innerHTML=h; app.dataset.type=q.type; app.dataset.vak=vak; scrollTo(0,0); R.plek(run.m==="h"?"h":"t~"+bid); t0=R.sec();
 }
 async function answer(sure,skip){
   const run=getRun(), [bid,qid,again,idx]=run.items[run.i], b=await bank(bid), q=idx?kaart(b,qid/RIJ,idx):b.vragen.find(x=>x.id===qid);
-  if(!skip){ const full=q.rijen?given.every(x=>x!==""):given.length>0; if(!full){document.getElementById("hint").textContent=q.rijen?"Заполни все строки или нажми «Не знаю».":"Выбери ответ или нажми «Не знаю»."; return}
-    if(q.type==="num"&&given.some(x=>num(x)===null)){document.getElementById("hint").textContent="Здесь нужны числа.";return} }
+  if(!skip){ const full=q.rijen?given.every(x=>x!==""):given.length>0; if(!full){document.getElementById("hint").textContent=q.rijen?"Vul alles in of kies ‘Ik weet het niet’.":"Kies een antwoord of kies ‘Ik weet het niet’."; return}
+    if(q.type==="num"&&given.some(x=>num(x)===null)){document.getElementById("hint").textContent="Schrijf hier een getal.";return} }
   const s=Math.min(3600,Math.round(R.sec()-t0)); // секунды на вопрос, пока страница была открыта
   if(idx){ // строки задания: ответ на каждую записывается отдельно
     const R1=idx.map((n,i)=>({b:bid,id:qid+n,res:!skip&&R.good(q.rijen[i],given[i])?2:0,sure:skip?0:sure,g:skip?[]:[given[i]],...(i?{}:{s})})), bad=idx.filter((n,i)=>R1[i].res<2);
     if(!again) run.a.push(...R1); run.i++; if(!again&&bad.length) run.items.push([bid,qid,1,bad]); write(RUN,run);
-    app.innerHTML=`<p class="soft small" style="margin-top:22px">Вопрос ${run.i} из ${run.items.length}</p>${review(b,fold(R1)[0])}<button class="main wide" data-next>${run.i<run.items.length?"Дальше":"К результату"}</button>`; scrollTo(0,0); return }
+    app.innerHTML=`<p class="soft small" style="margin-top:22px">Vraag ${run.i} van ${run.items.length}</p>${review(b,fold(R1)[0])}<button class="main wide" data-next>${run.i<run.items.length?"Verder":"Naar het resultaat"}</button>`; scrollTo(0,0); return }
   const a={b:bid,id:q.id,res:skip?0:check(q,given),sure:skip?0:sure,g:skip?[]:[...given],s};
   if(!again) run.a.push(a); run.i++; if(run.m==="h"&&!again&&a.res<2) run.items.push([bid,qid,1]); // ошибка вернётся в конце, в счёт идёт первый ответ
   write(RUN,run);
   if(run.m==="h"){ // в повторении разбор сразу
-    app.innerHTML=`<p class="soft small" style="margin-top:22px">Вопрос ${run.i} из ${run.items.length}</p>${review(b,a)}<button class="main wide" data-next>${run.i<run.items.length?"Дальше":"К результату"}</button>`; scrollTo(0,0) }
+    app.innerHTML=`<p class="soft small" style="margin-top:22px">Vraag ${run.i} van ${run.items.length}</p>${review(b,a)}<button class="main wide" data-next>${run.i<run.items.length?"Verder":"Naar het resultaat"}</button>`; scrollTo(0,0) }
   else ask();
 }
 function finish(){ const run=getRun(), ids=[...new Set(run.a.map(a=>a.b))], L=[]; let t=Math.floor(Date.now()/60000); write(RUN,null); while(state().runs.some(x=>x.t===t)) t++; // у частей одного повторения общее время
@@ -178,16 +177,16 @@ function finish(){ const run=getRun(), ids=[...new Set(run.a.map(a=>a.b))], L=[]
 function rijVoor(L){ const full=L[0].m==="o", V={}; for(const r of L){ const v=R.blok(r.b).vak; (V[v]=V[v]||[]).push(...fold(r.a)) }
   return {t:L[0].t,k:full?"o":"h",b:full?L[0].b:"h",n:full?R.blok(L[0].b).naam:Object.keys(V).map(v=>VAK[v]).join(", "),p:avg(Object.values(V).flat()),s:Object.keys(V).map(v=>[v,avg(V[v])])} }
 // Итог для взрослых, уходит в Telegram: процент, темы, ошибки.
-async function tekstVoor(L){
+async function tekstVoor(L){ const BK={}; for(const r of L) BK[r.b]=await bank(r.b); return R.inRu(()=>{
   const full=L[0].m==="o", A=L.flatMap(r=>fold(r.a)), p=avg(A), vast=A.filter(a=>points(a)===1).length, mis=A.filter(a=>a.sure&&a.res<2).length, sec=L.flatMap(r=>r.a).reduce((s,a)=>s+(a.s||0),0), F=[];
   let h=`${nice(dayOf(L[0].t))}, ${R.hm(L[0].t)}. ${full?`Проверка. ${R.blok(L[0].b).naam}`:`Повторение. ${[...new Set(L.map(r=>VAK[R.blok(r.b).vak]))].join(", ")}`}\n\n${p} %${full?`, ${head(p).toLowerCase()}`:""}. Твёрдо верно ${vast} из ${A.length}. Время на ответы: ${sec<90?`${sec} с`:`${Math.round(sec/60)} мин`}.`;
   if(mis) h+=`\n«Знаю точно», но с ошибкой: ${mis}.`;
   const T=perThema(L,full); h+="\n"; for(const [k,w] of [["r","Не усвоено"],["y","Нетвёрдо"],["g","Усвоено"]]){ const N=T.filter(x=>verdict(x.as)[0]===k).map(x=>x.t.nl); if(N.length) h+=`\n${w}: ${N.join("; ")}.` }
-  for(const r of L){ const b=await bank(r.b); for(const a of fold(r.a)){ if(a.res===2) continue;
+  for(const r of L){ const b=BK[r.b]; for(const a of fold(r.a)){ if(a.res===2) continue;
     if(a.rows){ const V=R.vakken(b.opdrachten[a.id/RIJ]); for(const x of a.rows){ const v=V[x.id%RIJ]; if(v&&x.res<2) F.push(R.foutRij(v.label+(v.kop?` (${v.kop})`:""),x.g[0]?R.show(v,x.g[0]):"не знаю",R.show(v,v.ok[0]))) } continue }
     const q=b.vragen.find(x=>x.id===a.id); if(!q) continue; if(!a.g.length){ F.push(`• ${b.themas.find(t=>t.id===q.thema).nl}: не знаю`); continue }
     if(q.type==="zin") q.rijen.forEach((x,i)=>{ if(!okRow(q,x,a.g[i])) F.push(R.foutVak({soort:"zin",ok:x.ok,label:x.label},a.g[i])) }); else if(q.rijen) q.rijen.forEach((x,i)=>{ if(!okRow(q,x,a.g[i])) F.push(R.foutRij(x.label,a.g[i],String([].concat(x.ok)[0]).replace(/^-/,"−")+(x.eenheid||""))) }); else F.push(R.foutRij(q.vraag,a.g.join(" | "),q.ok.join(" | "))) } }
-  return h+R.foutTekst(F) }
+  return h+R.foutTekst(F) }) }
 
 // карточка из строк задания: idx – места для ответа, как их считает R.vakken
 function kaart(b,th,idx){ const o=b.opdrachten[th], V=R.vakken(o); return {id:th*RIJ,thema:th,type:"kaart",o,rijen:idx.map(i=>V[i])} }
@@ -197,26 +196,26 @@ function kaartRijen(q){ let h="",di=-1,ri=-1; q.rijen.forEach((v,i)=>{
     if(v.mark) h+=`<div class="row"><p class="kop ${v.mark}" lang="${TL}">${v.nr?`<span class="nr">${esc(v.nr)}</span> `:""}${esc(v.kop)}</p><div class="zin ${v.mark}" role="group" aria-label="${naamplaat}" lang="${TL}">${v.W.map((w,n)=>`<button type="button" data-r="${i}" data-w="${n}" aria-pressed="false">${esc(w.t)}</button>`).join("")}</div></div>`;
     else h+=`<div class="row ${!v.opties&&!v.kop&&v.label.length<=16?"kort":""}">${nieuw?`<p class="lab" lang="${TL}">${lab(v)}</p>`:""}${v.kop?`<p class="kop" lang="${TL}">${esc(v.kop)}</p>`:""}${v.opties?`<div class="opts" role="group" aria-label="${naamplaat}" lang="${TL}">${v.opties.map(o=>`<button type="button" data-r="${i}" data-o="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join("")}</div>`:`<input class="txt" id="n${i}" data-n="${i}" ${v.cijfer?`inputmode="decimal"`:""} aria-label="${naamplaat}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">`}</div>` }); return h }
 function reviewKaart(b,u){
-  const th=u.id/RIJ, o=(b.opdrachten||{})[th]; if(!o) return ""; const V=R.vakken(o), t=b.themas.find(x=>x.id===th), n=u.rows.filter(a=>a.res===2).length, v=points(u)===1?["g","верно"]:u.res===2?["y","верно, но с сомнением"]:[u.res?"y":"r",`верно ${n} из ${u.rows.length}`];
-  return `<section class="card"><span class="tag ${v[0]}">${v[1]}</span> <span class="soft small">Ошибки из задания: <span lang="${TL}">${esc(t.nl)}</span></span>${[...new Set(u.rows.map(a=>(V[a.id%RIJ]||{}).di))].map(di=>o.delen[di]?fig(o.delen[di]):"").join("")}<ul class="ans" lang="${TL}">${u.rows.map(a=>{const p=V[a.id%RIJ]; if(!p) return ""; const g=a.g[0]||""; return `<li>${lab(p)}${p.kop?` <i>${esc(p.kop)}</i>`:""}: ${a.res===2?`<b>${esc(R.show(p,g||p.ok[0]))}</b>`:`${g?`<s>${esc(R.show(p,g))}</s> `:""}<b>${esc(R.show(p,p.ok[0]))}</b>`}</li>`}).join("")}</ul><p class="regel" lang="nl">${o.regel} <span class="soft small" lang="ru">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p><p class="small soft">${esc(o.bron)}. <a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">Ролик по теме</a></p></section>`;
+  const th=u.id/RIJ, o=(b.opdrachten||{})[th]; if(!o) return ""; const V=R.vakken(o), t=b.themas.find(x=>x.id===th), n=u.rows.filter(a=>a.res===2).length, v=points(u)===1?["g","juist"]:u.res===2?["y","juist, maar niet zeker"]:[u.res?"y":"r",`${n} van ${u.rows.length} juist`];
+  return `<section class="card"><span class="tag ${v[0]}">${v[1]}</span> <span class="soft small">Fouten uit de opdracht: <span lang="${TL}">${esc(t.nl)}</span></span>${[...new Set(u.rows.map(a=>(V[a.id%RIJ]||{}).di))].map(di=>o.delen[di]?fig(o.delen[di]):"").join("")}<ul class="ans" lang="${TL}">${u.rows.map(a=>{const p=V[a.id%RIJ]; if(!p) return ""; const g=a.g[0]||""; return `<li>${lab(p)}${p.kop?` <i>${esc(p.kop)}</i>`:""}: ${a.res===2?`<b>${esc(R.show(p,g||p.ok[0]))}</b>`:`${g?`<s>${esc(R.show(p,g))}</s> `:""}<b>${esc(R.show(p,p.ok[0]))}</b>`}</li>`}).join("")}</ul><p class="regel" lang="nl">${o.regel} <span class="soft small">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p><p class="small soft">${esc(o.bron)}. <a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">Film bij dit onderdeel</a></p></section>`;
 }
 function review(b,a){
   TL=R.taal(b.vak);
   if(a.rows) return reviewKaart(b,a);
-  const q=b.vragen.find(x=>x.id===a.id); if(!q) return ""; const v=points(a)===1?["g","верно"]:a.res===2?["y","верно, но с сомнением"]:a.res===1?["y","частично"]:["r",a.g.length?"неверно":"не знаю"];
+  const q=b.vragen.find(x=>x.id===a.id); if(!q) return ""; const v=points(a)===1?["g","juist"]:a.res===2?["y","juist, maar niet zeker"]:a.res===1?["y","voor een deel juist"]:["r",a.g.length?"fout":"ik weet het niet"];
   if(a.res===2&&!a.g.length) a={...a,g:q.rijen?q.rijen.map(r=>Array.isArray(r.ok)?r.ok[0]:String(r.ok)):q.ok}; // в общей ссылке верные ответы не передаются
-  let l=""; if(q.type==="zin") q.rijen.forEach((r,i)=>{ const g=a.g[i], e=g?R.beste(r.ok,g):null; l+=`<li class="vglr"><strong>${lab(r)}</strong><br>${!g?`<b>${esc(r.ok[0])}</b>`:e.goed?`<b>${esc(r.ok[0])}</b>`:`<span lang="${TL}">${R.verschil(r,g,false)}</span><br><span lang="${TL}">${R.verschil(r,g,true)}</span><br><span class="soft small">На месте ${e.raak} из ${e.of} слов. Жирным – чего не было.</span>`}</li>` });
-  else if(q.rijen) q.rijen.forEach((r,i)=>{const g=a.g[i], good=okRow(q,r,g), ok=q.type==="fill"?r.ok.join(" или "):q.type==="text"?r.ok[0]:String(r.ok).replace("-","−")+(r.eenheid||"");
+  let l=""; if(q.type==="zin") q.rijen.forEach((r,i)=>{ const g=a.g[i], e=g?R.beste(r.ok,g):null; l+=`<li class="vglr"><strong>${lab(r)}</strong><br>${!g?`<b>${esc(r.ok[0])}</b>`:e.goed?`<b>${esc(r.ok[0])}</b>`:`<span lang="${TL}">${R.verschil(r,g,false)}</span><br><span lang="${TL}">${R.verschil(r,g,true)}</span><br><span class="soft small">${e.raak} van ${e.of} woorden juist. In dikke letters: wat ontbreekt.</span>`}</li>` });
+  else if(q.rijen) q.rijen.forEach((r,i)=>{const g=a.g[i], good=okRow(q,r,g), ok=q.type==="fill"?r.ok.join(" of "):q.type==="text"?r.ok[0]:String(r.ok).replace("-","−")+(r.eenheid||"");
       l+=`<li>${lab(r)} ${good?`<b>${esc(String(g).replace(/^-/,"−"))}${q.type==="num"?esc(r.eenheid||""):""}</b>`:`${g?`<s>${esc(String(g).replace(/^-/,"−"))}</s> `:""}<b>${esc(ok)}</b>`}</li>`});
-  else{ const bad=a.g.filter(x=>!q.ok.includes(x)); l+=`<li>Верно: <b>${q.ok.map(esc).join("</b> и <b>")}</b></li>`; if(bad.length) l+=`<li>Отмечено лишнее: <s>${bad.map(esc).join("</s>, <s>")}</s></li>`; const miss=q.ok.filter(x=>!a.g.includes(x)); if(miss.length&&miss.length<q.ok.length) l+=`<li>Пропущено: ${miss.map(esc).join(", ")}</li>` }
+  else{ const bad=a.g.filter(x=>!q.ok.includes(x)); l+=`<li>Juist: <b>${q.ok.map(esc).join("</b> en <b>")}</b></li>`; if(bad.length) l+=`<li>Te veel aangeduid: <s>${bad.map(esc).join("</s>, <s>")}</s></li>`; const miss=q.ok.filter(x=>!a.g.includes(x)); if(miss.length&&miss.length<q.ok.length) l+=`<li>Niet aangeduid: ${miss.map(esc).join(", ")}</li>` }
   const th=b.themas.find(t=>t.id===q.thema);
-  return `<section class="card"><span class="tag ${v[0]}">${v[1]}</span><p class="q" lang="${TL}" style="font-size:18px;margin-bottom:6px">${q.vraag}</p>${q.svg?`<div class="fig">${q.svg}</div>`:""}<ul class="ans">${l}</ul>${q.type==="zin"?"":`<p class="regel" lang="nl">${q.regel} <span class="soft small">${esc(q.regelbron)}</span></p>`}<p class="soft">${q.uitleg}</p><p class="small soft">${esc(q.bron)}. <a href="https://www.youtube.com/watch?v=${esc(th.video)}" target="_blank" rel="noopener noreferrer">Ролик по теме</a></p></section>`;
+  return `<section class="card"><span class="tag ${v[0]}">${v[1]}</span><p class="q" lang="${TL}" style="font-size:18px;margin-bottom:6px">${q.vraag}</p>${q.svg?`<div class="fig">${q.svg}</div>`:""}<ul class="ans">${l}</ul>${q.type==="zin"?"":`<p class="regel" lang="nl">${q.regel} <span class="soft small">${esc(q.regelbron)}</span></p>`}<p class="soft">${q.uitleg}</p><p class="small soft">${esc(q.bron)}. <a href="https://www.youtube.com/watch?v=${esc(th.video)}" target="_blank" rel="noopener noreferrer">Film bij dit onderdeel</a></p></section>`;
 }
 // Новое – задание из запаса, которого раньше не было. Старое – вопрос, который уже видели.
 const isNieuw=(r,a)=>r.b.startsWith("zapas-")&&!state().runs.some(q=>q.b===r.b&&q.t<r.t&&q.a.some(y=>y.id===a.id));
 function splits(L){ const N=[0,0],O=[0,0],P={}; for(const r of L) for(const a of fold(r.a)){ const nw=isNieuw(r,a), ok=points(a)===1, k=(R.tema(r.b,R.themaOf(R.blok(r.b),a.id))||{}).k, X=nw?N:O; X[1]++; if(ok) X[0]++; const p=P[k]=P[k]||{}; if(nw) p.n=(p.n??true)&&ok; else p.o=(p.o??true)&&ok }
   if(!N[1]) return ""; const los=Object.values(P).some(p=>p.o===true&&p.n===false);
-  return `<p>Новые задания: ${N[0]} из ${N[1]} твёрдо.${O[1]?` Старые вопросы: ${O[0]} из ${O[1]}.`:""}</p>${los?`<p class="small soft">Есть тема, где старый вопрос верен, а новое задание нет. Похоже, запомнился ответ, а не правило: прочти правило в разборе ещё раз.</p>`:""}` }
+  return `<p>Nieuwe opdrachten: ${N[0]} van ${N[1]} juist en zeker.${O[1]?` Oude vragen: ${O[0]} van ${O[1]}.`:""}</p>${los?`<p class="small soft">Bij een onderdeel is de oude vraag juist en de nieuwe opdracht fout. Misschien ken je het antwoord, maar de regel nog niet. Lees de regel opnieuw.</p>`:""}` }
 // ответы по темам, сначала самые слабые
 function perThema(L,full){ const per={}, rank={r:0,y:1,g:2}; for(const r of L){ const m=R.blok(r.b); for(const a of fold(r.a)){ const th=R.themaOf(m,a.id), v=full?{k:th,t:m.themas.find(x=>x.id===th),vak:m.vak}:R.tema(r.b,th); if(v&&v.t) (per[v.k]=per[v.k]||{t:v.t,L:R.taal(v.vak),as:[]}).as.push(a) } }
   return Object.values(per).sort((x,y)=>rank[verdict(x.as)[0]]-rank[verdict(y.as)[0]]) }
@@ -224,36 +223,36 @@ async function result(L,shared){
   R.plek("l"); L=L.filter(r=>R.blok(r.b)); if(!L.length) return home(); if(key) await R.regrade(L);
   const A=L.flatMap(r=>fold(r.a)), p=avg(A), full=L[0].m==="o", when=R.hm(L[0].t);
   const good=A.filter(a=>points(a)===1).length, doubt=A.filter(a=>a.res===2&&!a.sure).length, part=A.filter(a=>a.res===1).length, bad=A.filter(a=>a.res===0).length;
-  let h=`<h1>${shared?"Присланный результат":full?"Оценка":"Повторение"}</h1><p class="soft">${esc(full?R.blok(L[0].b).naam:[...new Set(L.map(r=>VAK[R.blok(r.b).vak]))].join(", "))}. Пройдено ${esc(nice(dayOf(L[0].t)))}, ${when}</p>
-  <section class="card"><div class="big"><strong>${p} %</strong><span>${full?head(p):`${good} из ${A.length} твёрдо`}</span></div>
-  <p>Твёрдо верно: ${good}. Верно с сомнением: ${doubt}. Частично: ${part}. Неверно или «не знаю»: ${bad}.</p>
-  ${full?`<p class="small soft">Это оценка на день проверки. Осталось ли надолго, покажут повторения.</p>`:splits(L)}</section>`;
-  h+=`<section class="card"><h2 style="margin-top:0">По темам</h2><ul class="themes">`;
+  let h=`<h1>${shared?"Resultaat":full?"Resultaat van de toets":"Herhaling"}</h1><p class="soft">${esc(full?R.blok(L[0].b).naam:[...new Set(L.map(r=>VAK[R.blok(r.b).vak]))].join(", "))}. Gemaakt op ${esc(nice(dayOf(L[0].t)))}, ${when}</p>
+  <section class="card"><div class="big"><strong>${p} %</strong><span>${full?head(p):`${good} van ${A.length} juist en zeker`}</span></div>
+  <p>Juist en zeker: ${good}. Juist, maar niet zeker: ${doubt}. Voor een deel juist: ${part}. Fout of ‘ik weet het niet’: ${bad}.</p>
+  ${full?`<p class="small soft">Dit is het resultaat van die dag. Bij de herhaling zie je of je het nog weet.</p>`:splits(L)}</section>`;
+  h+=`<section class="card"><h2 style="margin-top:0">Per onderdeel</h2><ul class="themes">`;
   const T=perThema(L,full);
   for(const {t,L:TL,as} of T){const v=verdict(as); h+=`<li><span lang="${TL}">${v[0]==="g"?esc(t.nl):`<a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">${esc(t.nl)}</a>`}</span><span class="tag ${v[0]}">${v[1]}</span></li>`}
-  h+=`</ul>${T.some(x=>verdict(x.as)[0]!=="g")?`<p class="small soft">Названия со ссылкой ведут к ролику, который стоит пересмотреть.</p>`:""}</section>`;
+  h+=`</ul>${T.some(x=>verdict(x.as)[0]!=="g")?`<p class="small soft">Bij elke link kun je de film opnieuw bekijken.</p>`:""}</section>`;
   if(!shared){ const M=mem(), D=R.due(M), nx=Math.min(...M.map(s=>s.due)), n=M.filter(s=>s.due===nx).length;
-    if(key&&D.length&&!full) h+=`<button class="wide main" data-go="h">Повторить ещё ${zd(R.sessie(D).length)}</button><div style="height:10px"></div>`;
-    h+=`<button class="${D.length&&!full?"":"main "}wide" id="send">Отправить результат</button><p class="hint" id="hint" role="status"></p>`;
-    if(!D.length&&M.length) h+=`<p><b>Следующее повторение: ${esc(nice(R.dd(nx)))}, ${tm(n)}.</b></p>`; }
-  else if(L.some(r=>!state().runs.some(x=>x.b===r.b&&x.t===r.t))) h+=`<button class="wide" id="keep">Сохранить на этом устройстве</button><p class="hint" id="hint" role="status">Результат появится в журнале и на кривой забывания.</p>`;
-  app.innerHTML=h+`<div id="more"></div><p><a class="btn" href="geheugen.html">Кривая забывания</a> <a class="btn" href="./">Результаты по дням</a></p><p><button class="quiet" data-go="home">Ко всем проверкам</button></p>`; scrollTo(0,0);
-  const kp=document.getElementById("keep"); if(kp) kp.onclick=()=>{ L.filter(r=>!state().runs.some(x=>x.b===r.b&&x.t===r.t)).forEach(r=>record(r.b,r.a,r.m,r.t)); kp.remove(); document.getElementById("hint").textContent="Сохранено." };
+    if(key&&D.length&&!full) h+=`<button class="wide main" data-go="h">Nog ${zd(R.sessie(D).length)} herhalen</button><div style="height:10px"></div>`;
+    h+=`<button class="${D.length&&!full?"":"main "}wide" id="send">Deel je resultaat</button><p class="hint" id="hint" role="status"></p>`;
+    if(!D.length&&M.length) h+=`<p><b>Volgende herhaling: ${esc(nice(R.dd(nx)))}, ${tm(n)}.</b></p>`; }
+  else if(L.some(r=>!state().runs.some(x=>x.b===r.b&&x.t===r.t))) h+=`<button class="wide" id="keep">Zet op dit toestel</button><p class="hint" id="hint" role="status">Het resultaat komt dan bij je andere resultaten en in de grafiek.</p>`;
+  app.innerHTML=h+`<div id="more"></div><p><a class="btn" href="geheugen.html">Grafiek van je geheugen</a> <a class="btn" href="./">Resultaten per dag</a></p><p><button class="quiet" data-go="home">Alle toetsen</button></p>`; scrollTo(0,0);
+  const kp=document.getElementById("keep"); if(kp) kp.onclick=()=>{ L.filter(r=>!state().runs.some(x=>x.b===r.b&&x.t===r.t)).forEach(r=>record(r.b,r.a,r.m,r.t)); kp.remove(); document.getElementById("hint").textContent="Klaar." };
   const s=document.getElementById("send"); if(s) s.onclick=()=>send(L);
   const more=document.getElementById("more");
-  try{ if(!key){ more.innerHTML=`<p class="soft">Разбор ответов виден на устройстве, где открывали семейную ссылку.</p>`; return }
+  try{ if(!key){ more.innerHTML=`<p class="soft">De antwoorden zie je op het toestel met de link van de ouders.</p>`; return }
     let weak="",ok="",n=0; for(const r of L){ const b=await bank(r.b); for(const a of fold(r.a)) if(points(a)<1) weak+=review(b,a); else{ ok+=review(b,a); n++ } }
-    more.innerHTML=(weak?`<h2>Разобрать</h2>${weak}`:"")+(n?`<details><summary style="min-height:44px;cursor:pointer;color:var(--act)">Верные ответы, ${n}</summary>${ok}</details>`:"");
-  }catch(e){ more.innerHTML=`<p class="soft">Разбор не загрузился. Проверь интернет и обнови страницу.</p>` }
+    more.innerHTML=(weak?`<h2>Bekijk dit opnieuw</h2>${weak}`:"")+(n?`<details><summary style="min-height:44px;cursor:pointer;color:var(--act)">Juiste antwoorden, ${n}</summary>${ok}</details>`:"");
+  }catch(e){ more.innerHTML=`<p class="soft">Dat is niet gelukt. Controleer het internet en open de pagina opnieuw.</p>` }
 }
 function pack(r){const s=JSON.stringify([r.b,r.t,r.m,r.a.map(a=>[a.id,a.res,a.sure,a.g])]);return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function unpack(s){ try{ const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)))); const [b,t,m,a]=j;
     if(typeof b!=="string"||!Number.isInteger(t)||t<0||t>1e8||!["o","h"].includes(m)||!Array.isArray(a)||!a.length||a.length>150) return null;
     const A=a.map(([id,res,sure,g])=>{if(!Number.isInteger(id)||![0,1,2].includes(res)||!Array.isArray(g)||g.length>12) throw 0; return {id,res,sure:sure?1:0,g:g.map(x=>String(x).slice(0,240))}}); return {b,t,m,a:A} }catch(e){return null} }
 async function send(L){
-  const url=location.origin+location.pathname+"#r="+L.map(pack).join("."), text=`${L[0].m==="o"?"Проверка":"Повторение"}: ${avg(L.flatMap(r=>fold(r.a)))} %`;
-  if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:"Проверка",text,url});return}catch(e){if(e.name==="AbortError")return}}
-  try{await navigator.clipboard.writeText(url);document.getElementById("hint").textContent="Ссылка скопирована"}catch(e){prompt("Скопируй ссылку:",url)}
+  const url=location.origin+location.pathname+"#r="+L.map(pack).join("."), text=`${L[0].m==="o"?"Toets":"Herhaling"}: ${avg(L.flatMap(r=>fold(r.a)))} %`;
+  if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:"Resultaat",text,url});return}catch(e){if(e.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(url);document.getElementById("hint").textContent="Je hebt nu een kopie van de link."}catch(e){prompt("Neem deze link over:",url)}
 }
 R.tekens(app,()=>app.dataset.vak==="fr");
 app.addEventListener("click",e=>{
@@ -272,11 +271,11 @@ app.addEventListener("click",e=>{
 });
 app.addEventListener("keydown",e=>{ if(e.key!=="Enter"||!e.target.classList.contains("txt")) return; e.preventDefault(); const n=document.getElementById("n"+(+e.target.dataset.n+1)); n?n.focus():e.target.blur() });
 app.addEventListener("input",e=>{const t=e.target; if(t.dataset.n===undefined) return; given[+t.dataset.n]=t.value.trim(); if(t.tagName==="TEXTAREA"){ t.style.height="auto"; t.style.height=t.scrollHeight+4+"px" }});
-function fail(e){ app.innerHTML=`<h1>Не открылось</h1><p>${e&&e.name==="OperationError"?"Ссылка неполная: ключ не подошёл. Попроси её ещё раз.":"Проверь интернет и обнови страницу."}</p>` }
+function fail(e){ app.innerHTML=`<h1>Dat is niet gelukt</h1><p>${e&&e.name==="OperationError"?"De link is niet volledig. Vraag de link opnieuw aan je ouders.":"Controleer het internet en open de pagina opnieuw."}</p>` }
 async function boot(){
   try{ index=await R.getIndex(); key=await getKey();
     const r=new URLSearchParams(location.hash.slice(1)).get("r");
-    if(r){const x=r.split(".").slice(0,12).map(unpack); if(x.every(Boolean)) return void result(x,true); app.innerHTML=`<h1>Ссылка неполная</h1><p>Попроси прислать результат ещё раз.</p>`; return}
+    if(r){const x=r.split(".").slice(0,12).map(unpack); if(x.every(Boolean)) return void result(x,true); app.innerHTML=`<h1>De link is niet volledig</h1><p>Vraag het resultaat opnieuw.</p>`; return}
     const own=/^#t=(h|zapas-[a-z]{2}|\d{4}-\d\d-\d\d(?:-[a-z]{2})?)~(\d+)$/.exec(location.hash); if(own){const x=state().runs.filter(q=>(own[1]==="h"?q.m==="h":q.b===own[1])&&q.t===+own[2]); if(x.length) return void result(x,false)}
     if(key){ await bank(index.blokken[0].id); await R.regradeOwn() }
     if(/^#m=h$/.test(location.hash)&&key){ history.replaceState(null,"",location.pathname); const run=getRun(); if(run&&run.m==="h") return void ask(); if(run&&run.i>0) return home(); return void start("","h").catch(fail) }

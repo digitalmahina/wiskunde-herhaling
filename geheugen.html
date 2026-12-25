@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Кривая забывания</title>
+<title>Grafiek van je geheugen</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a3f8f'/%3E%3Cpath d='M6 8c3 12 9 15 20 16' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="stijl.css?v=4">
 <style>
 :root{--s1:#4a52c8;--s2:#c2571a}
 @media (prefers-color-scheme:dark){:root{--s1:#8088ea;--s2:#d9773a}}
-.tabs{display:flex;gap:8px;margin:16px 0 0} .tabs button{flex:1}
+.tabs{display:flex;gap:8px;margin:16px 0 0} .tabs button{flex:1 1 auto} @media (max-width:380px){.tabs{gap:6px} .tabs button{padding-left:8px;padding-right:8px;font-size:15px}}
 .tabs [aria-pressed=true]{background:var(--pick);border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act);font-weight:700}
 .big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0} .big strong{font-size:52px;line-height:1.05;letter-spacing:-.03em}
 .legend{margin:14px 0 8px;font-size:15px;color:var(--soft)} .legend div{display:flex;align-items:center;min-height:24px} .legend b{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums} .legend i{display:inline-block;width:18px;height:0;border-top:3px solid;border-radius:2px;vertical-align:middle;margin-right:7px}
@@ -25,11 +25,11 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;c
 </style>
 </head>
 <body>
-<main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=13"></script>
+<main id="app"><p class="soft">Wacht even…</p></main>
+<script src="gemeen.js?v=14"></script>
 <script>
-const app=document.getElementById("app"), {esc,plural,nice,dn,dd,curve,recall,mean,wmean,due,planned,sessie}=R, VAK=R.VAK;
-const pc=v=>Math.round(v*100), vr=n=>`${n} ${plural(n,"тема","темы","тем")}`, zd=n=>`${n} ${plural(n,"задание","задания","заданий")}`, dag=n=>`${n} ${plural(n,"день","дня","дней")}`, AHEAD=21;
+const app=document.getElementById("app"), {esc,meerv,nice,dn,dd,curve,recall,mean,wmean,due,planned,sessie}=R, VAK=R.VAK;
+const pc=v=>Math.round(v*100), vr=n=>`${n} ${meerv(n,"onderdeel","onderdelen")}`, zd=n=>`${n} ${meerv(n,"opdracht","opdrachten")}`, dag=n=>`${n} ${meerv(n,"dag","dagen")}`, AHEAD=21;
 let M,ix,vak,now;
 const vakOf=s=>s.vak;
 // среднее по вопросам в момент x; before – перед повторением в этот же день
@@ -39,39 +39,39 @@ function build(){
   const D=due(M,now), all=D.length, pick=sessie(D), n=pick.length, min=Math.max(5,5*Math.round(n*1.25/5)), vaks=[...new Set(ix.map(b=>b.vak))].filter(v=>M.some(s=>vakOf(s)===v)); if(!vaks.includes(vak)) vak=vaks[vaks.length-1];
   const S=M.filter(s=>vakOf(s)===vak), next=Math.min(...M.map(s=>s.due)), nowR=wmean(S,s=>recall(s,now));
   const keep=S.map(s=>({...planned(s,now,now+AHEAD),w:s.w})), drop=S.map(s=>({segs:s.segs,w:s.w}));
-  let h=`<p style="margin:14px 0 0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px">На главную</a></p><h1 style="margin-top:4px">Кривая забывания</h1><p class="soft">Новое быстрее всего забывается в первые дни. После каждого удачного повторения кривая падает медленнее.</p>`;
-  h+=`<section class="card"><h2>${D.length?`Сегодня повторить ${vr(all)}`:"Сегодня повторять нечего"}</h2><p>${D.length?`${zd(n).replace(/^./,c=>c.toUpperCase())}, около ${min} ${plural(min,"минуты","минут","минут")}${all>R.SESSIE?", сначала самые слабые темы":""}. ${R.wat(D)} ${new Set(pick.map(c=>R.blok(c[0]).vak)).size>1?"Предметы вперемешку. ":""}Если будет ошибка, тема вернётся завтра с другим заданием.`:`Следующее повторение: ${esc(nice(dd(next)))}, ${vr(M.filter(s=>s.due===next).length)}.`}</p>${D.length?`<div class="go"><a class="btn main" href="toets.html#m=h">Повторить, ${zd(n)}</a></div>`:""}</section>`;
-  if(vaks.length>1) h+=`<div class="tabs" role="group" aria-label="Предмет">${vaks.map(v=>`<button type="button" data-vak="${v}" aria-pressed="${v===vak}">${VAK[v]||v}</button>`).join("")}</div>`;
-  h+=`<section class="card"><p class="big"><strong>${pc(nowR)} %</strong><span>${esc(VAK[vak]||"")}: держится сейчас, по расчёту</span></p><p>Через неделю: ${pc(level(keep,now+7))} % с повторением и ${pc(level(drop,now+7))} % без него.</p>
-  <div class="legend" id="leg" aria-live="polite"><div><span id="ld"></span></div><div><i style="border-color:var(--s1)"></i><span>с повторением по плану</span><b id="l1"></b></div><div><i style="border-color:var(--s2)"></i><span>без повторения</span><b id="l2"></b></div></div><div class="plot" id="plot" tabindex="0" role="group" aria-label="График: доля, которая держится в памяти, по дням. Стрелки влево и вправо двигают день."></div><p class="soft small">Пунктир – 80 %: пора повторить.</p>
-  <details><summary>Те же числа таблицей</summary><table><thead><tr><th scope="col">День</th><th scope="col">с повторением</th><th scope="col">без повторения</th></tr></thead><tbody>${[0,1,3,7,14,21].map(d=>`<tr><td>${d?esc(nice(dd(now+d))):"Сегодня, до повторения"}</td><td>${pc(d?level(keep,now+d):nowR)} %</td><td>${pc(level(drop,now+d))} %</td></tr>`).join("")}</tbody></table></details></section>`;
+  let h=`<p style="margin:14px 0 0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px">Terug naar het begin</a></p><h1 style="margin-top:4px">Grafiek van je geheugen</h1><p class="soft">In de eerste dagen vergeten we snel wat nieuw is. Na elke goede herhaling vergeten we minder snel.</p>`;
+  h+=`<section class="card"><h2>${D.length?`Vandaag ${vr(all)} herhalen`:"Vandaag is er geen herhaling"}</h2><p>${D.length?`${zd(n)}, ongeveer ${min} minuten. ${all>R.SESSIE?"Eerst komt wat je nog niet goed kent. ":""}${R.wat(D)} ${new Set(pick.map(c=>R.blok(c[0]).vak)).size>1?"De vakken staan door elkaar. ":""}Na een fout komt het onderdeel morgen terug met een andere opdracht.`:`Volgende herhaling: ${esc(nice(dd(next)))}, ${vr(M.filter(s=>s.due===next).length)}.`}</p>${D.length?`<div class="go"><a class="btn main" href="toets.html#m=h">Start de herhaling, ${zd(n)}</a></div>`:""}</section>`;
+  if(vaks.length>1) h+=`<div class="tabs" role="group" aria-label="Vak">${vaks.map(v=>`<button type="button" data-vak="${v}" aria-pressed="${v===vak}">${VAK[v]||v}</button>`).join("")}</div>`;
+  h+=`<section class="card"><p class="big"><strong>${pc(nowR)} %</strong><span>${esc(VAK[vak]||"")}: zoveel weet je nu nog, volgens de berekening</span></p><p>Over een week: ${pc(level(keep,now+7))}&nbsp;% met herhaling en ${pc(level(drop,now+7))}&nbsp;% zonder herhaling.</p>
+  <div class="legend" id="leg" aria-live="polite"><div><span id="ld"></span></div><div><i style="border-color:var(--s1)"></i><span>met herhaling volgens het plan</span><b id="l1"></b></div><div><i style="border-color:var(--s2)"></i><span>zonder herhaling</span><b id="l2"></b></div></div><div class="plot" id="plot" tabindex="0" role="group" aria-label="Grafiek: zoveel weet je nog, dag per dag. Kies een andere dag met de toetsen links en rechts."></div><p class="soft small">Stippellijn: 80 %. Dan is het tijd om te herhalen.</p>
+  <details><summary>Dezelfde getallen in een tabel</summary><table><thead><tr><th scope="col">Dag</th><th scope="col">met herhaling</th><th scope="col">zonder herhaling</th></tr></thead><tbody>${[0,1,3,7,14,21].map(d=>`<tr><td>${d?esc(nice(dd(now+d))):"Vandaag, voor de herhaling"}</td><td>${pc(d?level(keep,now+d):nowR)} %</td><td>${pc(level(drop,now+d))} %</td></tr>`).join("")}</tbody></table></details></section>`;
   // темы
   const T=S.map(s=>({t:s.t,v:recall(s,now),d:s.due,n:s.nw.length,s:s.score})).sort((a,b)=>a.v-b.v||a.s-b.s);
-  h+=`<section class="card"><h2>По темам</h2><p class="soft small">Сверху то, что забывается первым.</p><ul class="th">${T.map(x=>`<li><div class="r"><span lang="${R.taal(vak)}">${esc(x.t.nl)}</span><b>${pc(x.v)} %</b></div><div class="meter" aria-hidden="true"><i style="width:${pc(x.v)}%"></i></div><div class="soft small">${x.d<=now?"Повторить сегодня":`Повторить ${esc(nice(dd(x.d)))}`}. ${x.n?`Новых заданий в запасе: ${x.n}`:"Новые задания кончились, вернутся самые давние"}</div></li>`).join("")}</ul></section>`;
+  h+=`<section class="card"><h2>Per onderdeel</h2><p class="soft small">Bovenaan staat wat je nu het minst goed weet.</p><ul class="th">${T.map(x=>`<li><div class="r"><span lang="${R.taal(vak)}">${esc(x.t.nl)}</span><b>${pc(x.v)} %</b></div><div class="meter" aria-hidden="true"><i style="width:${pc(x.v)}%"></i></div><div class="soft small">${x.d<=now?"Vandaag herhalen":`Herhalen op ${esc(nice(dd(x.d)))}`}. ${x.n?`Nog ${x.n} ${meerv(x.n,"nieuwe opdracht","nieuwe opdrachten")}`:"Er zijn geen nieuwe opdrachten meer. De oudste komen terug"}</div></li>`).join("")}</ul></section>`;
   // план по датам, оба предмета
   const days={}; M.forEach(s=>planned(s,now,now+AHEAD).rep.forEach(d=>{const k=days[d]=days[d]||{};(k[vakOf(s)]=k[vakOf(s)]||[]).push(s)}));
-  h+=`<section class="card"><h2>План повторений</h2><p class="soft small">Если всё вовремя и верно. После ошибки тема возвращается на следующий день.</p><table><thead><tr><th scope="col">День</th>${vaks.map(v=>`<th scope="col">${VAK[v]||v}</th>`).join("")}</tr></thead><tbody>${Object.keys(days).map(Number).sort((a,b)=>a-b).map(d=>`<tr><td>${d===now?"Сегодня":esc(nice(dd(d)))}</td>${vaks.map(v=>`<td>${days[d][v]?vr(days[d][v].length):"–"}</td>`).join("")}</tr>`).join("")}</tbody></table></section>`;
+  h+=`<section class="card"><h2>Plan van de herhaling</h2><p class="soft small">Zoveel onderdelen herhaal je per dag, als alles op tijd klaar en juist is. Na een fout komt een onderdeel de volgende dag terug.</p><table><thead><tr><th scope="col">Dag</th>${vaks.map(v=>`<th scope="col">${VAK[v]||v}</th>`).join("")}</tr></thead><tbody>${Object.keys(days).map(Number).sort((a,b)=>a-b).map(d=>`<tr><td>${d===now?"Vandaag":esc(nice(dd(d)))}</td>${vaks.map(v=>`<td>${days[d][v]?days[d][v].length:"–"}</td>`).join("")}</tr>`).join("")}</tbody></table></section>`;
   // проверка расчёта фактом
   const E=M.flatMap(s=>s.ev), B=[[1,1],[2,4],[5,10],[11,999]].map(([a,b])=>({a,b,L:E.filter(e=>e.gap>=a&&e.gap<=b)})).filter(x=>x.L.length);
-  h+=`<section class="card"><h2>Как вышло на деле</h2>${B.length?`<p class="soft small">Сколько ответов верно и уверенно после перерыва.</p><table><thead><tr><th scope="col">Перерыв</th><th scope="col">старые вопросы</th><th scope="col">новые задания</th><th scope="col">расчёт</th></tr></thead><tbody>${B.map(x=>{const c=nw=>{const L=x.L.filter(e=>e.nieuw===nw);return L.length?`${L.filter(e=>e.ok).length} из ${L.length}`:"–"};return `<tr><td>${x.a===x.b?dag(x.a):x.b>99?"от 11 дней":`${x.a}–${x.b} ${plural(x.b,"день","дня","дней")}`}</td><td>${c(false)}</td><td>${c(true)}</td><td>${pc(mean(x.L.map(e=>e.p)))} %</td></tr>`}).join("")}</tbody></table><p class="soft small">Старые верны, а новые нет – запомнился ответ, а не правило.</p>`:`<p>Появится после первого повторения. Старые вопросы и новые задания будут считаться отдельно: так видно, понято ли правило или запомнился ответ.</p>`}</section>`;
-  h+=`<details class="card"><summary>Как это считается</summary><p>Каждая тема возвращается через 1, 3, 7, 16 и 35 дней, потом раз в 35 дней. Если всё верно и уверенно, следующий перерыв длиннее. Ошибка или сомнение возвращают тему на завтра.</p><p>Задания каждый раз другие, из школьных учебников и листов. Через 3 дня чаще нужно написать ответ, а не выбрать. Через 7 дней приходят смешанные. Через 16 и 35 дней к новому добавляется один старый вопрос для сравнения.</p><p>Когда новые задания по теме кончаются, возвращаются те, которых не было дольше всего. Ошибка в задании под роликом тоже ставит тему в повторение.</p><p>По расчёту в день повторения держится 80 %. После ошибки кривая начинается ниже, с 80 %.</p><p>Это расчёт по общей форме кривой, а не измерение памяти. Измеряют только сами повторения.</p></details>`;
+  h+=`<section class="card"><h2>Hoe ging het echt?</h2>${B.length?`<p class="soft small">Zoveel antwoorden waren juist en zeker.</p><table><thead><tr><th scope="col">Na</th><th scope="col">oude vragen</th><th scope="col">nieuwe opdrachten</th><th scope="col">berekening</th></tr></thead><tbody>${B.map(x=>{const c=nw=>{const L=x.L.filter(e=>e.nieuw===nw);return L.length?`${L.filter(e=>e.ok).length} van ${L.length}`:"–"};return `<tr><td>${x.a===x.b?dag(x.a):x.b>99?"11 dagen of meer":`${x.a} tot ${x.b} dagen`}</td><td>${c(false)}</td><td>${c(true)}</td><td>${pc(mean(x.L.map(e=>e.p)))} %</td></tr>`}).join("")}</tbody></table><p class="soft small">Oude vragen juist en nieuwe opdrachten fout? Dan ken je het antwoord, maar de regel nog niet.</p>`:`<p>Dit zie je na de eerste herhaling. Oude vragen en nieuwe opdrachten krijgen elk een kolom: zo zie je of je de regel kent of alleen het antwoord.</p>`}</section>`;
+  h+=`<details class="card"><summary>Hoe berekenen we dit?</summary><p>Elk onderdeel komt terug na 1, 3, 7, 16 en 35 dagen. Daarna komt het terug na nog eens 35 dagen. Is alles juist en zeker, dan duurt het de volgende keer langer. Na een fout of bij twijfel komt het onderdeel morgen terug.</p><p>De opdrachten zijn elke keer anders. Ze komen uit de boeken en de bladen van de school. Na 3 dagen moet je het antwoord meestal zelf schrijven. Na 7 dagen staan de regels door elkaar. Na 16 en 35 dagen komt er ook een oude vraag bij.</p><p>Zijn er geen nieuwe opdrachten meer, dan komen de oudste terug. Ook na een fout in een opdracht onder een film komt het onderdeel in de herhaling.</p><p>Volgens de berekening weet je op de dag van de herhaling nog 80 %. Na een fout begint de lijn lager, bij 80 %.</p><p>Dit is maar een berekening. Wat je echt weet, zie je alleen bij de herhaling.</p></details>`;
   app.innerHTML=h; draw(keep,drop);
 }
 function draw(keep,drop){
   const el=document.getElementById("plot"), W=Math.max(280,el.clientWidth), H=230, l=38, r=48, t=12, b=30, x0=Math.min(...keep.flatMap(p=>p.segs.map(s=>s.x))), x1=now+AHEAD;
   const X=x=>l+(x-x0)/(x1-x0)*(W-l-r), Y=v=>t+(1-v)*(H-t-b);
   const path=P=>{ let d=""; for(let x=x0;x<=x1+1e-6;x+=.25){ const q=Math.round(x*4)/4, a=level(P,q,true), c=level(P,q); if(a!==null) d+=`${d?"L":"M"}${X(q).toFixed(1)} ${Y(a).toFixed(1)}`; if(c!==null&&(a===null||Math.abs(a-c)>1e-6)) d+=`${d?"L":"M"}${X(q).toFixed(1)} ${Y(c).toFixed(1)}` } return d };
-  const e1=level(keep,x1), e2=level(drop,x1), ticks=[now,now+7,now+14,now+21], text=(x,y,s,c="",a="start")=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${s}</text>`, short=n=>{const [,m,d]=dd(n).split("-");return `${+d}.${m}`};
+  const e1=level(keep,x1), e2=level(drop,x1), ticks=[now,now+7,now+14,now+21], text=(x,y,s,c="",a="start")=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${s}</text>`, short=n=>{const [,m,d]=dd(n).split("-");return `${+d}/${+m}`};
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${[0,.5,1].map(v=>`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>${text(l-7,Y(v)+4,pc(v)+(v===1?"%":""),"","end")}`).join("")}
   <line x1="${l}" x2="${W-r}" y1="${Y(.8)}" y2="${Y(.8)}" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="6 4"/>${text(l-7,Y(.8)+4,"80","","end")}
-  <line x1="${X(now)}" x2="${X(now)}" y1="${t}" y2="${H-b}" stroke="var(--soft)"/>${ticks.map((d,i)=>text(X(d),H-8,i?short(d):"сегодня","",i===3?"end":"middle")).join("")}
+  <line x1="${X(now)}" x2="${X(now)}" y1="${t}" y2="${H-b}" stroke="var(--soft)"/>${ticks.map((d,i)=>text(X(d),H-8,i?short(d):"vandaag","",i===3?"end":"middle")).join("")}
   <path d="${path(drop)}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="${path(keep)}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
   ${[[e1,"--s1"],[e2,"--s2"]].map(([v,c])=>`<circle cx="${X(x1)}" cy="${Y(v)}" r="4.5" fill="var(${c})" stroke="var(--card)" stroke-width="2"/>${text(X(x1)+9,Y(v)+5,pc(v)+" %","v")}`).join("")}<line id="cross" y1="${t}" y2="${H-b}" stroke="var(--ink)" hidden/></svg>`;
   // значения выбранного дня пишутся в подписи над графиком, чтобы ничего не закрывать
   const cross=document.getElementById("cross"), ld=document.getElementById("ld"), l1=document.getElementById("l1"), l2=document.getElementById("l2"); let cur=now, on=false;
   const show=x=>{ on=true; cur=Math.min(x1,Math.max(x0,x)); const sx=X(cur); cross.removeAttribute("hidden"); cross.setAttribute("x1",sx); cross.setAttribute("x2",sx);
-    ld.textContent=cur===now?"Сегодня, до повторения":cur<now?`${nice(dd(cur))}, было`:nice(dd(cur)); l1.textContent=pc(cur===now?level(keep,cur,true)??level(drop,cur):level(keep,cur))+" %"; l2.textContent=pc(level(drop,cur))+" %" };
-  const hide=()=>{ on=false; cross.setAttribute("hidden",""); ld.textContent="Проведи по графику, чтобы увидеть любой день"; l1.textContent=l2.textContent="" }, at=e=>show(Math.round(x0+((e.clientX-el.getBoundingClientRect().left)*W/el.clientWidth-l)/(W-l-r)*(x1-x0))); hide();
+    ld.textContent=cur===now?"Vandaag, voor de herhaling":nice(dd(cur)); l1.textContent=pc(cur===now?level(keep,cur,true)??level(drop,cur):level(keep,cur))+" %"; l2.textContent=pc(level(drop,cur))+" %" };
+  const hide=()=>{ on=false; cross.setAttribute("hidden",""); ld.textContent="Kies een dag op de grafiek"; l1.textContent=l2.textContent="" }, at=e=>show(Math.round(x0+((e.clientX-el.getBoundingClientRect().left)*W/el.clientWidth-l)/(W-l-r)*(x1-x0))); hide();
   el.onpointermove=at; el.onpointerdown=at; el.onpointerleave=hide; el.onblur=hide;
   el.onkeydown=e=>{ const s={ArrowRight:1,ArrowLeft:-1}[e.key]; if(!s) return; e.preventDefault(); show(on?cur+s:now) };
 }
@@ -79,9 +79,9 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-vak]"); if(b){v
 async function boot(){ try{
   ix=(await R.getIndex()).blokken; if(await R.getKey()) await R.regradeOwn().catch(()=>{}); now=dn(R.today());
   M=R.memory(R.events(R.local()));
-  if(!M.length){ app.innerHTML=`<h1>Кривая забывания</h1><p>Кривая появится после первой проверки.</p><div class="go"><a class="btn main" href="toets.html">К проверке</a><a class="btn" href="./">На главную</a></div>`; return }
+  if(!M.length){ app.innerHTML=`<h1>Grafiek van je geheugen</h1><p>Na de eerste toets zie je hier een grafiek.</p><div class="go"><a class="btn main" href="toets.html">Naar de toets</a><a class="btn" href="./">Terug naar het begin</a></div>`; return }
   build();
-}catch(e){ app.innerHTML=`<h1>Не открылось</h1><p>Проверь интернет и обнови страницу.</p>` } }
+}catch(e){ app.innerHTML=`<h1>Dat is niet gelukt</h1><p>Controleer het internet en open de pagina opnieuw.</p>` } }
 let w=innerWidth; addEventListener("resize",()=>{ if(innerWidth!==w&&M&&M.length){ w=innerWidth; build() } }); addEventListener("pageshow",e=>{if(e.persisted)boot()}); boot();
 </script>
 </body>

@@ -1,0 +1,14 @@
+{
+  "start": "2026-12-21",
+  "vakanties": [
+    {"naam": "Kerstvakantie", "kort": "Kerst", "van": "2026-12-21", "tot": "2027-01-03"},
+    {"naam": "Krokusvakantie", "kort": "Krokus", "van": "2027-02-08", "tot": "2027-02-14"},
+    {"naam": "Paasvakantie", "kort": "Paas", "van": "2027-03-29", "tot": "2027-04-11"},
+    {"naam": "Zomervakantie", "kort": "Zomer", "van": "2027-07-01", "tot": "2027-08-31"}
+  ],
+  "vrij": [
+    {"naam": "Hemelvaart", "van": "2027-05-06", "tot": "2027-05-07"},
+    {"naam": "Pinkstermaandag", "van": "2027-05-17", "tot": "2027-05-17"}
+  ],
+  "examens": {"klaar": "2027-05-18", "van": "2027-06-17", "tot": "2027-06-23"}
+}

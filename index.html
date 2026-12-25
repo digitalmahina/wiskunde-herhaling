@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Сегодня</title>
+<title>Vandaag</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a3f8f'/%3E%3Cpath d='M9 16.5l5 5 9-11' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="stijl.css?v=4">
 <style>
@@ -25,12 +25,28 @@
 .lijst{padding:4px 16px} .lijst>summary{border-top:0!important}
 .log{margin-top:16px} .log>summary{min-height:48px;display:flex;align-items:center;cursor:pointer;color:var(--act);text-decoration:underline;text-underline-offset:3px}
 @media (max-width:360px){.staaf{grid-template-columns:112px 1fr 48px;gap:8px}}
+:root{--zon:#e8b13a;--zon-bg:#fdeab0} @media (prefers-color-scheme:dark){:root{--zon:#d9a83f;--zon-bg:#574518}}
+.strook{display:block;width:100%;text-align:left;border:0;padding:12px 0 6px;border-radius:12px;font-size:16px;line-height:1.35} .strook span{display:block}
+.baan{position:relative;height:14px;} .baan>span{position:absolute;inset:0;border-radius:7px;background:var(--line);overflow:hidden} .baan i{position:absolute;top:0;height:14px} .baan i.v{background:var(--zon)} .baan i.k{background:var(--act);opacity:.4} .baan i.e{background:var(--act)}
+.baan b{position:absolute;top:-6px;width:6px;height:26px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+.namen{position:relative;height:24px;margin-top:5px;font-size:14px;color:var(--soft)} .strook .namen span{position:absolute;top:0;white-space:nowrap}
+.kalender{padding:12px} .kop{display:flex;align-items:center;justify-content:space-between;gap:6px} .kop button{flex:none;width:48px;padding:0;font-size:26px;border:0;color:var(--act)} .kop button:disabled{opacity:.25;cursor:default} .kop h2{margin:0;font-size:18px;line-height:1.25;text-align:center;text-wrap:balance}
+.kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px;margin-top:6px} .wd{text-align:center;font-size:14px;color:var(--soft);padding:2px 0 4px}
+.c{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;padding:0;border:0;border-radius:0;font-size:16px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)} .c.we,.c.oud{color:var(--soft)} .c.m>span:first-child{font-size:14px;font-weight:700;white-space:nowrap}
+.c.v{background:var(--zon-bg);color:var(--ink)} .c.k{background:var(--pick);color:var(--ink)} .c.e{background:var(--act);color:var(--on-act);font-weight:700} .c.l{border-top-left-radius:12px;border-bottom-left-radius:12px} .c.r{border-top-right-radius:12px;border-bottom-right-radius:12px}
+.c.v:not(.r){box-shadow:1px 0 var(--zon-bg)} .c.k:not(.r){box-shadow:1px 0 var(--pick)} .c.e:not(.r){box-shadow:1px 0 var(--act)}
+.c.nu{font-weight:700;color:var(--ink)} .c.e.nu{color:var(--on-act)} .c.nu::after,.c[aria-pressed=true]::after{content:"";position:absolute;inset:0;border-radius:12px;border:2.5px solid var(--ink)} .c[aria-pressed=true]:not(.nu)::after{border-color:var(--act)} .c.e[aria-pressed=true]::after{border-color:var(--ink)}
+.punten{display:flex;gap:2px;height:8px} .punten i,.punt{width:8px;height:8px;flex:none;border-radius:50%;background:var(--act);border:2px solid var(--act)} .punten .o,.punt.o{background:none} .punt.o{--act:var(--soft)} .c.e .punten i{--act:var(--on-act)}
+.dagje{border:0;background:var(--bg);border-radius:12px;padding:4px 14px;margin:10px 0 0} .dagje:empty{display:none} .dagje p{font-size:16px}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 2px 2px;font-size:15px;color:var(--soft)} .legenda span{display:inline-flex;align-items:center;gap:7px} .vlak{width:18px;height:14px;border-radius:4px} .vlak.v{background:var(--zon-bg);box-shadow:inset 0 0 0 1px var(--zon)} .vlak.k{background:var(--pick);box-shadow:inset 0 0 0 1px var(--act)} .vlak.e{background:var(--act)}
+@media (min-width:1040px){main{max-width:1080px} .indeling{display:grid;grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto 1fr;column-gap:28px;align-items:start} .kolb{grid-column:2;grid-row:1/3} .kolc{grid-column:1} .kolb>.card:first-child{margin-top:16px}}
 </style>
 <script>if(/[#&]p=/.test(location.hash))location.replace("wiskunde-2026-12-21.html"+location.hash)</script>
 </head>
 <body>
-<main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=13"></script>
+<main id="app"><p class="soft">Wacht even…</p></main>
+<script src="gemeen.js?v=14"></script>
+<script src="kalender.js?v=1"></script>
 <script>
 const app=document.getElementById("app"), {esc}=R, VOLG="volgorde-v1";
 async function boot(){
@@ -38,8 +54,8 @@ async function boot(){
     const ix=(await R.getIndex()).blokken, h=new URLSearchParams(location.hash.slice(1)).get("j");
     if(h){ const j=R.unpack(h);
       if(j&&await R.getKey()) await R.regrade(j.r);
-      if(!j){ app.innerHTML=`<h1>Ссылка неполная</h1><p>Попроси прислать результаты ещё раз.</p>`; return }
-      app.innerHTML=`<h1>Присланные результаты</h1><p class="soft">Оценка за задание – первая попытка. ${await R.getKey()?"Под темой видно, где были ошибки.":"Сами ошибки видны там, где уже открывали семейную ссылку."}</p>${await R.journal(j,true)||`<p>Пока ничего не сделано.</p>`}<p><a href="./" id="own">Открыть результаты этого устройства</a></p>`;
+      if(!j){ app.innerHTML=`<h1>De link is niet volledig</h1><p>Vraag de resultaten opnieuw.</p>`; return }
+      app.innerHTML=`<h1>Resultaten</h1><p class="soft">Bij een opdracht telt de eerste keer. ${await R.getKey()?"Onder elk onderdeel staan de fouten.":"De fouten zie je op het toestel met de link van de ouders."}</p>${await R.journal(j,true)||`<p>Er is nog niets gemaakt.</p>`}<p><a href="./" id="own">Bekijk de resultaten van dit toestel</a></p>`;
       document.getElementById("own").onclick=e=>{e.preventDefault();history.replaceState(null,"",location.pathname);boot()}; return }
     const key=await R.getKey(); if(key){ await R.bank(ix[ix.length-1].id); await R.regradeOwn() }
     const j=R.local(), x=R.dn(R.today()), M=R.memory(R.events(j)), D=R.due(M,x), due=D.length, vaks=[...new Set(ix.map(b=>b.vak))].map(v=>[v,M.filter(s=>s.vak===v)]).filter(([,L])=>L.length);
@@ -48,33 +64,34 @@ async function boot(){
     // что сделано в блоке: темы и проверка, если она есть
     const stand=b=>{ const run=j.r.filter(r=>r.b===b.id&&r.m==="o").pop(), n=b.pagina?R.marks(j.w).length:b.themas.filter(t=>((j.d[b.id]||{})[t.id]||[]).length).length, of=b.themas.length+(b.vragen.length?1:0), op=n+(run?1:0); return {b,vak:b.vak,naam:b.naam.replace(/^[^:]+: /,"").replace(/^./,c=>c.toUpperCase()),run,n,op,of,af:op>=of,min:Math.max(5,5*Math.round(minuten(b)*(of-op)/of/5)),href:b.pagina?b.pagina:"dag.html?d="+b.id} };
     const nu=ix.filter(dezeDag).map(stand), nH=R.sessie(D).length, gedaan=j.r.filter(r=>r.m==="h"&&R.dayOf(r.t)===vandaag);
-    if(due&&key) nu.push({h:1,vak:"h",naam:`${nH} ${R.plural(nH,"задание","задания","заданий")} на память`,sub:[...new Set(D.map(s=>(R.VAK[s.vak]||s.vak).toLowerCase()))].join(", "),op:0,of:1,min:Math.max(5,5*Math.round(nH*1.25/5)),href:"toets.html#m=h"});
-    else if(gedaan.length) nu.push({h:1,vak:"h",naam:"Повторение сделано",af:true,p:R.avg(gedaan.flatMap(r=>R.fold(r.a))),href:`toets.html#t=h~${gedaan[gedaan.length-1].t}`});
+    if(due&&key) nu.push({h:1,vak:"h",naam:`${nH} ${R.meerv(nH,"opdracht","opdrachten")} uit je hoofd`,sub:[...new Set(D.map(s=>R.VAK[s.vak]||s.vak))].join(", "),op:0,of:1,min:Math.max(5,5*Math.round(nH*1.25/5)),href:"toets.html#m=h"});
+    else if(gedaan.length) nu.push({h:1,vak:"h",naam:"De herhaling is klaar",af:true,p:R.avg(gedaan.flatMap(r=>R.fold(r.a))),href:`toets.html#t=h~${gedaan[gedaan.length-1].t}`});
+    const regel=(b,wanneer)=>{ const s=stand(b); return `<a class="line" href="${esc(s.href)}"><span>${esc(b.naam)}<small>${esc(wanneer)}</small></span>${s.run?`<span class="tag ${R.level(R.percent(s.run.a),100)}">${R.percent(s.run.a)} %</span>`:s.n?`<span class="tag ${s.af?"g":"y"}">${s.n} van ${b.themas.length}</span>`:""}</a>` };
     // Порядок каждый день другой. Начатое стоит первым, а вчерашний первый предмет сегодня первым не ставим.
     const V=R.read(VOLG,{}); if(V.d!==vandaag) R.write(VOLG,Object.assign(V,{d:vandaag,n:0,oud:V.eerst||""}));
     const open=R.meng(nu.filter(s=>!s.af),vandaag+"/"+V.n); if(open.length>1&&!V.n&&open[0].vak===V.oud){ const k=open.findIndex(s=>s.vak!==V.oud); if(k>0) open.unshift(...open.splice(k,1)) }
     open.sort((a,b)=>(b.op>0)-(a.op>0)); const af=nu.filter(s=>s.af), held=open[0], rest=open.slice(1), min=open.reduce((s,x)=>s+x.min,0); if(held&&V.eerst!==held.vak){ V.eerst=held.vak; R.write(VOLG,V) }
-    const tijd=m=>m<60?`около ${m} минут`:m<75?"около часа":`около ${String(Math.round(m/30)/2).replace(".",",")} ${m<135?"часа":"часов"}`, vaknaam=s=>s.h?"Повторение":R.VAK[s.vak]||s.vak;
-    const pips=s=>s.of>1?`<span class="pips" role="img" aria-label="Сделано ${s.op} из ${s.of}">${[...Array(s.of)].map((_,i)=>`<i class="${i<s.op?"on":""}"></i>`).join("")}</span>`:"";
+    const tijd=m=>m<60?`ongeveer ${m} minuten`:`ongeveer ${String(Math.round(m/30)/2).replace(".",",")} uur`, vaknaam=s=>s.h?"Herhaling":R.VAK[s.vak]||s.vak;
+    const pips=s=>s.of>1?`<span class="pips" role="img" aria-label="${s.op} van ${s.of} klaar">${[...Array(s.of)].map((_,i)=>`<i class="${i<s.op?"on":""}"></i>`).join("")}</span>`:"";
     const TEKEN={wi:["∈","√","∠","∪","a²"],nl:["Aa","ij","!?","de"],fr:["é","ç","à","ê"],h:["↻"]}, teken=v=>R.meng(TEKEN[v]||["·"],vandaag)[0];
-    const dag=R.nice(vandaag), wd=new Date().toLocaleDateString("ru",{weekday:"long"}).replace(/^./,c=>c.toUpperCase()), later=ix.filter(straks), morgen=later.filter(b=>b.id.slice(0,10)===(later[0]||{id:""}).id.slice(0,10));
-    o+=`<h1>${wd}, ${dag}</h1>`; if(!key) o+=`<div class="card"><p>Задания и вопросы открываются по семейной ссылке. Попроси её у взрослых.</p></div>`;
-    if(held){ o+=`<p class="soft">${af.length?`Осталось ${open.length} из ${nu.length}`:`Сегодня ${open.length} ${R.plural(open.length,"дело","дела","дел")}`}, ${tijd(min)}.${open.length>1?" Начать можно с любого.":""}</p>
-      <section class="held" data-vak="${held.vak}"><span class="teken${teken(held.vak).length>1?" twee":""}" aria-hidden="true">${teken(held.vak)}</span><p class="vaknaam">${vaknaam(held)}</p><h2>${esc(held.naam)}</h2><p>${held.sub?esc(held.sub.replace(/^./,c=>c.toUpperCase()))+", ":held.op?"Осталось ":""}${held.sub||held.op?tijd(held.min):tijd(held.min).replace(/^./,c=>c.toUpperCase())}</p>${pips(held)}<a class="btn" id="start" href="${esc(held.href)}">${held.op?"Продолжить":"Старт"}</a></section>`;
-      o+=rest.map(s=>`<a class="zet" data-vak="${s.vak}" href="${esc(s.href)}"><span><small>${vaknaam(s)}</small><b>${esc(s.naam)}</b>${s.sub?`<small class="sub">${esc(s.sub)}</small>`:""}${s.op?pips(s):""}</span><span class="min">${s.min}<small>мин</small></span></a>`).join("");
-      if(open.length>1) o+=`<p class="wissel"><button type="button" class="quiet" id="wissel">Поменять порядок</button></p>`;
-      if(key&&R.postAan()&&!R.les()) o+=`<p class="soft small">После старта не сворачивай страницу. Если уйти дольше чем на ${R.WACHT} секунд, взрослые об этом узнают.</p>` }
-    else o+=`<section class="held rust"><span class="teken" aria-hidden="true">✓</span><h2>${af.length?"На сегодня всё":"Сегодня свободно"}</h2><p>${morgen.length?`Дальше ${esc(R.nice(morgen[0].id.slice(0,10)))}: ${morgen.map(b=>esc(b.naam)).join("; ")}.`:M.length?`Следующее повторение ${esc(R.nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`:"Новые задания появятся здесь."}</p></section>`;
-    if(M.length) o+=`<section class="card"><h2>Кривая забывания</h2><p class="soft">Сколько сейчас держится в памяти, по расчёту.</p>${vaks.map(([v,L])=>{ const p=Math.round(100*R.wmean(L,s=>R.recall(s,x))); return `<div class="staaf" data-vak="${v}"><span>${R.VAK[v]||v}</span><i><u style="width:${p}%"></u></i><b>${p} %</b></div>` }).join("")}<a class="btn breed" href="geheugen.html">Открыть кривую</a></section>`;
-    else if(key) o+=`<section class="card"><h2>Кривая забывания</h2><p style="margin-bottom:0">Появится на этом устройстве после первой проверки или первого задания.</p></section>`;
-    if(af.length) o+=af.map(s=>`<a class="zet af" data-vak="${s.vak}" href="${esc(s.href)}"><span><small>${vaknaam(s)}</small><b>${esc(s.naam)}</b></span>${s.h||s.run?`<span class="tag ${R.level(s.h?s.p:R.percent(s.run.a),100)}">${s.h?s.p:R.percent(s.run.a)} %</span>`:`<span class="tag g">сделано</span>`}</a>`).join("");
-    const regel=(b,wanneer)=>{ const s=stand(b); return `<a class="line" href="${esc(s.href)}"><span>${esc(b.naam)}<small>${esc(wanneer)}</small></span>${s.run?`<span class="tag ${R.level(R.percent(s.run.a),100)}">${R.percent(s.run.a)} %</span>`:s.n?`<span class="tag ${s.af?"g":"y"}">${s.n} из ${b.themas.length}</span>`:""}</a>` };
+    const dag=R.nice(vandaag), wd=new Date().toLocaleDateString("nl",{weekday:"long"}).replace(/^./,c=>c.toUpperCase()), later=ix.filter(straks), morgen=later.filter(b=>b.id.slice(0,10)===(later[0]||{id:""}).id.slice(0,10));
+    o+=`<h1>${wd} ${dag}</h1>`; const kal=typeof KAL!=="undefined"&&await KAL.laad(); if(kal) o+=KAL.strook(); o+=`<div class="indeling"><div>`; if(!key) o+=`<div class="card"><p>Je opent de opdrachten en de vragen met de link van je ouders. Vraag hun die link.</p></div>`;
+    if(held){ o+=`<p class="soft">${af.length?`Nog ${open.length} van ${nu.length}`:`Vandaag ${open.length} ${R.meerv(open.length,"taak","taken")}`}, ${tijd(min)}.${open.length>1?" Je kiest zelf waar je begint.":""}</p>
+      <section class="held" data-vak="${held.vak}"><span class="teken${teken(held.vak).length>1?" twee":""}" aria-hidden="true">${teken(held.vak)}</span><p class="vaknaam">${vaknaam(held)}</p><h2>${esc(held.naam)}</h2><p>${held.sub?esc(held.sub.replace(/^./,c=>c.toUpperCase()))+", ":held.op?"Nog ":""}${held.sub||held.op?tijd(held.min):tijd(held.min).replace(/^./,c=>c.toUpperCase())}</p>${pips(held)}<a class="btn" id="start" href="${esc(held.href)}">${held.op?"Verder":"Start"}</a></section>`;
+      o+=rest.map(s=>`<a class="zet" data-vak="${s.vak}" href="${esc(s.href)}"><span><small>${vaknaam(s)}</small><b>${esc(s.naam)}</b>${s.sub?`<small class="sub">${esc(s.sub)}</small>`:""}${s.op?pips(s):""}</span><span class="min">${s.min}<small>min.</small></span></a>`).join("");
+      if(open.length>1) o+=`<p class="wissel"><button type="button" class="quiet" id="wissel">Andere volgorde</button></p>`;
+      if(key&&R.postAan()&&!R.les()) o+=`<p class="soft small">Blijf na de start op deze pagina. Ben je meer dan ${R.WACHT} seconden weg, dan krijgen je ouders een bericht.</p>` }
+    else o+=`<section class="held rust"><span class="teken" aria-hidden="true">✓</span><h2>${af.length?"Klaar voor vandaag":"Vandaag ben je vrij"}</h2><p>${morgen.length?`Volgende keer, ${esc(R.nice(morgen[0].id.slice(0,10)))}: ${morgen.map(b=>esc(b.naam)).join("; ")}.`:M.length?`Volgende herhaling: ${esc(R.nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`:"Hier komen de nieuwe opdrachten."}</p></section>`;
+    o+=`</div><div class="kolb">`; if(kal) o+=KAL.kaart({ix,stand,lijn:regel,M,runs:j.r.filter(r=>r.m==="h")});
+    if(M.length) o+=`<section class="card"><h2>Je geheugen</h2><p class="soft">Zoveel weet je nu nog, volgens de berekening.</p>${vaks.map(([v,L])=>{ const p=Math.round(100*R.wmean(L,s=>R.recall(s,x))); return `<div class="staaf" data-vak="${v}"><span>${R.VAK[v]||v}</span><i><u style="width:${p}%"></u></i><b>${p} %</b></div>` }).join("")}<a class="btn breed" href="geheugen.html">Bekijk de grafiek</a></section>`;
+    else if(key) o+=`<section class="card"><h2>Je geheugen</h2><p style="margin-bottom:0">Na de eerste toets of opdracht zie je hier een grafiek.</p></section>`;
+    o+=`</div><div class="kolc">`; if(af.length) o+=af.map(s=>`<a class="zet af" data-vak="${s.vak}" href="${esc(s.href)}"><span><small>${vaknaam(s)}</small><b>${esc(s.naam)}</b></span>${s.h||s.run?`<span class="tag ${R.level(s.h?s.p:R.percent(s.run.a),100)}">${s.h?s.p:R.percent(s.run.a)} %</span>`:`<span class="tag g">klaar</span>`}</a>`).join("");
     const oud=[...ix].reverse().filter(b=>!straks(b)&&!dezeDag(b)), grens=R.dd(x-3), half=oud.filter(b=>b.id.slice(0,10)>=grens&&!b.pagina&&!stand(b).af), klaarOud=oud.filter(b=>!half.includes(b)), vak=(t,L,f,op)=>L.length?`<details class="day lijst" ${op?"open":""}><summary><span><b>${t}</b></span><span class="soft">${L.length}</span></summary>${L.map(f).join("")}</details>`:"";
-    o+=vak("Не закончено",half,b=>regel(b,R.named(b.id)),!held)+vak("Следующие дни",later,b=>regel(b,R.named(b.id)))+vak("Прошлые дни",klaarOud,b=>regel(b,R.named(b.id)));
-    o+=`<details class="log"><summary>Результаты по дням</summary>${await R.journal(j,false)||`<p class="soft">Здесь появятся результаты заданий и проверок. Они хранятся на этом устройстве, в этом браузере.</p>`}<div class="go"><button type="button" id="send">Отправить результаты</button></div><p class="soft small" id="hint" role="status">В ссылке будут результаты за две недели.</p></details>${key&&R.postAan()?`<p class="soft small" id="post" role="status"></p>`:""}`;
-    app.innerHTML=o; const st=document.getElementById("start"), ws=document.getElementById("wissel"); if(st&&key) st.addEventListener("click",()=>R.begin()); if(ws) ws.onclick=()=>{ const V=R.read(VOLG,{}), eerst=document.querySelector(".held").dataset.vak; V.n=(V.n||0)+1; for(let k=0;k<8;k++){ const L=R.meng(nu.filter(s=>!s.af),vandaag+"/"+V.n).sort((a,b)=>(b.op>0)-(a.op>0)); if(L[0].vak!==eerst) break; V.n++ } R.write(VOLG,V); boot() }; document.getElementById("send").onclick=()=>R.share(s=>{document.getElementById("hint").textContent=s});
-    const P=document.getElementById("post"); if(P){ const r=await R.stuur(), t=R.postTijd(), w=t?`${R.named(R.dayOf(t)).replace(/^./,c=>c.toLowerCase())}, ${R.hm(t)}`:""; P.textContent="Результаты и время занятий приходят взрослым сами. "+(r==="fout"?"Сейчас не отправилось, повторим при следующем открытии.":t?`Последняя отправка: ${w}.`:"Отправлять пока нечего.") }
-  }catch(e){ app.innerHTML=`<h1>Не открылось</h1><p>${e&&e.name==="OperationError"?"Ссылка неполная: ключ не подошёл. Попроси её ещё раз.":"Проверь интернет и обнови страницу."}</p>` }
+    o+=vak("Nog niet klaar",half,b=>regel(b,R.named(b.id)),!held)+vak("Volgende dagen",later,b=>regel(b,R.named(b.id)))+vak("Vorige dagen",klaarOud,b=>regel(b,R.named(b.id)));
+    o+=`<details class="log"><summary>Resultaten per dag</summary>${await R.journal(j,false)||`<p class="soft">Hier komen de resultaten van je opdrachten en toetsen. Ze staan alleen op dit toestel.</p>`}<div class="go"><button type="button" id="send">Deel je resultaten</button></div><p class="soft small" id="hint" role="status">In de link staan de resultaten van twee weken.</p></details>${key&&R.postAan()?`<p class="soft small" id="post" role="status"></p>`:""}</div></div>`;
+    app.innerHTML=o; if(kal) KAL.bind(); const st=document.getElementById("start"), ws=document.getElementById("wissel"); if(st&&key) st.addEventListener("click",()=>R.begin()); if(ws) ws.onclick=()=>{ const V=R.read(VOLG,{}), eerst=document.querySelector(".held").dataset.vak; V.n=(V.n||0)+1; for(let k=0;k<8;k++){ const L=R.meng(nu.filter(s=>!s.af),vandaag+"/"+V.n).sort((a,b)=>(b.op>0)-(a.op>0)); if(L[0].vak!==eerst) break; V.n++ } R.write(VOLG,V); boot() }; document.getElementById("send").onclick=()=>R.share(s=>{document.getElementById("hint").textContent=s});
+    const P=document.getElementById("post"); if(P){ const r=await R.stuur(), t=R.postTijd(), w=t?`${R.named(R.dayOf(t)).replace(/^./,c=>c.toLowerCase())}, ${R.hm(t)}`:""; P.textContent="Je ouders krijgen je resultaten en je tijd. "+(r==="fout"?"Dat is nu niet gelukt. We proberen het later opnieuw.":t?`Laatste keer: ${w}.`:"Er is nog niets klaar.") }
+  }catch(e){ app.innerHTML=`<h1>Dat is niet gelukt</h1><p>${e&&e.name==="OperationError"?"De link is niet volledig. Vraag de link opnieuw aan je ouders.":"Controleer het internet en open de pagina opnieuw."}</p>` }
 }
 addEventListener("les",boot); addEventListener("hashchange",()=>location.reload()); addEventListener("pageshow",e=>{if(e.persisted)boot()}); boot();
 </script>
