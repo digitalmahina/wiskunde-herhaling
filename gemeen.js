@@ -168,22 +168,25 @@ const R=(()=>{
   // ---------- журнал ----------
   // {d:{блок:{тема:[попытка]}}, r:[проверка], w:"отметки математики 21 декабря"}; попытка {t,n,of,n2,w:[[место,ответ]]}
   const marks=s=>{const p=String(s||"").split("."); if(p.length!==8) return []; return p.map((q,i)=>{const k=/^([gyr])([0-9a-z]{1,7})$/.exec(q);return k?{i,c:k[1],t:parseInt(k[2],36)}:null}).filter(Boolean)};
-  function local(){ let w=""; try{w=localStorage.getItem(WISK)||""}catch(e){} return {d:read(DAGEN,{}),r:read(TOETS,{runs:[]}).runs||[],w,T:read(TIJD,{})} }
+  // «Vul de zinnen aan» (zinnen.html): на устройстве все ответы, отправляется последний на каждое предложение: [номер, минута, оценка, что написано]
+  const WOORDEN="woorden-v1", WCODE=["nee","her","sp","ok"], WID=/^(wi|nl|fr)\|[^|]{1,90}\|\d{1,2}\|[WD]$/;
+  const woordenKort=()=>Object.entries(read(WOORDEN,{})).flatMap(([i,L])=>{ const a=Array.isArray(L)&&L[L.length-1]; return a&&WID.test(i)&&WCODE.includes(a[1])?[[i,Math.floor(a[0]/60000),WCODE.indexOf(a[1]),a[1]==="ok"?"":String(a[2]||"").slice(0,80)]]:[] });
+  function local(){ let w=""; try{w=localStorage.getItem(WISK)||""}catch(e){} return {d:read(DAGEN,{}),r:read(TOETS,{runs:[]}).runs||[],w,T:read(TIJD,{}),q:woordenKort()} }
   function pack(j,tijd){ // tijd: добавить время. В ссылку «Отправить результаты» оно не входит
     const from=now()-14*1440, d={}; for(const b in j.d) for(const t in j.d[b]){const A=j.d[b][t].filter(a=>a.t>=from), D=A.map(a=>dayOf(a.t)), L=A.filter((a,i)=>D.indexOf(D[i])===i||D.lastIndexOf(D[i])===i).slice(-6); // первая и последняя попытка дня
       if(L.length)(d[b]=d[b]||{})[t]=L.map(a=>[a.t,a.n,a.of,a.n2??-1,a.w||[]])}
     const r=j.r.filter(x=>x.t>=from).slice(-40).map(x=>[x.b,x.t,x.m,x.a.map(a=>[a.id,a.res,a.sure,a.res===2?[]:a.g,...(tijd&&a.s>=0?[a.s]:[])])]); // верные ответы не пересылаем: они есть в банке
     if(!tijd) return b64(JSON.stringify([1,d,r,j.w]));
     const z={}, van=dayOf(from), R0=Math.round; for(const k in j.T||{}) if(k>=van){ const D=j.T[k]; z[k]=[Object.entries(D.s).map(([p,[a,b]])=>[p,R0(a),R0(b)]),Object.entries(D.v).map(([p,[a,m]])=>[p,R0(a),m]),D.w.map(R0)] }
-    return b64(JSON.stringify([1,d,r,j.w,z]));
+    return b64(JSON.stringify([1,d,r,j.w,z,(j.q||[]).filter(x=>x[1]>=from)]));
   }
   function unpack(s){ try{
-    const [v,d,r,w,z]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
+    const [v,d,r,w,z,q]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, D={};
     for(const b in d){ if(!isId(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,240)])} }) }
     const Rr=r.slice(0,60).map(([b,t,m,a])=>{ if(!isId(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g,s])=>({...(int(s,3600)&&s>=0?{s}:{}),id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,240)):[]}))} });
     const T={}; for(const k of Object.keys(z||{}).slice(0,20)){ const [S,V,W]=z[k]; if(!/^\d{4}-\d\d-\d\d$/.test(k)||!W.every(x=>int(x,86400)&&x>=0)) throw 0; const D=T[k]={s:{},v:{},w:W.slice(0,3)};
       for(const [p,a,b] of S.slice(0,99)) if(PLEK.test(p)&&int(a,86400)&&int(b,86400)) D.s[p]=[a,b]; for(const [p,a,m] of V.slice(0,99)) if(FILM.test(p)&&int(a,86400)&&int(m,1048575)) D.v[p]=[a,m] }
-    return {d:D,r:Rr,w:String(w||"").slice(0,120),T} }catch(e){return null} }
+    return {d:D,r:Rr,w:String(w||"").slice(0,120),T,q:(Array.isArray(q)?q:[]).slice(0,1500).filter(x=>Array.isArray(x)&&WID.test(x[0])&&int(x[1],1e8)&&x[1]>0&&int(x[2],3)&&x[2]>=0).map(x=>[x[0],x[1],x[2],String(x[3]||"").slice(0,80)])} }catch(e){return null} }
 
   // ---------- время ----------
   // {день:{s:{место:[активно,пауза]}, v:{"блок~тема":[секунды,доли]}, w:[уходы,секунды,секунды на YouTube по ссылке]}}, всё в секундах.
@@ -291,7 +294,7 @@ const R=(()=>{
   const u8=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)), b8=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   const pas=async(k,w)=>b8(await crypto.subtle.sign("HMAC",await crypto.subtle.importKey("raw",u8(k),{name:"HMAC",hash:"SHA-256"},false,["sign"]),new TextEncoder().encode(w)));
   const slot=async(priv,pub,use)=>crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:new TextEncoder().encode("herhaling post v1")},await crypto.subtle.importKey("raw",await crypto.subtle.deriveBits({name:"ECDH",public:pub},priv,256),"HKDF",false,["deriveKey"]),{name:"AES-GCM",length:256},false,[use]);
-  const leeg=j=>!Object.values(j.T||{}).some(D=>Object.keys(D.v).length||Object.keys(D.s).some(p=>p!=="l"))&&!j.r.length&&!marks(j.w).length&&!Object.values(j.d).some(b=>Object.values(b).some(A=>A.length));
+  const leeg=j=>!(j.q||[]).length&&!Object.values(j.T||{}).some(D=>Object.keys(D.v).length||Object.keys(D.s).some(p=>p!=="l"))&&!j.r.length&&!marks(j.w).length&&!Object.values(j.d).some(b=>Object.values(b).some(A=>A.length));
   const toestel=()=>{ const st=read(PK,{}); if(!/^[\w-]{16}$/.test(st.id||"")){ st.id=b8(crypto.getRandomValues(new Uint8Array(12))); write(PK,st) } return st.id }; // случайный номер устройства, без имени
   let bezig=null, nogEens=false;
   // Ответ: "uit" – отправка выключена, "leeg" – нечего слать, "al" – уже отправлено, "ok", "fout" – не вышло, повторится при следующем открытии.
@@ -299,7 +302,7 @@ const R=(()=>{
   async function stuurNu(){
     const s=await getKey(); if(!POST.url||!s) return "uit"; const L=local(), p=pack(L,true), j=unpack(p); if(!j||leeg(j)) return "leeg";
     const st=read(PK,{}), h=b8(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(p))); if(st.h===h) return "al";
-    const hr=pack(L).length+"."+L.r.length; if(st.hr===hr&&Date.now()-(st.ms||0)<180000) return "al"; // изменилось только время: не чаще раза в три минуты
+    const hr=pack(L).length+"."+L.r.length+"."+L.q.length+"."+L.q.reduce((n,x)=>n+4*x[1]+x[2],0); if(st.hr===hr&&Date.now()-(st.ms||0)<180000) return "al"; // изменилось только время: не чаще раза в три минуты
     st.id=toestel();
     const e=await crypto.subtle.generateKey(CURVE,true,["deriveBits"]), pub=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:POST.x,y:POST.y},CURVE,false,[]), iv=crypto.getRandomValues(new Uint8Array(12));
     const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},await slot(e.privateKey,pub,"encrypt"),new TextEncoder().encode(p));
@@ -317,9 +320,10 @@ const R=(()=>{
   // Telegram: GET – подключён ли, POST код – найти чат, где этот код написали боту, DELETE – отключить.
   async function tg(d,method,code){ const r=await fetch(POST.url+"/tg",{method,headers:{authorization:"Bearer "+await pas(d,"lees v1")},...(code?{body:code}:{})}); if(!r.ok) throw new Error("net"); return r.json() }
   async function wis(d){ const r=await fetch(POST.url+"/r",{method:"DELETE",headers:{authorization:"Bearer "+await pas(d,"lees v1")}}); if(!r.ok) throw new Error("net"); return +await r.text() }
-  function voeg(L){ const r=new Map(), D={}; let w=""; for(const j of L){ for(const x of j.r) r.set(x.b+x.t+x.m,x); if(marks(j.w).length>=marks(w).length) w=j.w;
+  function voeg(L){ const r=new Map(), D={}, Q=new Map(); let w=""; for(const j of L){ for(const x of j.q||[]) if(!Q.has(x[0])||Q.get(x[0])[1]<=x[1]) Q.set(x[0],x); // предложения: последний ответ со всех устройств
+      for(const x of j.r) r.set(x.b+x.t+x.m,x); if(marks(j.w).length>=marks(w).length) w=j.w;
       for(const b in j.d) for(const t in j.d[b]) for(const a of j.d[b][t]) ((D[b]=D[b]||{})[t]=D[b][t]||new Map()).set(a.t,a) }
-    const d={}; for(const b in D){ d[b]={}; for(const t in D[b]) d[b][t]=[...D[b][t].values()].sort((x,y)=>x.t-y.t) } return {d,r:[...r.values()].sort((x,y)=>x.t-y.t),w} }
+    const d={}; for(const b in D){ d[b]={}; for(const t in D[b]) d[b][t]=[...D[b][t].values()].sort((x,y)=>x.t-y.t) } return {d,r:[...r.values()].sort((x,y)=>x.t-y.t),w,q:[...Q.values()]} }
   if(typeof document==="object"&&document.addEventListener){ setInterval(tel,1000); addEventListener("message",vanFilm); document.addEventListener("visibilitychange",zicht); addEventListener("pagehide",bewaar);
     for(const e of ["pointerdown","keydown","input","wheel","touchmove","scroll"]) addEventListener(e,()=>{inp=Date.now()},{passive:true,capture:true});
     document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("a"); if(!a) return; if(/^https:\/\/www\.youtube\.com\/watch/.test(a.href)) naarFilm=true; else if(a.origin===location.origin&&!a.target){ binnen=true; setTimeout(()=>{binnen=false},4000) } },true);

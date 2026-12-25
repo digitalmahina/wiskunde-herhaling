@@ -43,7 +43,7 @@ ul{list-style:none;margin:0;padding:0}.card ul{margin:-10px 0}li{padding:10px 0;
 </head>
 <body>
 <main id="m"><p class="s">Wacht even…</p></main>
-<script src="gemeen.js?v=14"></script>
+<script src="gemeen.js?v=15"></script>
 <script>
 "use strict";
 /* los bestand: de zinnen staan in de pagina; op de site: gecodeerd bestand, sleutel uit gemeen.js */
@@ -52,6 +52,7 @@ const VAK={wi:"Wiskunde",nl:"Nederlands",fr:"Frans"},RONDE=8,KEY="woorden-v1";
 let vak="wi",S={};
 try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
 const bewaar=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const stuur=()=>{if(SITE)R.stuur()}; // на сайте: отправить взрослым, зашифровано
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const meng=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /* zinnen: *woord* = het woord zelf (W), ~sleutel~ = een woord uit de uitleg (D) */
@@ -133,7 +134,7 @@ function kiesRonde(t){
   for(let n=0;uit.length<RONDE&&kans.some(k=>k[n]);n++)uit.push(...meng(kans.map(k=>k[n]).filter(Boolean)).sort((a,b)=>punt(a)-punt(b)).slice(0,RONDE-uit.length));
   return meng(uit)}
 
-function ronde(t){const L=kiesRonde(t);if(!L.length)return begin();const N=L.length,R=[];let n=0;
+function ronde(t){const L=kiesRonde(t);if(!L.length)return begin();const N=L.length,U=[];let n=0;
   const verder=()=>{n++;n<L.length?toon():klaar()};
   function toon(){const e=L[n],weer=n>=N,v=e.w.v,h=e.z[1];let fase="schrijf",actief=null;
     M.innerHTML=`<div class="kop"><button id="stop">Stop</button><div class="balk"><i style="width:${100*n/L.length}%"></i></div><span>${n+1} van ${L.length}</span></div>
@@ -146,11 +147,11 @@ function ronde(t){const L=kiesRonde(t);if(!L.length)return begin();const N=L.len
     I.forEach((x,i)=>{x.onfocus=()=>actief=x;x.oninput=()=>{x.style.width=Math.max(9,x.value.length+3)+"ch"};
       x.onkeydown=ev=>{if(ev.key!="Enter")return;ev.preventDefault();const leeg=I.slice(i+1).find(y=>!y.value.trim()&&!y.disabled);leeg?leeg.focus():kijk()}});
     M.querySelectorAll(".tekens button").forEach(b=>{b.onpointerdown=ev=>ev.preventDefault();b.onclick=()=>{const x=actief||I[0];if(x.disabled)return;const p=x.selectionStart??x.value.length;x.setRangeText(b.textContent,p,x.selectionEnd??p,"end");x.focus();x.oninput()}});
-    M.querySelector("#stop").onclick=begin;M.querySelector("#na").onclick=kijk;M.querySelector("#nw").onclick=()=>oordeel(true);
+    M.querySelector("#stop").onclick=()=>{begin();stuur()};M.querySelector("#na").onclick=kijk;M.querySelector("#nw").onclick=()=>oordeel(true);
     I[0].focus({preventScroll:true});scrollTo(0,0);
     const volgende=(tekst="Volgende")=>{M.querySelector(".tekens").hidden=true;act.innerHTML=`<button class="h" id="vg">${tekst}</button>`;const b=act.firstChild;b.onclick=verder;return b};
     const bron=()=>`<p class="s">${esc(e.z[2])}</p>`;
-    function noteer(c,typ){if(!weer){(S[e.id]=S[e.id]||[]).push([Date.now(),c,typ]);bewaar();R.push([e,c]);if(c=="her"||c=="nee")L.push(e)}}
+    function noteer(c,typ){if(!weer){(S[e.id]=S[e.id]||[]).push([Date.now(),c,typ]);bewaar();U.push([e,c]);if(c=="her"||c=="nee")L.push(e)}}
     function kijk(){if(fase=="over")return over();if(fase!="schrijf")return;const leeg=I.find(x=>!x.value.trim());if(leeg&&I.every(x=>!x.value.trim())){leeg.focus();return}oordeel(false)}
     function oordeel(weetNiet){fase="kies";const T=I.map(x=>x.value.trim());let A=e.a.slice();
       /* "passer en liniaal" mag ook "liniaal en passer" zijn */
@@ -184,9 +185,9 @@ function ronde(t){const L=kiesRonde(t);if(!L.length)return begin();const N=L.len
       const nog=open.find(x=>!x.disabled);if(nog){nog.focus();nog.select();return}
       fase="klaar";uit.innerHTML=`<div class="uit goed"><p><b>Juist.</b></p>${bron()}</div>`;volgende().focus()}
   }
-  function klaar(){const deel=(c,kop)=>{const X=R.filter(r=>c.includes(r[1]));return X.length?`<h2>${kop}: ${X.length}</h2><div class="card"><ul>${X.map(([e])=>`<li><div class="zin" style="font-size:18px;line-height:1.5"${taal(e.w.v)}>${vol(e)}</div>${e.z[1]?`<span class="s">${esc(e.z[1])}</span>`:""}</li>`).join("")}</ul></div>`:""};
+  function klaar(){const deel=(c,kop)=>{const X=U.filter(r=>c.includes(r[1]));return X.length?`<h2>${kop}: ${X.length}</h2><div class="card"><ul>${X.map(([e])=>`<li><div class="zin" style="font-size:18px;line-height:1.5"${taal(e.w.v)}>${vol(e)}</div>${e.z[1]?`<span class="s">${esc(e.z[1])}</span>`:""}</li>`).join("")}</ul></div>`:""};
     M.innerHTML=`<h1>Klaar!</h1>${deel(["her","nee"],"Nog leren")}${deel(["sp"],"Let op de spelling")}${deel(["ok"],"Dat ken je")}<div class="rij"><button class="h" id="nog">Nog een ronde</button><button id="weg">Terug</button></div>`;
-    M.querySelector("#nog").onclick=()=>ronde(t);M.querySelector("#weg").onclick=begin;scrollTo(0,0)}
+    M.querySelector("#nog").onclick=()=>ronde(t);M.querySelector("#weg").onclick=begin;scrollTo(0,0);stuur()}
   toon()}
 
 /* для взрослых */
@@ -206,7 +207,7 @@ function ouders(){document.body.dataset.v="wi";
       html+=`<li><b lang="${v=="fr"?"fr":"nl"}">${esc(o.w.w)}</b> – ${esc(o.w.ru)}<br>${o.k.map(([k,c])=>`<span class="lab l-${c}">${kop[v][k]}: ${LAB[c]}</span>`).join("")}${kan(o.w).filter(k=>!o.k.some(x=>x[0]==k)).map(k=>`<br><span class="s">${kop[v][k]}: ещё не спрашивали</span>`).join("")}${mis.map(m=>`<br><span class="s">${esc(m)}</span>`).join("")}</li>`;
       if(o.r<3)tekst+=`- ${o.w.w} (${o.w.ru}): ${o.k.map(([k,c])=>`${kop[v][k]} – ${LAB[c]}`).join("; ")}${mis.length?". "+mis.join("; "):""}\n`}
     html+="</ul></div>"}
-  M.innerHTML=`<div lang="ru"><h1>Что он знает, а что нет</h1><p class="s">Считается последний ответ на каждое предложение. Ответы хранятся только на этом устройстве, в этом браузере. Переводы на русский сделаны не школой.</p>${html}<div class="rij"><button class="h" id="kop"${tekst?"":" disabled"}>Скопировать итог</button><button id="weg">К заданиям</button></div>${SITE?"":`<p class="voet"><button id="wis"${tekst?"":" disabled"}>Стереть все ответы</button></p>`}</div>`;
+  M.innerHTML=`<div lang="ru"><h1>Что он знает, а что нет</h1><p class="s">Считается последний ответ на каждое предложение. ${SITE?"Здесь ответы этого устройства. Они приходят и на страницу для взрослых, зашифрованными.":"Ответы хранятся только на этом устройстве, в этом браузере."} Переводы на русский сделаны не школой.</p>${html}<div class="rij"><button class="h" id="kop"${tekst?"":" disabled"}>Скопировать итог</button><button id="weg">К заданиям</button></div>${SITE?"":`<p class="voet"><button id="wis"${tekst?"":" disabled"}>Стереть все ответы</button></p>`}</div>`;
   M.querySelector("#weg").onclick=begin;
   const k=M.querySelector("#kop");k.onclick=async()=>{try{await navigator.clipboard.writeText(tekst)}catch(e){const a=document.createElement("textarea");a.value=tekst;document.body.append(a);a.select();document.execCommand("copy");a.remove()}k.textContent="Скопировано"};
   const w=M.querySelector("#wis");if(w)w.onclick=()=>{if(w.dataset.z){S={};bewaar();ouders()}else{w.dataset.z=1;w.textContent="Точно стереть? Вернуть будет нельзя"}};
