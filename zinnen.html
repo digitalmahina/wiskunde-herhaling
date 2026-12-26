@@ -44,7 +44,7 @@ ul{list-style:none;margin:0;padding:0}.card ul{margin:-10px 0}li{padding:10px 0;
 </head>
 <body>
 <main id="m"><p class="s">Wacht even…</p></main>
-<script src="gemeen.js?v=17"></script>
+<script src="gemeen.js?v=18"></script>
 <script>
 "use strict";
 /* los bestand: de zinnen staan in de pagina; op de site: gecodeerd bestand, sleutel uit gemeen.js */
@@ -151,7 +151,7 @@ function ronde(t,lijst){const dag=t==-2,L=lijst||kiesRonde(t);if(!L.length)retur
      <div class="card"><p class="s">${dag?VAK[v]+". ":""}${weer?"Nog een keer. ":""}${e.a.length>1?"Schrijf de juiste woorden.":"Schrijf het juiste woord."}</p>
      <div class="zin"${taal(v)}>${los(e)?`<div lang="nl">${esc(h)} →</div>`:""}${zin(e,i=>`<input data-i="${i}" aria-label="${v=="fr"?"mot":"woord"} ${i+1}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="${i<e.a.length-1?"next":"done"}">`)}</div>
      ${h&&!los(e)?`<p class="hint">${v=="nl"&&e.w.sw?"Betekenis: ":""}${esc(h)}</p>`:""}
-     <div class="tekens">${(v=="fr"?"éèêëàçîïœ":"éëê").split("").map(c=>`<button type="button" tabindex="-1">${c}</button>`).join("")}</div>
+     <div class="tekens">${(v=="fr"?"éèêëàâçîïôùûœ":"éëêï").split("").map(c=>`<button type="button" tabindex="-1">${c}</button>`).join("")}</div>
      <div id="act" class="rij"><button class="h" id="na">Kijk na</button><button id="nw">Ik weet het niet</button></div></div><div id="uit" aria-live="polite"></div>`;
     const I=[...M.querySelectorAll(".zin input")],uit=M.querySelector("#uit"),act=M.querySelector("#act");
     I.forEach((x,i)=>{x.onfocus=()=>actief=x;x.oninput=()=>{x.style.width=Math.max(9,x.value.length+3)+"ch"};

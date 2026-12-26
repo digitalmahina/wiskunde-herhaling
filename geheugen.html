@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Grafiek van je geheugen</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a3f8f'/%3E%3Cpath d='M6 8c3 12 9 15 20 16' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="stijl.css?v=4">
+<link rel="stylesheet" href="stijl.css?v=5">
 <style>
 :root{--s1:#4a52c8;--s2:#c2571a}
 @media (prefers-color-scheme:dark){:root{--s1:#8088ea;--s2:#d9773a}}
@@ -26,7 +26,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;c
 </head>
 <body>
 <main id="app"><p class="soft">Wacht even…</p></main>
-<script src="gemeen.js?v=17"></script>
+<script src="gemeen.js?v=18"></script>
 <script>
 const app=document.getElementById("app"), {esc,meerv,nice,dn,dd,curve,recall,mean,wmean,due,planned,sessie}=R, VAK=R.VAK;
 const pc=v=>Math.round(v*100), vr=n=>`${n} ${meerv(n,"onderdeel","onderdelen")}`, zd=n=>`${n} ${meerv(n,"opdracht","opdrachten")}`, dag=n=>`${n} ${meerv(n,"dag","dagen")}`, AHEAD=21;

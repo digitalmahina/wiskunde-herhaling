@@ -47,7 +47,7 @@ sup,sub{font-size:.68em;line-height:0}
 .num input{font:inherit;font-size:20px;width:112px;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 12px}
 .num button{min-width:48px;padding:6px}
 .vert{display:block;font-weight:400;font-size:15px;line-height:1.35;color:var(--soft);margin-top:3px}
-.tekens{display:flex;gap:6px;margin-top:6px;grid-column:1/-1} .tekens button{flex:1 1 0;max-width:64px;min-height:44px;padding:0;font-size:20px}
+.tekens{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;grid-column:1/-1} .tekens button{flex:none;width:44px;min-width:0;min-height:44px;padding:0;font-size:20px}
 .txt{font:inherit;font-size:19px;width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 12px}
 label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38%) 1fr;gap:10px;align-items:center} .kort .lab{margin:0}
 .kop{font-size:15px;color:var(--soft);margin:0 0 6px} .kop.o,.kop.p{font-weight:700} .kop.o{color:var(--o)} .kop.p{color:var(--p)} p.lab+.kop{margin-top:-2px}
@@ -71,7 +71,7 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 </head>
 <body>
 <main id="app"><p class="soft">Wacht even…</p></main>
-<script src="gemeen.js?v=17"></script>
+<script src="gemeen.js?v=18"></script>
 <script>
 const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run"; // расписание повторений считает gemeen.js
 const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -257,7 +257,7 @@ async function send(L){
   if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:"Resultaat",text,url});return}catch(e){if(e.name==="AbortError")return}}
   try{await navigator.clipboard.writeText(url);document.getElementById("hint").textContent="Je hebt nu een kopie van de link."}catch(e){prompt("Neem deze link over:",url)}
 }
-R.tekens(app,()=>app.dataset.vak==="fr");
+R.tekens(app,()=>app.dataset.vak in R.LETTERS&&app.dataset.vak);
 app.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
   if(d.o!==undefined){ const i=+d.r, type=app.dataset.type;

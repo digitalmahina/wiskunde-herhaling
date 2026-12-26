@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Films en opdrachten</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6672'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="stijl.css?v=4">
+<link rel="stylesheet" href="stijl.css?v=5">
 <style>
 body[data-vak=nl]{--act:#0b6672;--pick:#dcf0f2}
 body[data-vak=fr]{--act:#7c3a86;--pick:#f4e2f6}
@@ -57,7 +57,7 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <body class="barred">
 <main id="app"><p class="soft">Wacht even…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Resultaten</a></div></div>
-<script src="gemeen.js?v=17"></script>
+<script src="gemeen.js?v=18"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
 let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(), gelezen=new Set(); // seen: ролик уже включали, gelezen: теорию открывали – теперь главное следующий шаг
@@ -146,7 +146,7 @@ function check(){
   renderWork(); paint(); const h=document.getElementById("regel"); if(h) h.scrollIntoView({block:"center",behavior:"smooth"});
 }
 const set=(i,v)=>{const d=draft(open); d.g[i]=v; keep(open,d); if(armed){armed=0;document.getElementById("hint").textContent=""}};
-R.tekens(app,()=>!!meta&&meta.vak==="fr");
+R.tekens(app,()=>!!meta&&meta.vak in R.LETTERS&&meta.vak);
 app.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b||b.disabled) return; const D=b.dataset, item=b.closest(".item"), th=item?+item.dataset.th:0;
   if("play" in D){ seen.add(th); if(open===th) closeWork(); paint(); const t=meta.themas.find(x=>x.id===th), s=item.querySelector(".screen"); document.querySelectorAll(".screen").forEach(x=>x.innerHTML="");

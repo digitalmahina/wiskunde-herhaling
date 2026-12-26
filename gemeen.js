@@ -25,12 +25,15 @@ const R=(()=>{
   // ошибка только в знаках над буквами: etes вместо êtes
   const kaal=s=>norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g,""), bijna=(v,g)=>!v.mark&&!v.soort&&!v.opties&&!!g&&v.ok.some(o=>kaal(o)===kaal(g));
   // французские буквы под полем, в котором сейчас пишут
-  function tekens(root,aan){ // aan: false, true – французские буквы, строка – эти знаки
-    const FR=["é","è","ê","ç","à"].map(c=>[c,c]);
-    root.addEventListener("focusin",e=>{ const i=e.target; if(!["INPUT","TEXTAREA"].includes(i.tagName)||i.disabled||i.inputMode==="decimal") return; const a=i.dataset.tek||aan(i); if(!a) return; const T=a===true?FR:[...a].map(c=>[c,({"°":"graden","ℕ":"natuurlijke getallen","ℤ":"gehele getallen"})[c]||c]); const n=i.nextElementSibling; if(n&&n.className==="tekens") return;
-      root.querySelectorAll(".tekens").forEach(x=>x.remove()); const d=document.createElement("div"); d.className="tekens"; d.innerHTML=T.map(([c,t])=>`<button type="button" tabindex="-1" aria-label="${t}">${c}</button>`).join(""); i.after(d) });
+  // Буквы, которых нет на клавиатуре. Тот же список стоит в «Словарь/скрипты/pagina.html»; сборки проверяют, что в нём есть все буквы ответов.
+  const LETTERS={fr:"éèêëàâçîïôùûœ",nl:"éëêï"};
+  function tekens(root,aan){ // aan: нет, предмет (fr, nl) или сами знаки
+    // узкое поле рядом с подписью (.short) или в двух колонках (.two): буквы во всю ширину под строкой
+    const naast=i=>{ const s=i.closest(".short"), c=i.closest(".two>*"); return s?s.lastElementChild:c?([...c.parentElement.children].indexOf(c)%2?c:c.nextElementSibling||c):i };
+    root.addEventListener("focusin",e=>{ const i=e.target; if(!["INPUT","TEXTAREA"].includes(i.tagName)||i.disabled||i.inputMode==="decimal") return; const a=i.dataset.tek||aan(i); if(!a) return; const T=[...(LETTERS[a]||a)].map(c=>[c,({"°":"graden","ℕ":"natuurlijke getallen","ℤ":"gehele getallen"})[c]||c]); if([...root.querySelectorAll(".tekens")].some(d=>d.veld===i)) return;
+      root.querySelectorAll(".tekens").forEach(x=>x.remove()); const d=document.createElement("div"); d.className="tekens"; d.veld=i; d.innerHTML=T.map(([c,t])=>`<button type="button" tabindex="-1" aria-label="${t}">${c}</button>`).join(""); naast(i).after(d) });
     root.addEventListener("mousedown",e=>{ if(e.target.closest(".tekens")) e.preventDefault() });
-    root.addEventListener("click",e=>{ const b=e.target.closest(".tekens button"); if(!b) return; e.stopImmediatePropagation(); const i=b.parentElement.previousElementSibling; i.focus(); i.setRangeText(b.textContent,i.selectionStart,i.selectionEnd,"end"); i.dispatchEvent(new Event("input",{bubbles:true})) },true);
+    root.addEventListener("click",e=>{ const b=e.target.closest(".tekens button"); if(!b) return; e.stopImmediatePropagation(); const i=b.parentElement.veld; i.focus(); i.setRangeText(b.textContent,i.selectionStart,i.selectionEnd,"end"); i.dispatchEvent(new Event("input",{bubbles:true})) },true);
   }
 
   // ---------- банк ----------
@@ -374,5 +377,5 @@ const R=(()=>{
     for(const e of ["pointerdown","keydown","input","wheel","touchmove","scroll"]) addEventListener(e,()=>{inp=Date.now()},{passive:true,capture:true});
     document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("a"); if(!a) return; if(/^https:\/\/www\.youtube\.com\/watch/.test(a.href)) naarFilm=true; else if(a.origin===location.origin&&!a.target){ binnen=true; setTimeout(()=>{binnen=false},4000) } },true);
     addEventListener("load",()=>{ setTimeout(stuur,1200); getKey().then(async s=>{ if(s&&tijdAan){ sein=[await pas(s.k,"schrijf v1"),toestel()].join("."); for(const x of seinen.splice(0)) meld(...x); zend() } if(!document.hidden) terug(); teken() }) }); addEventListener("online",()=>{ stuur(); zend() }) }
-  return {NIEUW,nieuwStand,nieuwVandaag,woordKey,woordGeheugen,woordLijst,woordPlan,woordenVandaag,stevig,STEVIG,RONDEW,zeg,inRu,meerv,begin,eind,les,WACHT,tg,klaar,plat,foutRij,foutTekst,gezien,plek,kijk,sec:()=>sec,geenTijd:()=>{tijdAan=false; const b=document.getElementById("les"); if(b) b.remove()},stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,beste,verschil,ontbreekt,rijenVan3,gelijkheden,meng,PAPIER,foutVak,percent,local,pack,unpack,journal,share,marks};
+  return {LETTERS,NIEUW,nieuwStand,nieuwVandaag,woordKey,woordGeheugen,woordLijst,woordPlan,woordenVandaag,stevig,STEVIG,RONDEW,zeg,inRu,meerv,begin,eind,les,WACHT,tg,klaar,plat,foutRij,foutTekst,gezien,plek,kijk,sec:()=>sec,geenTijd:()=>{tijdAan=false; const b=document.getElementById("les"); if(b) b.remove()},stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,beste,verschil,ontbreekt,rijenVan3,gelijkheden,meng,PAPIER,foutVak,percent,local,pack,unpack,journal,share,marks};
 })();
