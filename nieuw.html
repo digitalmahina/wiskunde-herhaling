@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Nieuw</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23566500'/%3E%3Cpath d='M16 8v16M8 16h16' fill='none' stroke='white' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="stijl.css?v=4">
+<style>
+[data-vak=nl]{--act:#0b6672;--pick:#dcf0f2} [data-vak=fr]{--act:#7c3a86;--pick:#f4e2f6}
+@media (prefers-color-scheme:dark){[data-vak=nl]{--act:#86d9e3;--pick:#1f4750} [data-vak=fr]{--act:#e3b0ec;--pick:#4a2c54}}
+main{max-width:620px}
+.vaknaam{color:var(--act);font-weight:700;margin:22px 0 0} .vaknaam+h1{margin-top:2px}
+.deel{margin:26px 0 0;scroll-margin-top:60px} .deel h2{font-size:17px;margin:0 0 6px;color:var(--act)} .deel li{margin:4px 0} .deel ol{padding-left:24px;margin:10px 0}
+.regels{background:var(--pick);border-radius:16px;padding:14px 16px} .regels p{margin:0} .regels p+p{margin-top:10px} .regels .bron{font-size:14px;color:var(--soft)}
+.zin{display:flex;flex-wrap:wrap;gap:6px;font-size:20px;line-height:1.25;margin:14px 0 4px} .zin>*{padding:5px 9px;border-radius:9px;background:var(--card);border:1px solid var(--line);text-decoration:none} .zin b{background:var(--act);border-color:var(--act);color:var(--on-act)} .zin u{border:2px solid var(--act);padding:4px 8px} .nl{color:var(--soft);margin:0 0 14px}
+.groot{font-size:34px;letter-spacing:.06em;text-align:center;margin:14px 0;color:var(--soft)} .groot b{color:var(--act)}
+table{border-collapse:collapse;width:100%;margin:12px 0} th{text-align:left;font-size:15px;color:var(--soft);font-weight:400;padding:4px 10px 4px 0} td{border-top:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top} td b{color:var(--act)}
+.fig text{fill:currentColor;font-size:16px;stroke:none} .fig .klein{font-size:14px} .fig .actt{fill:var(--act)} .fig .roodt{fill:var(--r)} .fig .l{stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round} .fig .act{stroke:var(--act)} .fig .rood{stroke:var(--r)} .fig .dun{stroke-width:1.6} .fig .stip{stroke-width:2;stroke-dasharray:2 6;stroke:var(--soft)} .fig .r{stroke:var(--line);stroke-width:1} .fig .p{fill:currentColor} .fig .p.rood{fill:var(--r);stroke:none} .fig .vul{fill:var(--act)}
+.kop{display:flex;align-items:center;gap:12px;margin:16px 0 0} .balk{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden} .balk i{display:block;height:100%;background:var(--act);border-radius:4px}
+.vraag{font-size:21px;line-height:1.4;margin:18px 0 14px}
+.keuze{display:grid;gap:10px} .keuze button{text-align:left;font-size:19px;min-height:54px;background:var(--card)} .keuze .goed{border-color:var(--g);background:var(--g-bg);color:var(--g);font-weight:700;opacity:1} .keuze .fout{border-color:var(--r);background:var(--r-bg);color:var(--r);opacity:1} .keuze button:disabled{cursor:default}
+input{font:inherit;font-size:21px;width:100%;min-height:54px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px} input:focus{outline:3px solid var(--act);outline-offset:1px} input:disabled{opacity:1;-webkit-text-fill-color:currentColor}
+.uit{border-radius:14px;padding:12px 16px;margin:16px 0 0} .uit p{margin:0} .uit p+p{margin-top:6px} .uit.g{background:var(--g-bg)} .uit.r{background:var(--r-bg)} .uit>p:first-child{font-weight:700} .uit.g>p:first-child{color:var(--g)} .uit.r>p:first-child{color:var(--r)}
+.breed{width:100%;margin-top:18px;min-height:54px;font-size:19px} summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--act);text-decoration:underline;text-underline-offset:3px} .hulp{margin-top:20px}
+.lijst a{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:52px;padding:8px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none} .lijst small{display:block;color:var(--soft);font-size:14px}
+.terug{display:inline-flex;align-items:center;min-height:44px}
+</style>
+</head>
+<body>
+<main id="app"><p class="soft">Wacht even…</p></main>
+<script src="gemeen.js?v=17"></script>
+<script>
+// Одно новое понятие в день. Порядок: «Weet je nog?» по прошлым понятиям, объяснение по частям, три вопроса. Считается первый ответ.
+const app=document.getElementById("app"), {esc}=R, frL='lang="fr"'; let N;
+R.tekens(app,i=>i.dataset.fr==="1");
+const plat=h=>R.plat(h.replace(/<div class="fig">.*?<\/div>/gs," ").replace(/<br>/g," ")), nm=s=>R.norm(String(s).replace(/[−–‑]/g,"-").replace(/^\s*-\s+/,"-")).replace(/^(een|de|het) (?=\S)/,"");
+// верно и тогда, когда вместе с ответом переписано следующее слово предложения: «evenwijdige rechten»
+const staart=q=>{ const p=plat(q.v).split("…"); return p.length>1?(p[1].trim().split(/[\s.,(]/)[0]||""):"" };
+const goed=(q,g)=>q.o?g===q.ok:q.t.some(t=>nm(t)===nm(g)||(staart(q)&&nm(t+" "+staart(q))===nm(g))), antwoord=q=>q.o?q.ok:q.t[0].replace(/^-(?=\d)/,"−").replace(/'/g,"’");
+const dubbel=q=>!q.o&&nm(plat(q.w))===nm(q.t[0]); // het antwoord is de hele zin: niet twee keer tonen
+const bewaar=a=>R.write(R.NIEUW,[...R.read(R.NIEUW,[]),a].slice(-2000)), kop=u=>`<p class="vaknaam">Nieuw, ${R.VAK[u.vak]}</p><h1>${u.naam}</h1>`, terugL=`<a class="terug" href="./">Terug naar het begin</a>`;
+const regels=u=>`<div class="regels"${u.vak==="fr"&&u.regel.every(r=>/^(je|j’) /.test(r))?" "+frL:""}>${u.regel.map(r=>`<p>${r}</p>`).join("")}<p class="bron" lang="nl">Bron: ${esc(u.bron)}</p></div>`;
+const naarVoor=el=>{ const stil=matchMedia("(prefers-reduced-motion:reduce)").matches; el.scrollIntoView({behavior:stil?"auto":"smooth",block:"start"}) };
+
+// ---------- vragen ----------
+// L: [{q, na:(g,ok)=>…}], een fout antwoord komt op het einde nog één keer terug, maar telt dan niet meer
+function vragen(titel,L,hulp,klaar){ const W=L.map(x=>({...x,een:1})), n=L.length; let i=0;
+  const toon=()=>{ if(i>=W.length) return klaar(); const {q,vak,een}=W[i], fr=q.fr?" "+frL:""; if(vak) document.body.dataset.vak=vak; let af=false;
+    app.innerHTML=`<div class="kop"><b>${titel}</b><div class="balk"><i style="width:${100*i/W.length}%"></i></div><span class="soft">${i+1} van ${W.length}</span></div>${een?"":`<p class="soft">Nog één keer</p>`}
+      <div class="vraag" id="v">${q.v}</div>${q.o?`<div class="keuze" role="group" aria-labelledby="v"${fr}>${(een?q.o:R.meng(q.o,"x"+i)).map((o,k)=>`<button type="button" data-k="${esc(o)}">${esc(o)}</button>`).join("")}</div>`
+      :`<form><input id="in" aria-labelledby="v" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"${fr} ${q.fr?'data-fr="1"':""} ${q.tek?`data-tek="${q.tek}"`:""}><div class="go"><button class="main" id="kijk">Kijk na</button><button type="button" id="nee">Ik weet het niet</button></div></form>`}
+      <div id="uit" aria-live="polite"></div>${hulp?`<details class="hulp"><summary>Bekijk de regel</summary>${hulp}</details>`:""}`;
+    const geef=g=>{ if(af) return; af=true; const ok=goed(q,g), bijna=!ok&&q.t&&g&&R.bijna({ok:q.t},g); if(een){ if(W[i].na) W[i].na(g,ok); if(!ok) W.push({q,vak}) }
+      app.querySelectorAll(".keuze button").forEach(b=>{ b.disabled=true; if(b.dataset.k===q.ok) b.classList.add("goed"); else if(b.dataset.k===g) b.classList.add("fout") }); const inp=document.getElementById("in"); if(inp){ inp.disabled=true; app.querySelector(".go").remove(); app.querySelectorAll(".tekens").forEach(x=>x.remove()) }
+      document.getElementById("uit").innerHTML=`<div class="uit ${ok?"g":"r"}"><p>${ok?"Juist":bijna?"Bijna. Let op de letters":"Niet juist"}</p>${ok||q.o?"":`<p>Het juiste antwoord: ${dubbel(q)?q.w:`<b${fr}>${esc(antwoord(q))}</b>`}</p>`}${!ok&&dubbel(q)?"":`<p>${q.w}</p>`}</div><button type="button" class="main breed" id="verder">Verder</button>`;
+      const v=document.getElementById("verder"); v.onclick=()=>{ i++; toon(); scrollTo(0,0) }; v.focus({preventScroll:true}); v.scrollIntoView({block:"nearest"}) };
+    app.querySelectorAll(".keuze button").forEach(b=>b.onclick=()=>geef(b.dataset.k)); const f=app.querySelector("form"); if(f){ const inp=document.getElementById("in"); f.onsubmit=e=>{ e.preventDefault(); if(inp.value.trim()) geef(inp.value.trim()); else inp.focus() }; document.getElementById("nee").onclick=()=>geef(""); inp.focus({preventScroll:true}) } };
+  toon() }
+
+// ---------- uitleg, deel per deel ----------
+const DELEN=u=>[["Dit ken je al",`<p>${u.ken}</p>`],["Nieuw",u.uitleg],["De regel",regels(u)],["Kijk hoe het werkt",u.kijk]];
+const deel=([t,h],i)=>`<section class="deel" id="d${i}"><h2>${t}</h2>${h}</section>`;
+function leer(u){ document.body.dataset.vak=u.vak; const D=DELEN(u); let i=1; app.innerHTML=`${terugL}${kop(u)}<p class="soft">Dit komt later in de klas: ${esc(u.straks)}.</p><div id="delen">${deel(D[0],0)}</div><button type="button" class="main breed" id="meer">Verder</button>`; scrollTo(0,0);
+  const b=document.getElementById("meer"); b.onclick=()=>{ if(i<D.length){ document.getElementById("delen").insertAdjacentHTML("beforeend",deel(D[i],i)); naarVoor(document.getElementById("d"+i)); if(++i===D.length) b.textContent="Nu jij: 3 vragen"; return } oefen(u) } }
+function oefen(u){ const fout=[]; let ok=0; scrollTo(0,0);
+  vragen("Nu jij",u.doe.map((q,k)=>({q,vak:u.vak,na:(g,g1)=>{ g1?ok++:fout.push([k,g.slice(0,80)]) }})),regels(u),async()=>{ bewaar([u.id,R.now(),0,ok,3,fout]); N=await R.nieuwVandaag(); R.klaar("opdracht",null,()=>({x:bericht()})); R.stuur(); einde(u,ok); scrollTo(0,0) }) }
+// «Weet je nog?»: per begrip één vraag, elke keer een andere
+function terugvragen(){ const L=N.oud.map(s=>{ const u=N.b.L.find(u=>u.id===s.k), k=s.n%u.terug.length; return {q:u.terug[k],vak:u.vak,na:(g,ok)=>bewaar([u.id,R.now(),1,ok?1:0,1,ok?[]:[[k,g.slice(0,80)]]])} });
+  vragen("Weet je nog?",L,"",async()=>{ N=await R.nieuwVandaag(); R.stuur(); if(N.unit) leer(N.unit); else{ R.klaar("opdracht",null,()=>({x:bericht()})); einde(null) } }) }
+function einde(u,ok){ const had=N.b.L.filter(x=>N.had.has(x.id)).reverse(); document.body.dataset.vak=u?u.vak:"wi"; const stand=new Map(N.S.map(s=>[s.k,s]));
+  app.innerHTML=`${terugL}<h1>${u?"Klaar":N.dag.length?"Klaar voor vandaag":"Vandaag is er niets nieuws"}</h1>${u?`<p>${ok} van 3 juist bij de eerste keer. Morgen krijg je hierover één vraag.</p>${regels(u)}`:""}
+    <a class="btn main breed" href="./">Verder met vandaag</a>${had.length?`<section class="card lijst" style="margin-top:28px"><h2>Dit heb je al geleerd</h2>${had.map(x=>`<a href="#u=${x.id}"><span>${x.naam}<small>${R.VAK[x.vak]}</small></span>${stand.get(x.id)&&stand.get(x.id).box>=R.STEVIG?`<span class="tag g">stevig</span>`:""}</a>`).join("")}</section>`:""}` }
+function lees(u){ document.body.dataset.vak=u.vak; app.innerHTML=`<a class="terug" href="#">Terug</a>${kop(u)}${DELEN(u).map(deel).join("")}`; scrollTo(0,0) }
+// итог для Telegram, по-русски
+function bericht(){ const D=N.dag, een=D.find(a=>!a[2]), oud=D.filter(a=>a[2]), U=id=>N.b.L.find(u=>u.id===id), F=(a,s)=>a[5].map(([k,g])=>{ const q=U(a[0])[s][k]; return R.foutRij(plat(q.v),g,antwoord(q)) }), had=N.had.size;
+  return `${R.nice(R.today())}, ${R.hm(R.now())}. Новое понятие${een?`\n\n${R.VAK[een[0].slice(0,2)]}: ${U(een[0]).ru}.\nПосле объяснения верно ${een[3]} из 3.`:""}${oud.length?`${een?"\n":"\n\n"}Прошлые понятия помнит: ${oud.filter(a=>a[3]).length} из ${oud.length}.`:""}\nПройдено ${had} из ${N.b.L.length}, закреплено ${R.stevig(N.S)}.`+R.foutTekst([...oud.flatMap(a=>F(a,"terug")),...(een?F(een,"doe"):[])]) }
+async function boot(){ try{ await R.getIndex(); if(!await R.getKey()){ app.innerHTML=`${terugL}<h1>Nieuw</h1><p>Je opent de opdrachten met de link van je ouders. Vraag hun die link.</p>`; return }
+    N=await R.nieuwVandaag(); const h=/^#u=([\w-]+)$/.exec(location.hash);
+    if(!N){ app.innerHTML=`${terugL}<h1>Nieuw</h1><p>Hier komt morgen iets nieuws.</p>`; return }
+    const u=h&&N.had.has(h[1])&&N.b.L.find(x=>x.id===h[1]); if(u) return lees(u);
+    if(N.oud.length||N.unit) R.plek("n"); if(N.oud.length) return terugvragen(); if(N.unit) return leer(N.unit); einde(null)
+  }catch(e){ app.innerHTML=`${terugL}<h1>Dat is niet gelukt</h1><p>${e&&e.name==="OperationError"?"De link is niet volledig. Vraag de link opnieuw aan je ouders.":"Controleer het internet en open de pagina opnieuw."}</p>` } }
+addEventListener("hashchange",boot); boot();
+</script>
+</body>
+</html>
