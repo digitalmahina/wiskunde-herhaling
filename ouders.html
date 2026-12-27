@@ -20,7 +20,7 @@
 </head>
 <body>
 <main id="app"><p class="soft">Загружаю…</p></main>
-<script src="gemeen.js?v=18"></script>
+<script src="gemeen.js?v=19"></script>
 <script>
 // Открывается по ссылке взрослых: #v=<ключ>&k=<семейный ключ>. Ключ взрослых на устройстве не сохраняется, время этой страницы не считается.
 R.geenTijd();
@@ -38,10 +38,11 @@ function tijd(j,day){
   const toets=(w,titel)=>{ const L=S.filter(([k])=>k[0]===w); if(!L.length) return; const s=L.reduce((x,[,v])=>x+v[0]+v[1],0), Q=j.r.filter(r=>R.dayOf(r.t)===day&&(w==="h")===(r.m==="h")).flatMap(r=>R.fold(r.a)).filter(a=>!a.rows&&a.s>=0), snel=Q.filter(a=>a.s<5&&a.g.length+a.res), mis=snel.filter(a=>a.res<2).length;
     rij.push([titel,Q.length?`${Q.length} ${R.plural(Q.length,"вопрос","вопроса","вопросов")}, в среднем ${duur(Q.reduce((x,a)=>x+a.s,0)/Q.length)}.${snel.length?` Быстрее 5 секунд: ${snel.length}, из них с ошибкой ${mis}.`:""}`:"Не закончено.",duur(s)]) };
   toets("t","Проверка"); toets("h","Повторение: задания"); for(const [k,v] of S) if(k==="w") rij.push(["Повторение: слова","",duur(v[0]+v[1])]); else if(k==="n") rij.push(["Новое понятие","",duur(v[0]+v[1])]);
-  const [n,z,yt]=D.w;
+  const [n,z,yt,kr=0,ps=0,ls=0]=D.w;
   return `<section class="card tijd"><h3>${esc(R.named(day))}: ${duur(al)}</h3><div class="balk" role="img" aria-label="Ролики ${duur(film)}, работа ${duur(doen)}, паузы ${duur(stil)}">${[["film",film],["doen",doen],["stil",stil]].filter(x=>x[1]>0).map(([c,s])=>`<i class="${c}" style="flex:${Math.round(s)} 0 0"></i>`).join("")}</div>
   <div class="leg">${[["film","ролики",film],["doen","работа",doen],["stil","паузы",stil]].map(([c,t,s])=>`<span><i class="${c}"></i>${t} ${s>=1?duur(s):"нет"}</span>`).join("")}</div>
   <p>${n?`Уходов со страницы, считая короткие: <b>${n}</b>, вместе ${duur(z)}.`:"Со страницы во время занятия не уходили."}${yt?` На самом YouTube: ${duur(yt)}.`:""}</p>
+  ${kr||ps?`<p>Помидоро: <b>${kr}</b> ${R.plural(kr,"круг","круга","кругов")} по 25 минут, ${ps?`перерывы вместе ${duur(ps)}`:"перерыв не брали"}${ls?`, из них сверх срока ${duur(ls)}`:""}.</p>`:""}
   <table><tbody>${rij.map(([a,b,c])=>`<tr><td>${a}<small>${b}</small></td><td>${c}</td></tr>`).join("")}</tbody></table></section>` }
 // ---------- кривая успеваемости: по предметам, проверки и повторения за день ----------
 function kromme(j){
