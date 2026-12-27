@@ -57,7 +57,7 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <body class="barred">
 <main id="app"><p class="soft">Wacht even…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Resultaten</a></div></div>
-<script src="gemeen.js?v=19"></script>
+<script src="gemeen.js?v=20"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
 let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(), gelezen=new Set(); // seen: ролик уже включали, gelezen: теорию открывали – теперь главное следующий шаг
@@ -99,7 +99,7 @@ const lijst=L=>`<dl>${L.map(x=>`<dt lang="${TL}">${esc(x.t)}</dt><dd class="nl" 
 function openWork(th){ if(open&&open!==th) closeWork(); open=th; armed=0; pen="o"; R.plek(`d~${id}~${th}`); if(!draft(th)) keep(th,{s:0,g:vakken(blok.opdrachten[th]).map(()=>""),z:R.now()}); const el=document.getElementById("i"+th); el.querySelector(".screen").innerHTML=""; leer(th,false); renderWork(); paint(); el.querySelector(".work").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}) }
 function closeWork(){ if(!open) return; const w=document.querySelector(`#i${open} .work`); w.hidden=true; w.innerHTML=""; open=0; R.plek("l") }
 function renderWork(){
-  const th=open, o=blok.opdrachten[th], V=vakken(o), d=draft(th), w=document.querySelector(`#i${th} .work`); w.hidden=false;
+  const th=open, o=blok.opdrachten[th], V=vakken(o), d=draft(th), w=document.querySelector(`#i${th} .work`); w.hidden=false; R.vraag(d.s===0?`d~${id}~${th}`:""); // уходы считаем только до первой сдачи
   const st=i=>d.s===0?"":good(V[i],d.s===1?d.f[i]:d.g[i])?"ok":"no";       // s: 0 решаем, 1 исправляем, 2 готово; f – ответы первой попытки
   const locked=i=>d.s===2||(d.s===1&&st(i)==="ok"&&V[i].soort!=="werk");
   const fb=i=>{ if(st(i)!=="no") return ""; return d.s===1?`<p class="fb">${R.bijna(V[i],d.f[i])?"Controleer de tekens op de letters":"Verbeter"}</p>`:`<p class="fb">Juist: <b lang="${TL}">${esc(show(V[i],V[i].ok[0]))}</b></p>` };
@@ -141,7 +141,7 @@ function check(){
   const th=open, V=vakken(blok.opdrachten[th]), d=draft(th), left=V.filter((v,i)=>!d.g[i].trim()).length;
   if(left&&!armed){ armed=1; document.getElementById("hint").textContent=`Nog ${left} ${R.meerv(left,"plaats","plaatsen")} leeg. Vul aan of kies nog een keer ‘Controleer’: leeg is dan fout.`; return }
   armed=0; const n=telt(V,d.g), of=V.filter(meet).length, alles=V.every((v,i)=>good(v,d.g[i])), TH=meta.themas.find(x=>x.id===+th), WK=V.findIndex(v=>v.soort==="werk"), O=blok.opdrachten[th];
-  if(d.s===0){ const t=R.now(); log(th,A=>[...A,{t,n,of,n2:n===of?n:null,w:V.map((v,i)=>good(v,d.g[i])?null:[i,d.g[i]]).filter(Boolean)}]); keep(th,{s:alles?2:1,g:d.g,f:[...d.g],z:d.z}); R.klaar("opdracht",id+"~"+th,p=>({r:{t,k:"d",b:id+"~"+th,n:meta.themas.find(x=>x.id===+th).nl,x:meta.naam,p:Math.round(100*n/of),s:[[meta.vak,Math.round(100*n/of)]]},x:`${R.nice(R.dayOf(t))}, ${R.hm(t)}. Задание. ${meta.naam}\nТема: ${meta.themas.find(x=>x.id===+th).nl}\n\n${n} из ${of} с первой попытки.${TH.video?` Ролик просмотрен на ${p} %.`:""}${WK>=0?`\n\nРешение: ${d.g[WK]===R.PAPIER?"на бумаге, посмотрите лист":d.g[WK].trim().slice(0,600)||"не записано"}`:""}`+R.foutTekst(V.map((v,i)=>good(v,d.g[i])?"":R.foutVak(O.tekst?{...v,label:O.delen[v.di].kop+(v.soort?"":". "+v.label)}:v,d.g[i])).filter(Boolean))})) }
+  if(d.s===0){ const t=R.now(), u=R.vraagWeg(`d~${id}~${th}`); log(th,A=>[...A,{t,n,of,n2:n===of?n:null,w:V.map((v,i)=>good(v,d.g[i])?null:[i,d.g[i]]).filter(Boolean),u}]); keep(th,{s:alles?2:1,g:d.g,f:[...d.g],z:d.z}); R.klaar("opdracht",id+"~"+th,p=>({r:{t,k:"d",b:id+"~"+th,n:meta.themas.find(x=>x.id===+th).nl,x:meta.naam,p:Math.round(100*n/of),s:[[meta.vak,Math.round(100*n/of)]]},x:`${R.nice(R.dayOf(t))}, ${R.hm(t)}. Задание. ${meta.naam}\nТема: ${meta.themas.find(x=>x.id===+th).nl}\n\n${n} из ${of} с первой попытки.${TH.video?` Ролик просмотрен на ${p} %.`:""} ${u[0]?`Пока решали, уходили со страницы: ${R.keer(u)}.`:"Пока решали, со страницы не уходили."}${WK>=0?`\n\nРешение: ${d.g[WK]===R.PAPIER?"на бумаге, посмотрите лист":d.g[WK].trim().slice(0,600)||"не записано"}`:""}`+R.foutTekst(V.map((v,i)=>good(v,d.g[i])?"":R.foutVak(O.tekst?{...v,label:O.delen[v.di].kop+(v.soort?"":". "+v.label)}:v,d.g[i])).filter(Boolean))})) }
   else{ log(th,A=>{const z=A[A.length-1]; if(z) z.n2=n; return A}); keep(th,{s:2,g:d.g,z:d.z}) }
   renderWork(); paint(); const h=document.getElementById("regel"); if(h) h.scrollIntoView({block:"center",behavior:"smooth"});
 }
