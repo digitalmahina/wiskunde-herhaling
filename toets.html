@@ -71,7 +71,7 @@ label.lab{display:block} .kort{display:grid;grid-template-columns:minmax(96px,38
 </head>
 <body>
 <main id="app"><p class="soft">Wacht even…</p></main>
-<script src="gemeen.js?v=20"></script>
+<script src="gemeen.js?v=21"></script>
 <script>
 const PKEY="acht-2026-12-21-k", STORE="toets-v1", RUN="toets-run"; // расписание повторений считает gemeen.js
 const app=document.getElementById("app"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -117,7 +117,7 @@ function home(){
   R.plek("l"); const st=state(), run=getRun(), M=mem(), D=R.due(M); let h=`<h1>Toetsen en herhaling</h1><p class="soft">Zonder films, bladen en tips. Je mag papier en een potlood gebruiken, maar geen rekenmachine en geen woordenboek.</p>`;
   if(!key) h+=`<div class="card"><p>Je opent de vragen met de link van je ouders. Vraag hun die link.</p></div>`;
   if(M.length){ const rep=run&&run.m==="h", n=R.sessie(D).length;
-    h+=`<section class="card"><h2 style="margin-top:0">Herhaling</h2><p>${D.length?`Vandaag ${tm(D.length)}, ${zd(n)}. ${R.wat(D)}${D.length>R.SESSIE?" Eerst komt wat je nog niet goed kent.":""}`:`Vandaag is er geen herhaling. Volgende keer: ${esc(nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`}</p><div class="two" style="grid-template-columns:1fr">${n&&run&&run.m==="o"&&run.i>0?`<p class="soft" style="margin:0">Maak eerst je toets af.</p>`:key&&rep?`<button class="main" data-go="resume">Verder, ${run.i+1} van ${run.items.length}</button>`:key&&n?`<button class="main" data-go="h">Start de herhaling, ${zd(n)}</button>`:""}<div id="wrd"></div><a class="btn" href="geheugen.html">Grafiek van je geheugen</a></div></section>` }
+    h+=`<section class="card"><h2 style="margin-top:0">Herhaling</h2><p>${D.length?`Vandaag ${tm(D.length)}, ${zd(n)}. ${R.wat(D)}${D.length>R.SESSIE?" Eerst komt wat je nog niet goed kent.":""}`:`Vandaag is er geen herhaling. Volgende keer: ${esc(nice(R.dd(Math.min(...R.rooster(M).map(s=>s.due)))))}.`}</p><div class="two" style="grid-template-columns:1fr">${n&&run&&run.m==="o"&&run.i>0?`<p class="soft" style="margin:0">Maak eerst je toets af.</p>`:key&&rep?`<button class="main" data-go="resume">Verder, ${run.i+1} van ${run.items.length}</button>`:key&&n?`<button class="main" data-go="h">Start de herhaling, ${zd(n)}</button>`:""}<div id="wrd"></div><a class="btn" href="geheugen.html">Grafiek van je geheugen</a></div></section>` }
   const straks=b=>b.id.slice(0,10)>today();
   for(const b of [...[...index.blokken].reverse().filter(b=>!straks(b)),...index.blokken.filter(straks)].filter(b=>b.vragen.length)){
     const runs=st.runs.filter(r=>r.b===b.id), last=runs.filter(r=>r.m==="o").pop(), mine=run&&run.m==="o"&&run.items[0][0]===b.id;
@@ -185,6 +185,8 @@ async function tekstVoor(L){ const BK={}; for(const r of L) BK[r.b]=await bank(r
   let h=`${nice(dayOf(L[0].t))}, ${R.hm(L[0].t)}. ${full?`Проверка. ${R.blok(L[0].b).naam}`:`Повторение. ${[...new Set(L.map(r=>VAK[R.blok(r.b).vak]))].join(", ")}`}\n\n${p} %${full?`, ${head(p).toLowerCase()}`:""}. Твёрдо верно ${vast} из ${A.length}. Время на ответы: ${sec<90?`${sec} с`:`${Math.round(sec/60)} мин`}.`;
   if(mis) h+=`\n«Знаю точно», но с ошибкой: ${mis}.`; const weg=R.uitTekst(L,BK); if(weg) h+="\n"+weg;
   const T=perThema(L,full); h+="\n"; for(const [k,w] of [["r","Не усвоено"],["y","Нетвёрдо"],["g","Усвоено"]]){ const N=T.filter(x=>verdict(x.as)[0]===k).map(x=>x.t.nl); if(N.length) h+=`\n${w}: ${N.join("; ")}.` }
+  // темы, которые сегодня снова не получились и уже застряли: окно «Extra» откроется само или его ещё надо написать
+  const Z=new Set(T.map(x=>x.t.nl)), S=mem().filter(s=>s.vast&&Z.has(s.t.nl)), dgn=s=>`${s.t.nl}, ${s.mis} ${R.plural(s.mis,"день","дня","дней")} подряд`; if(S.length) h+="\n"+S.map(s=>`\nНе получается: ${dgn(s)}. ${s.raam?"На сайте открыто окно Extra с объяснением.":"Окна с объяснением пока нет."}`).join("");
   for(const r of L){ const b=BK[r.b]; for(const a of fold(r.a)){ if(a.res===2) continue;
     if(a.rows){ const V=R.vakken(b.opdrachten[a.id/RIJ]); for(const x of a.rows){ const v=V[x.id%RIJ]; if(v&&x.res<2) F.push(R.foutRij(v.label+(v.kop?` (${v.kop})`:""),x.g[0]?R.show(v,x.g[0]):"не знаю",R.show(v,v.ok[0]))) } continue }
     const q=b.vragen.find(x=>x.id===a.id); if(!q) continue; if(!a.g.length){ F.push(`• ${b.themas.find(t=>t.id===q.thema).nl}: не знаю`); continue }
@@ -234,7 +236,7 @@ async function result(L,shared){
   const T=perThema(L,full);
   for(const {t,L:TL,as} of T){const v=verdict(as); h+=`<li><span lang="${TL}">${v[0]==="g"?esc(t.nl):`<a href="https://www.youtube.com/watch?v=${esc(t.video)}" target="_blank" rel="noopener noreferrer">${esc(t.nl)}</a>`}</span><span class="tag ${v[0]}">${v[1]}</span></li>`}
   h+=`</ul>${T.some(x=>verdict(x.as)[0]!=="g")?`<p class="small soft">Bij elke link kun je de film opnieuw bekijken.</p>`:""}</section>`;
-  if(!shared){ const M=mem(), D=R.due(M), nx=Math.min(...M.map(s=>s.due)), n=M.filter(s=>s.due===nx).length;
+  if(!shared){ const M=mem(), D=R.due(M), nx=Math.min(...R.rooster(M).map(s=>s.due)), n=R.rooster(M).filter(s=>s.due===nx).length;
     if(key&&D.length&&!full) h+=`<button class="wide main" data-go="h">Nog ${zd(R.sessie(D).length)} herhalen</button><div style="height:10px"></div>`;
     if(!full) h+=`<div id="wrd"></div>`;
     h+=`<button class="${!full?"":"main "}wide" id="send">Deel je resultaat</button><p class="hint" id="hint" role="status"></p>`;

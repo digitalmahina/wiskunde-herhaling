@@ -3,7 +3,7 @@ const R=(()=>{
   // Язык: у ученика нидерландский (lang="nl" у страницы), на странице для взрослых и в сообщениях Telegram русский.
   let spraak=typeof document!=="undefined"&&document.documentElement.lang==="nl"?"nl":"ru";
   const zeg=(ru,nl)=>spraak==="nl"?nl:ru, inRu=fn=>{ const oud=spraak; spraak="ru"; try{ return fn() }finally{ spraak=oud } }, meerv=(n,a,b)=>n===1?a:b;
-  const TIJD="tijd-v1", STIL=60, MAXSTIL=900, PLEK=/^(l|h|w|n|t~[\w-]{10,13}|d~[\w-]{10,13}~\d{1,3})$/, FILM=/^[\w-]{10,13}~\d{1,3}$/, FILMSITE="https://www.youtube-nocookie.com";
+  const TIJD="tijd-v1", STIL=60, MAXSTIL=900, PLEK=/^(l|h|w|n|x|t~[\w-]{10,13}|d~[\w-]{10,13}~\d{1,3})$/, FILM=/^[\w-]{10,13}~\d{1,3}$/, FILMSITE="https://www.youtube-nocookie.com";
   const PKEY="acht-2026-12-21-k", DAGEN="dagen-v1", TOETS="toets-v1", WISK="acht-2026-12-21";
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -126,14 +126,14 @@ const R=(()=>{
   // Срок есть у темы, а не у вопроса. Ступени: 1, 3, 7, 16, 35 дней, дальше раз в 35. В день повторения расчёт даёт 80 %.
   // Форма R = 1/√(1 + c·дни/ступень), такая же степенная кривая в алгоритме FSRS (Anki).
   // После ошибки или сомнения: ступень 1 и старт с 80 %, а не со 100 %.
-  const STEPS=[0,1,3,7,16,35], GOAL=.8, C=1/(GOAL*GOAL)-1, SESSIE=12;
+  const STEPS=[0,1,3,7,16,35], GOAL=.8, C=1/(GOAL*GOAL)-1, SESSIE=12, VAST=3;
   const dn=day=>{const [y,m,d]=day.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5}, dd=n=>new Date(n*864e5).toISOString().slice(0,10);
   const curve=(g,x)=>g.k/Math.sqrt(1+C*Math.max(0,x-g.x)/g.iv);
   // Ошибки из заданий под роликами: тема попадает в повторение после первой ошибки. Верный ответ в тот же день не считается.
   function fromWork(d){ const out=[]; for(const b in d) for(const th in d[b]){ const seen={}; if(((blok(b)||{themas:[]}).themas.find(t=>t.id===+th)||{}).los) continue; // los – задача: в повторение не идёт
       for(const a of [...d[b][th]].sort((x,y)=>x.t-y.t)){ const x=dn(dayOf(a.t)), bad=new Map(a.w||[]), L=[]; bad.forEach((g,i)=>{seen[i]=x; L.push({id:th*RIJ+i,res:0,sure:1,g:[g]})});
         for(const i in seen) if(!bad.has(+i)&&x>seen[i]) L.push({id:th*RIJ+ +i,res:2,sure:1,g:[]}); if(L.length) out.push({b,t:a.t,m:"d",a:L}) } } return out }
-  const events=j=>[...j.r,...fromWork(j.d)];
+  const events=j=>[...j.r,...fromWork(j.d),...fromExtra(j.x||[])];
   const blok=id=>index.blokken.find(b=>b.id===id)||index.zapas.find(b=>b.id===id);
   // Одна тема может прийти из двух блоков. Тема запаса их объединяет: uit – [[блок, тема], …].
   function tema(b,th){
@@ -147,7 +147,9 @@ const R=(()=>{
         for(const a of L){ const old=seen.get(a.q); if(prev&&a.m!=="d") ev.push({gap:x-prev.x,ok:a.p===1,p:curve(prev,x),nieuw:!old}); seen.set(a.q,{x,ok:a.p===1,mis:a.p<1||!!(old&&old.mis)}) }
         if(!ok) box=1; else if(!box||due<=x) box=Math.min(5,box+1);
         due=x+STEPS[box]; segs.push({x,k:ok?1:GOAL,iv:STEPS[box]}) }
-      const L=s.days[s.days.length-1].L; return {...s,box,due,segs,ev,seen,ok,score:mean(L.map(a=>a.p)),nw:s.nw.filter(q=>!seen.has(s.b+"/"+q.id)),w:1} });
+      // mis – сколько дней подряд до сегодняшнего не вышло. Застряла – 3 дня подряд, а после окна «Extra» уже со второго. raam – окно, если оно написано.
+      const mis=s.days.reduce((n,d)=>d.L.every(a=>a.p===1)?0:n+1,0), vast=mis>=(s.days.some(d=>d.L.some(a=>a.m==="x"))?VAST-1:VAST), raam=vast&&((index.extra||[]).find(e=>e[1]===s.k)||[])[0]||"";
+      const L=s.days[s.days.length-1].L; return {...s,mis,vast,raam,laag:mean(s.days.slice(-VAST).map(d=>mean(d.L.map(a=>a.p)))),box,due,segs,ev,seen,ok,score:mean(L.map(a=>a.p)),nw:s.nw.filter(q=>!seen.has(s.b+"/"+q.id)),w:1} });
   }
   const recall=(s,x)=>curve(s.segs[s.segs.length-1],x);
   const mean=L=>L.length?L.reduce((a,b)=>a+b,0)/L.length:0, wmean=(L,f)=>{const w=L.reduce((a,s)=>a+s.w,0);return w?L.reduce((a,s)=>a+s.w*f(s),0)/w:0};
@@ -166,7 +168,8 @@ const R=(()=>{
     return [...out,...extra].slice(0,SESSIE) }
   // Что внутри: всё новое или есть и старые вопросы.
   const wat=L=>{ const S=sessie(L), n=S.filter(([b,id])=>L.some(s=>s.b===b&&s.nw.some(q=>q.id===id))).length; return n===S.length?"De opdrachten zijn nieuw, de regels zijn dezelfde.":`Nieuwe opdrachten: ${n}, oude vragen: ${S.length-n}.` };
-  const due=(M,x=dn(today()))=>M.filter(s=>s.due<=x).sort((a,b)=>recall(a,x)-recall(b,x)||a.score-b.score||a.due-b.due);
+  // Темы с окном «Extra» в повторение не идут: сначала понять, потом повторять. rooster – темы, у которых есть срок.
+  const rooster=M=>M.filter(s=>!s.raam), due=(M,x=dn(today()))=>rooster(M).filter(s=>s.due<=x).sort((a,b)=>recall(a,x)-recall(b,x)||a.score-b.score||a.due-b.due);
   // прогноз: каждое повторение вовремя и верно
   function planned(s,x0,x1){ const segs=[...s.segs], rep=[]; let box=s.box,d=Math.max(s.due,x0); while(d<=x1){ box=Math.min(5,box+1); segs.push({x:d,k:1,iv:STEPS[box]}); rep.push(d); d+=STEPS[box] } return {segs,rep} }
 
@@ -212,30 +215,43 @@ const R=(()=>{
     const oud=klaar?[]:S.filter(s=>s.due<=x&&b.L.some(u=>u.id===s.k)).sort((p,q)=>recall(p,x)-recall(q,x)||p.due-q.due).slice(0,Math.max(0,OUDN-dag.filter(a=>a[2]).length));
     return {b,S,L,dag,had,unit,oud,klaar,open:!!unit||oud.length>0} }
 
+  // ---------- тема, которая не получается (extra.html) ----------
+  // Застрявшая тема уходит из повторения в окно: объяснение по шагам на двух языках и задания, которые каждый раз новые.
+  // На устройстве: [окно, минута, 0 – объяснение пройдено | 1 – проверка без подсказок, верно, всего, [[что спросили, ответ, верный ответ], …], [уходов, секунд]].
+  // Объяснение только что было перед глазами, поэтому верные ответы сразу после него ничего не доказывают. Проверка на другой день: 5 из 6 – тема сдвинулась и возвращается в повторение, меньше – объяснение снова.
+  const EXTRA="extra-v1", XID=/^[a-z]{2,12}$/, raak=a=>a[3]>=a[4]-1;
+  function fromExtra(L){ return L.filter(a=>a[2]).flatMap(a=>{ const e=(index.extra||[]).find(e=>e[0]===a[0]); if(!e) return []; const [b,th]=e[1].split("/"), g=raak(a); return [{b,t:a[1],m:"x",a:[...Array(a[4])].map((_,i)=>({id:th*RIJ+i,res:g||i<a[3]?2:0,sure:1,g:[]}))}] }) }
+  // kijk – проверить без подсказок, leer – объяснить. Объяснение одно в день, самая слабая тема первой; проверки – все, у кого объяснение было раньше.
+  function extraStand(j=local(),M=memory(events(j))){ const L=j.x||[], X=M.filter(s=>s.raam).sort((a,b)=>a.laag-b.laag||b.mis-a.mis).map(s=>({s,id:s.raam,L:L.filter(a=>a[0]===s.raam)})), nu=a=>dayOf(a[1])===today(), dag=L.filter(nu), wat=o=>{ const a=o.L[o.L.length-1]; return !a||a[2]&&!raak(a)?"leer":nu(a)?"":"kijk" };
+    const kijk=X.filter(o=>wat(o)==="kijk"), leer=X.filter(o=>wat(o)==="leer"); return {X,dag,kijk,leer,nu:[...kijk,...(dag.some(a=>!a[2])?[]:leer.slice(0,1))]} }
+  // сколько проверок подряд не вышло после объяснения: со второй пора объяснять вживую
+  const extraMis=(L,id)=>{ const K=L.filter(a=>a[0]===id&&a[2]); let n=0; while(n<K.length&&!raak(K[K.length-1-n])) n++; return n };
+
   // ---------- журнал ----------
   // {d:{блок:{тема:[попытка]}}, r:[проверка], w:"отметки математики 21 декабря"}; попытка {t,n,of,n2,w:[[место,ответ]]}
   const marks=s=>{const p=String(s||"").split("."); if(p.length!==8) return []; return p.map((q,i)=>{const k=/^([gyr])([0-9a-z]{1,7})$/.exec(q);return k?{i,c:k[1],t:parseInt(k[2],36)}:null}).filter(Boolean)};
   // «Vul de zinnen aan» (zinnen.html): на устройстве все ответы, отправляется последний на каждое предложение: [номер, минута, оценка, что написано]
   const WOORDEN="woorden-v1", WCODE=["nee","her","sp","ok"], WID=/^(wi|nl|fr)\|[^|]{1,90}\|\d{1,2}\|[WD]$/;
   const woordenKort=()=>Object.entries(read(WOORDEN,{})).flatMap(([i,L])=>{ const a=Array.isArray(L)&&L[L.length-1]; return a&&WID.test(i)&&WCODE.includes(a[1])?[[i,Math.floor(a[0]/60000),WCODE.indexOf(a[1]),a[1]==="ok"?"":String(a[2]||"").slice(0,80)]]:[] });
-  function local(){ let w=""; try{w=localStorage.getItem(WISK)||""}catch(e){} return {d:read(DAGEN,{}),r:read(TOETS,{runs:[]}).runs||[],w,T:read(TIJD,{}),q:woordenKort(),g:woordGeheugen().map(s=>[s.k,s.box,s.due,s.segs[s.segs.length-1].x,s.segs[s.segs.length-1].k===1?1:0]),n:read(NIEUW,[])} }
+  function local(){ let w=""; try{w=localStorage.getItem(WISK)||""}catch(e){} return {d:read(DAGEN,{}),r:read(TOETS,{runs:[]}).runs||[],w,T:read(TIJD,{}),q:woordenKort(),g:woordGeheugen().map(s=>[s.k,s.box,s.due,s.segs[s.segs.length-1].x,s.segs[s.segs.length-1].k===1?1:0]),n:read(NIEUW,[]),x:read(EXTRA,[])} }
   function pack(j,tijd){ // tijd: добавить время. В ссылку «Отправить результаты» оно не входит
     const from=now()-14*1440, d={}; for(const b in j.d) for(const t in j.d[b]){const A=j.d[b][t].filter(a=>a.t>=from), D=A.map(a=>dayOf(a.t)), L=A.filter((a,i)=>D.indexOf(D[i])===i||D.lastIndexOf(D[i])===i).slice(-6); // первая и последняя попытка дня
       if(L.length)(d[b]=d[b]||{})[t]=L.map(a=>[a.t,a.n,a.of,a.n2??-1,a.w||[],...(tijd&&a.u?a.u:[])])}
     const r=j.r.filter(x=>x.t>=from).slice(-40).map(x=>[x.b,x.t,x.m,x.a.map(a=>[a.id,a.res,a.sure,a.res===2?[]:a.g,...(tijd&&(a.s>=0||a.u)?[a.s??-1,...(a.u||[])]:[])])]); // верные ответы не пересылаем: они есть в банке
     if(!tijd) return b64(JSON.stringify([1,d,r,j.w]));
     const z={}, van=dayOf(from), R0=Math.round; for(const k in j.T||{}) if(k>=van){ const D=j.T[k]; z[k]=[Object.entries(D.s).map(([p,[a,b]])=>[p,R0(a),R0(b)]),Object.entries(D.v).map(([p,[a,m]])=>[p,R0(a),m]),[0,1,2,3,4,5].map(i=>R0(D.w[i]||0))] }
-    return b64(JSON.stringify([1,d,r,j.w,z,(j.q||[]).filter(x=>x[1]>=from),j.g||[],(j.n||[]).slice(-600).map(x=>x[1]>=from?x:x.slice(0,5))]));
+    return b64(JSON.stringify([1,d,r,j.w,z,(j.q||[]).filter(x=>x[1]>=from),j.g||[],(j.n||[]).slice(-600).map(x=>x[1]>=from?x:x.slice(0,5)),(j.x||[]).slice(-400).map(x=>x[1]>=from?x:x.slice(0,5))]));
   }
   function unpack(s){ try{
-    const [v,d,r,w,z,q,g,nw]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, uit=(n,z)=>int(n,999)&&n>=0&&int(z,86400)&&z>=0?{u:[n,z]}:{}, D={};
+    const [v,d,r,w,z,q,g,nw,ex]=JSON.parse(unb64(s)); if(v!==1) return null; const int=(x,m)=>Number.isInteger(x)&&x>=-1&&x<=m, uit=(n,z)=>int(n,999)&&n>=0&&int(z,86400)&&z>=0?{u:[n,z]}:{}, D={};
     for(const b in d){ if(!isId(b)) return null; D[b]={}; for(const t in d[b]) D[b][+t]=d[b][t].slice(0,8).map(([t0,n,of,n2,L,un,uz])=>{ if(!int(t0,1e8)||!int(n,200)||!int(of,200)||of<1||!int(n2,200)||!Array.isArray(L)) throw 0; return {t:t0,n,of,n2:n2<0?null:n2,w:L.slice(0,60).map(([i,g])=>[+i,String(g).slice(0,240)]),...uit(un,uz)} }) }
     const Rr=r.slice(0,60).map(([b,t,m,a])=>{ if(!isId(b)||!int(t,1e8)||!["o","h"].includes(m)||!a.length||a.length>150) throw 0; return {b,t,m,a:a.map(([id,res,sure,g,s,un,uz])=>({...(int(s,3600)&&s>=0?{s}:{}),...uit(un,uz),id:+id,res:[0,1,2].includes(res)?res:0,sure:sure?1:0,g:Array.isArray(g)?g.slice(0,12).map(x=>String(x).slice(0,240)):[]}))} });
     const T={}; for(const k of Object.keys(z||{}).slice(0,20)){ const [S,V,W]=z[k]; if(!/^\d{4}-\d\d-\d\d$/.test(k)||!W.every(x=>int(x,86400)&&x>=0)) throw 0; const D=T[k]={s:{},v:{},w:[0,1,2,3,4,5].map(i=>W[i]||0)};
       for(const [p,a,b] of S.slice(0,99)) if(PLEK.test(p)&&int(a,86400)&&int(b,86400)) D.s[p]=[a,b]; for(const [p,a,m] of V.slice(0,99)) if(FILM.test(p)&&int(a,86400)&&int(m,1048575)) D.v[p]=[a,m] }
     return {d:D,r:Rr,w:String(w||"").slice(0,120),T,q:(Array.isArray(q)?q:[]).slice(0,1500).filter(x=>Array.isArray(x)&&WID.test(x[0])&&int(x[1],1e8)&&x[1]>0&&int(x[2],3)&&x[2]>=0).map(x=>[x[0],x[1],x[2],String(x[3]||"").slice(0,80)]),
       g:(Array.isArray(g)?g:[]).slice(0,1500).filter(x=>Array.isArray(x)&&/^(wi|nl|fr)\|[^|]{1,90}(\|\d{1,2})?$/.test(x[0])&&int(x[1],5)&&x[1]>0&&int(x[2],1e5)&&int(x[3],1e5)).map(([k,box,due,x,ok])=>({k,vak:k.slice(0,2),box,due,w:1,segs:[{x,k:ok?1:GOAL,iv:STEPS[box]}]})),
-      n:(Array.isArray(nw)?nw:[]).slice(0,600).filter(x=>Array.isArray(x)&&NID.test(x[0])&&int(x[1],1e8)&&x[1]>0&&[0,1].includes(x[2])&&int(x[3],9)&&x[3]>=0&&int(x[4],9)&&x[4]>=x[3]).map(x=>[...x.slice(0,5),(Array.isArray(x[5])?x[5]:[]).slice(0,9).map(([i,g])=>[+i||0,String(g).slice(0,80)])])} }catch(e){return null} }
+      n:(Array.isArray(nw)?nw:[]).slice(0,600).filter(x=>Array.isArray(x)&&NID.test(x[0])&&int(x[1],1e8)&&x[1]>0&&[0,1].includes(x[2])&&int(x[3],9)&&x[3]>=0&&int(x[4],9)&&x[4]>=x[3]).map(x=>[...x.slice(0,5),(Array.isArray(x[5])?x[5]:[]).slice(0,9).map(([i,g])=>[+i||0,String(g).slice(0,80)])]),
+      x:(Array.isArray(ex)?ex:[]).slice(0,400).filter(x=>Array.isArray(x)&&XID.test(x[0])&&int(x[1],1e8)&&x[1]>0&&[0,1].includes(x[2])&&int(x[3],99)&&x[3]>=0&&int(x[4],99)&&x[4]>=x[3]).map(x=>[...x.slice(0,5),(Array.isArray(x[5])?x[5]:[]).slice(0,12).filter(Array.isArray).map(f=>[0,1,2].map(i=>String(f[i]??"").slice(0,80))),uit(...(Array.isArray(x[6])?x[6]:[])).u||[0,0]])} }catch(e){return null} }
 
   // ---------- время ----------
   // {день:{s:{место:[активно,пауза]}, v:{"блок~тема":[секунды,доли]}, w:[уходы,секунды,секунды на YouTube по ссылке,круги помидоро,секунды перерывов,из них опоздания]}}, всё в секундах.
@@ -268,7 +284,7 @@ const R=(()=>{
   // Занятие начинается кнопкой «Старт» или с первым роликом, заданием, проверкой и идёт до кнопки «Закончить».
   // Пока оно идёт, уход со страницы дольше 15 секунд даёт взрослым сообщение: свернули, закрыли, перешли в другое окно, погасили экран.
   // Что открыто вместо страницы, отсюда не видно. Ребёнок видит справа вверху, что занятие идёт и что сообщение ушло.
-  const LES="les-v1", WEG="weg-v1", WACHT=15, UUR3=10800e3, bezigMet=()=>film&&film.f.isConnected?"rolik":plekNu[0]==="d"||plekNu==="n"?"opdracht":plekNu[0]==="t"?"toets":plekNu==="h"||plekNu==="w"?"herhaling":"pagina";
+  const LES="les-v1", WEG="weg-v1", WACHT=15, UUR3=10800e3, bezigMet=()=>film&&film.f.isConnected?"rolik":plekNu[0]==="d"||plekNu==="n"||plekNu==="x"?"opdracht":plekNu[0]==="t"?"toets":plekNu==="h"||plekNu==="w"?"herhaling":"pagina";
   let los=0, binnen=false, lamp=null, lampFout=0, melding="", open=false; const seinen=[]; let sein=null;
   const les=()=>{ const L=read(LES,null); return L&&Date.now()-L.a<UUR3?L:null }, nieuwNr=()=>b8(crypto.getRandomValues(new Uint8Array(6)));
   const tekst=(n,e,w,x)=>[sein,n,e,w,...x.map(v=>Math.min(99999,Math.floor(v)))].join(".");
@@ -394,7 +410,7 @@ const R=(()=>{
   const u8=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)), b8=b=>btoa(tekst8(new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   const pas=async(k,w)=>b8(await crypto.subtle.sign("HMAC",await crypto.subtle.importKey("raw",u8(k),{name:"HMAC",hash:"SHA-256"},false,["sign"]),new TextEncoder().encode(w)));
   const slot=async(priv,pub,use)=>crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:new TextEncoder().encode("herhaling post v1")},await crypto.subtle.importKey("raw",await crypto.subtle.deriveBits({name:"ECDH",public:pub},priv,256),"HKDF",false,["deriveKey"]),{name:"AES-GCM",length:256},false,[use]);
-  const leeg=j=>!(j.q||[]).length&&!(j.n||[]).length&&!Object.values(j.T||{}).some(D=>Object.keys(D.v).length||Object.keys(D.s).some(p=>p!=="l"))&&!j.r.length&&!marks(j.w).length&&!Object.values(j.d).some(b=>Object.values(b).some(A=>A.length));
+  const leeg=j=>!(j.q||[]).length&&!(j.n||[]).length&&!(j.x||[]).length&&!Object.values(j.T||{}).some(D=>Object.keys(D.v).length||Object.keys(D.s).some(p=>p!=="l"))&&!j.r.length&&!marks(j.w).length&&!Object.values(j.d).some(b=>Object.values(b).some(A=>A.length));
   const toestel=()=>{ const st=read(PK,{}); if(!/^[\w-]{16}$/.test(st.id||"")){ st.id=b8(crypto.getRandomValues(new Uint8Array(12))); write(PK,st) } return st.id }; // случайный номер устройства, без имени
   let bezig=null, nogEens=false;
   // Ответ: "uit" – отправка выключена, "leeg" – нечего слать, "al" – уже отправлено, "ok", "fout" – не вышло, повторится при следующем открытии.
@@ -402,7 +418,7 @@ const R=(()=>{
   async function stuurNu(){
     const s=await getKey(); if(!POST.url||!s) return "uit"; const L=local(), p=pack(L,true), j=unpack(p); if(!j||leeg(j)) return "leeg";
     const st=read(PK,{}), h=b8(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(p))); if(st.h===h) return "al";
-    const hr=pack(L).length+"."+L.r.length+"."+L.q.length+"."+L.q.reduce((n,x)=>n+4*x[1]+x[2],0)+"."+L.n.length; if(st.hr===hr&&Date.now()-(st.ms||0)<180000) return "al"; // изменилось только время: не чаще раза в три минуты
+    const hr=pack(L).length+"."+L.r.length+"."+L.q.length+"."+L.q.reduce((n,x)=>n+4*x[1]+x[2],0)+"."+L.n.length+"."+L.x.length; if(st.hr===hr&&Date.now()-(st.ms||0)<180000) return "al"; // изменилось только время: не чаще раза в три минуты
     st.id=toestel();
     const e=await crypto.subtle.generateKey(CURVE,true,["deriveBits"]), pub=await crypto.subtle.importKey("jwk",{kty:"EC",crv:"P-256",x:POST.x,y:POST.y},CURVE,false,[]), iv=crypto.getRandomValues(new Uint8Array(12));
     const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},await slot(e.privateKey,pub,"encrypt"),new TextEncoder().encode(p));
@@ -420,13 +436,13 @@ const R=(()=>{
   // Telegram: GET – подключён ли, POST код – найти чат, где этот код написали боту, DELETE – отключить.
   async function tg(d,method,code){ const r=await fetch(POST.url+"/tg",{method,headers:{authorization:"Bearer "+await pas(d,"lees v1")},...(code?{body:code}:{})}); if(!r.ok) throw new Error("net"); return r.json() }
   async function wis(d){ const r=await fetch(POST.url+"/r",{method:"DELETE",headers:{authorization:"Bearer "+await pas(d,"lees v1")}}); if(!r.ok) throw new Error("net"); return +await r.text() }
-  function voeg(L){ const r=new Map(), D={}, Q=new Map(), G=new Map(), N=new Map(); let w=""; for(const j of L){ for(const s of j.g||[]) if(!G.has(s.k)||G.get(s.k).segs[0].x<=s.segs[0].x) G.set(s.k,s); for(const x of j.n||[]) N.set(x[0]+x[1]+x[2],x); for(const x of j.q||[]) if(!Q.has(x[0])||Q.get(x[0])[1]<=x[1]) Q.set(x[0],x); // предложения: последний ответ со всех устройств
+  function voeg(L){ const r=new Map(), D={}, Q=new Map(), G=new Map(), N=new Map(), X=new Map(); let w=""; for(const j of L){ for(const s of j.g||[]) if(!G.has(s.k)||G.get(s.k).segs[0].x<=s.segs[0].x) G.set(s.k,s); for(const x of j.n||[]) N.set(x[0]+x[1]+x[2],x); for(const x of j.x||[]) X.set(x[0]+x[1]+x[2],x); for(const x of j.q||[]) if(!Q.has(x[0])||Q.get(x[0])[1]<=x[1]) Q.set(x[0],x); // предложения: последний ответ со всех устройств
       for(const x of j.r) r.set(x.b+x.t+x.m,x); if(marks(j.w).length>=marks(w).length) w=j.w;
       for(const b in j.d) for(const t in j.d[b]) for(const a of j.d[b][t]) ((D[b]=D[b]||{})[t]=D[b][t]||new Map()).set(a.t,a) }
-    const d={}; for(const b in D){ d[b]={}; for(const t in D[b]) d[b][t]=[...D[b][t].values()].sort((x,y)=>x.t-y.t) } return {d,r:[...r.values()].sort((x,y)=>x.t-y.t),w,q:[...Q.values()],g:[...G.values()],n:[...N.values()].sort((x,y)=>x[1]-y[1])} }
+    const d={}; for(const b in D){ d[b]={}; for(const t in D[b]) d[b][t]=[...D[b][t].values()].sort((x,y)=>x.t-y.t) } return {d,r:[...r.values()].sort((x,y)=>x.t-y.t),w,q:[...Q.values()],g:[...G.values()],n:[...N.values()].sort((x,y)=>x[1]-y[1]),x:[...X.values()].sort((x,y)=>x[1]-y[1])} }
   if(typeof document==="object"&&document.addEventListener){ setInterval(tel,1000); addEventListener("message",vanFilm); document.addEventListener("visibilitychange",zicht); addEventListener("pagehide",bewaar);
     for(const e of ["pointerdown","keydown","input","wheel","touchmove","scroll"]) addEventListener(e,()=>{inp=Date.now()},{passive:true,capture:true});
     document.addEventListener("click",e=>{ const a=e.target.closest&&e.target.closest("a"); if(!a) return; if(/^https:\/\/www\.youtube\.com\/watch/.test(a.href)) naarFilm=true; else if(a.origin===location.origin&&!a.target){ binnen=true; setTimeout(()=>{binnen=false},4000) } },true);
     addEventListener("load",()=>{ setTimeout(stuur,1200); getKey().then(async s=>{ if(s&&tijdAan){ sein=[await pas(s.k,"schrijf v1"),toestel()].join("."); for(const x of seinen.splice(0)) meld(...x); zend() } if(!document.hidden) terug(); teken() }) }); addEventListener("online",()=>{ stuur(); zend() }) }
-  return {LETTERS,NIEUW,nieuwStand,nieuwVandaag,woordKey,woordGeheugen,woordLijst,woordPlan,woordenVandaag,stevig,STEVIG,RONDEW,zeg,inRu,meerv,begin,eind,les,WACHT,pomo,zetPomo,tomaat,stijl,RONDE,tg,klaar,plat,foutRij,foutTekst,gezien,plek,vraag,vraagWeg,uitVragen,uitUitslag,uitTekst,vraagNaam,keer,kijk,sec:()=>sec,geenTijd:()=>{tijdAan=false; const b=document.getElementById("les"); if(b) b.remove()},stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,beste,verschil,ontbreekt,rijenVan3,gelijkheden,meng,PAPIER,foutVak,percent,local,pack,unpack,journal,share,marks};
+  return {EXTRA,VAST,raak,extraStand,extraMis,rooster,LETTERS,NIEUW,nieuwStand,nieuwVandaag,woordKey,woordGeheugen,woordLijst,woordPlan,woordenVandaag,stevig,STEVIG,RONDEW,zeg,inRu,meerv,begin,eind,les,WACHT,pomo,zetPomo,tomaat,stijl,RONDE,tg,klaar,plat,foutRij,foutTekst,gezien,plek,vraag,vraagWeg,uitVragen,uitUitslag,uitTekst,vraagNaam,keer,kijk,sec:()=>sec,geenTijd:()=>{tijdAan=false; const b=document.getElementById("les"); if(b) b.remove()},stuur,haal,wis,voeg,postAan:()=>!!POST.url,postTijd:()=>read(PK,{}).t,VAK,taal,bijna,tekens,avg,fold,isRow,RIJ,themaOf,events,wmean,blok,tema,kaarten,sessie,wat,check,num,okText,okRow,points,regrade,regradeOwn,STEPS,SESSIE,dn,dd,curve,memory,recall,mean,due,planned,DAGEN,TOETS,esc,read,write,today,dayOf,now,nice,hm,named,plural,level,norm,getIndex,getKey,bank,words,vakken,good,show,beste,verschil,ontbreekt,rijenVan3,gelijkheden,meng,PAPIER,foutVak,percent,local,pack,unpack,journal,share,marks};
 })();

@@ -48,7 +48,7 @@
 </head>
 <body>
 <main id="app"><p class="soft">Wacht even…</p></main>
-<script src="gemeen.js?v=20"></script>
+<script src="gemeen.js?v=21"></script>
 <script src="kalender.js?v=1"></script>
 <script>
 const app=document.getElementById("app"), {esc}=R, VOLG="volgorde-v1";
@@ -73,12 +73,17 @@ async function boot(){
     else if(gedaan.length||W&&W.klaar){ const P=[...gedaan.flatMap(r=>R.fold(r.a)).map(R.points),...(W&&W.klaar?W.A.map(a=>+(a[1][1]==="ok")):[])]; nu.push({h:1,vak:"h",naam:"De herhaling is klaar",af:true,p:Math.round(100*R.mean(P)),href:gedaan.length?`toets.html#t=h~${gedaan[gedaan.length-1].t}`:"zinnen.html"}) }
     // новое понятие: одно в день, темы после каникул
     const N=key?await R.nieuwVandaag(j):null; if(N&&N.open) nu.push({nw:1,vak:"n",naam:N.unit?N.unit.naam:"Weet je nog?",sub:N.unit?R.VAK[N.unit.vak]:"",op:0,of:1,min:5,href:"nieuw.html"}); else if(N&&N.dag.length){ const u=N.b.L.find(u=>u.id===N.dag[N.dag.length-1][0]); nu.push({nw:1,vak:"n",naam:u?u.naam:"Weet je nog?",af:true,href:"nieuw.html"}) }
+    // тема, которая не получается: вместо повторения окно с объяснением и новыми заданиями
+    const E=key?R.extraStand(j,M):null; if(E){ for(const {s,id} of E.nu){ const k=E.kijk.some(o=>o.id===id); nu.push({x:1,k:s.k,vak:s.vak,naam:s.t.nl,sub:k?"6 vragen zonder uitleg":"Uitleg en nieuwe opdrachten",op:0,of:1,min:k?5:10,href:"extra.html#u="+id}) }
+      for(const id of new Set(E.dag.map(a=>a[0]))) if(!E.nu.some(o=>o.id===id)){ const e=(await R.getIndex()).extra.find(e=>e[0]===id), s=e&&M.find(s=>s.k===e[1]); if(s) nu.push({x:1,vak:s.vak,naam:s.t.nl,af:true,href:"extra.html"}) } }
     const regel=(b,wanneer)=>{ const s=stand(b); return `<a class="line" href="${esc(s.href)}"><span>${esc(b.naam)}<small>${esc(wanneer)}</small></span>${s.run?`<span class="tag ${R.level(R.percent(s.run.a),100)}">${R.percent(s.run.a)} %</span>`:s.n?`<span class="tag ${s.af?"g":"y"}">${s.n} van ${b.themas.length}</span>`:""}</a>` };
     // Порядок каждый день другой. Начатое стоит первым, а вчерашний первый предмет сегодня первым не ставим.
     const V=R.read(VOLG,{}); if(V.d!==vandaag) R.write(VOLG,Object.assign(V,{d:vandaag,n:0,oud:V.eerst||""}));
     const open=R.meng(nu.filter(s=>!s.af),vandaag+"/"+V.n); if(open.length>1&&!V.n&&open[0].vak===V.oud){ const k=open.findIndex(s=>s.vak!==V.oud); if(k>0) open.unshift(...open.splice(k,1)) }
+    // сначала объяснение, потом блок, в котором эту же тему спрашивают
+    for(const e of open.filter(s=>s.x&&s.k)){ const i=open.findIndex(s=>s.b&&s.b.themas.some(t=>(R.tema(s.b.id,t.id)||{}).k===e.k)), p=open.indexOf(e); if(i>=0&&i<p) open.splice(i,0,...open.splice(p,1)) }
     open.sort((a,b)=>(b.op>0)-(a.op>0)); const af=nu.filter(s=>s.af), held=open[0], rest=open.slice(1), min=open.reduce((s,x)=>s+x.min,0); if(held&&V.eerst!==held.vak){ V.eerst=held.vak; R.write(VOLG,V) }
-    const tijd=m=>m<60?`ongeveer ${m} minuten`:`ongeveer ${String(Math.round(m/30)/2).replace(".",",")} uur`, vaknaam=s=>s.h?"Herhaling":s.nw?"Nieuw":R.VAK[s.vak]||s.vak;
+    const tijd=m=>m<60?`ongeveer ${m} minuten`:`ongeveer ${String(Math.round(m/30)/2).replace(".",",")} uur`, vaknaam=s=>s.h?"Herhaling":s.nw?"Nieuw":(s.x?"Extra, ":"")+(R.VAK[s.vak]||s.vak);
     const pips=s=>s.of>1?`<span class="pips" role="img" aria-label="${s.op} van ${s.of} klaar">${[...Array(s.of)].map((_,i)=>`<i class="${i<s.op?"on":""}"></i>`).join("")}</span>`:"";
     const TEKEN={wi:["∈","√","∠","∪","a²"],nl:["Aa","ij","!?","de"],fr:["é","ç","à","ê"],h:["↻"],n:["+"]}, teken=v=>R.meng(TEKEN[v]||["·"],vandaag)[0];
     const dag=R.nice(vandaag), wd=new Date().toLocaleDateString("nl",{weekday:"long"}).replace(/^./,c=>c.toUpperCase()), later=ix.filter(straks), morgen=later.filter(b=>b.id.slice(0,10)===(later[0]||{id:""}).id.slice(0,10));
@@ -90,9 +95,9 @@ async function boot(){
       o+=rest.map(s=>`<a class="zet" data-vak="${s.vak}" href="${esc(s.href)}"><span><small>${vaknaam(s)}</small><b>${esc(s.naam)}</b>${s.sub?`<small class="sub">${esc(s.sub)}</small>`:""}${s.op?pips(s):""}</span><span class="min">${s.min}<small>min.</small></span></a>`).join("");
       if(open.length>1) o+=`<p class="wissel"><button type="button" class="quiet" id="wissel">Andere volgorde</button></p>`;
       if(key&&R.postAan()&&!R.les()) o+=`<p class="soft small">Blijf na de start op deze pagina. Ben je meer dan ${R.WACHT} seconden weg, dan krijgen je ouders een bericht.</p>` }
-    else o+=`<section class="held rust"><span class="teken" aria-hidden="true">✓</span><h2>${af.length?"Klaar voor vandaag":"Vandaag ben je vrij"}</h2><p>${morgen.length?`Volgende keer, ${esc(R.nice(morgen[0].id.slice(0,10)))}: ${morgen.map(b=>esc(b.naam)).join("; ")}.`:M.length?`Volgende herhaling: ${esc(R.nice(R.dd(Math.min(...M.map(s=>s.due)))))}.`:"Hier komen de nieuwe opdrachten."}</p></section>`;
-    if(key) o+=`<a class="zet" href="zinnen.html"><span><small>Woorden en regels</small><b>Vul de zinnen aan</b></span><span class="min" aria-hidden="true">→</span></a>`;
-    o+=`</div><div class="kolb">`; if(kal) o+=KAL.kaart({ix,stand,lijn:regel,M,runs:j.r.filter(r=>r.m==="h")});
+    else o+=`<section class="held rust"><span class="teken" aria-hidden="true">✓</span><h2>${af.length?"Klaar voor vandaag":"Vandaag ben je vrij"}</h2><p>${morgen.length?`Volgende keer, ${esc(R.nice(morgen[0].id.slice(0,10)))}: ${morgen.map(b=>esc(b.naam)).join("; ")}.`:M.length?`Volgende herhaling: ${esc(R.nice(R.dd(Math.min(...R.rooster(M).map(s=>s.due)))))}.`:"Hier komen de nieuwe opdrachten."}</p></section>`;
+    if(key) o+=`<a class="zet" href="zinnen.html"><span><small>Woorden en regels</small><b>Vul de zinnen aan</b></span><span class="min" aria-hidden="true">→</span></a><a class="zet" href="extra.html"><span><small>Nederlands en Русский</small><b>Extra uitleg</b></span><span class="min" aria-hidden="true">→</span></a>`;
+    o+=`</div><div class="kolb">`; if(kal) o+=KAL.kaart({ix,stand,lijn:regel,M:R.rooster(M),runs:j.r.filter(r=>r.m==="h")});
     if(M.length) o+=`<section class="card"><h2>Je geheugen</h2><p class="soft">Zoveel weet je nu nog, volgens de berekening.</p>${vaks.map(([v,L])=>{ const p=Math.round(100*R.wmean(L,s=>R.recall(s,x))); return `<div class="staaf" data-vak="${v}"><span>${R.VAK[v]||v}</span><i><u style="width:${p}%"></u></i><b>${p} %</b></div>` }).join("")}${W&&W.M.length?(p=>`<div class="staaf" data-vak="h"><span>${wrd(W.M.length)}</span><i><u style="width:${p}%"></u></i><b>${p} %</b></div>`)(Math.round(100*R.wmean(W.M,s=>R.recall(s,x)))):""}${R.stevig(M)+(W?R.stevig(W.M):0)?`<p class="soft small">Stevig: ${R.stevig(M)} ${R.meerv(R.stevig(M),"onderdeel","onderdelen")}${W?` en ${wrd(R.stevig(W.M))}`:""}. Dat weet je ook na 3 dagen nog.</p>`:""}<a class="btn breed" href="geheugen.html">Bekijk de grafiek</a></section>`;
     else if(key) o+=`<section class="card"><h2>Je geheugen</h2><p style="margin-bottom:0">Na de eerste toets of opdracht zie je hier een grafiek.</p></section>`;
     o+=`</div><div class="kolc">`; if(af.length) o+=af.map(s=>`<a class="zet af" data-vak="${s.vak}" href="${esc(s.href)}"><span><small>${vaknaam(s)}</small><b>${esc(s.naam)}</b></span>${s.h||s.run?`<span class="tag ${R.level(s.h?s.p:R.percent(s.run.a),100)}">${s.h?s.p:R.percent(s.run.a)} %</span>`:`<span class="tag g">klaar</span>`}</a>`).join("");

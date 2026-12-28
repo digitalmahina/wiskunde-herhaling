@@ -26,7 +26,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;c
 </head>
 <body>
 <main id="app"><p class="soft">Wacht even…</p></main>
-<script src="gemeen.js?v=20"></script>
+<script src="gemeen.js?v=21"></script>
 <script>
 const app=document.getElementById("app"), {esc,meerv,nice,dn,dd,curve,recall,mean,wmean,due,planned,sessie}=R, VAK=R.VAK;
 const pc=v=>Math.round(v*100), vr=n=>`${n} ${meerv(n,"onderdeel","onderdelen")}`, zd=n=>`${n} ${meerv(n,"opdracht","opdrachten")}`, dag=n=>`${n} ${meerv(n,"dag","dagen")}`, AHEAD=21;
@@ -37,10 +37,10 @@ function level(P,x,before){ let a=0,w=0; for(const {segs,w:q} of P){ let g=null;
 
 function build(){
   const D=due(M,now), all=D.length, pick=sessie(D), n=pick.length, min=Math.max(5,5*Math.round(n*1.25/5)), vaks=[...new Set(ix.map(b=>b.vak))].filter(v=>M.some(s=>vakOf(s)===v)); if(!vaks.includes(vak)&&!(vak==="w"&&W)) vak=vaks[vaks.length-1];
-  const ww=vak==="w", leeg=ww&&!W.M.length, S=ww?W.M:M.filter(s=>vakOf(s)===vak), nW=W?W.open:0, minW=Math.max(5,5*Math.round((n*1.25+nW/3)/5)), next=Math.min(...M.map(s=>s.due)), nowR=wmean(S,s=>recall(s,now));
+  const ww=vak==="w", leeg=ww&&!W.M.length, S=ww?W.M:M.filter(s=>vakOf(s)===vak), nW=W?W.open:0, minW=Math.max(5,5*Math.round((n*1.25+nW/3)/5)), next=Math.min(...R.rooster(M).map(s=>s.due)), nowR=wmean(S,s=>recall(s,now));
   const keep=S.map(s=>({...planned(s,now,now+AHEAD),w:s.w})), drop=S.map(s=>({segs:s.segs,w:s.w}));
   let h=`<p style="margin:14px 0 0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px">Terug naar het begin</a></p><h1 style="margin-top:4px">Grafiek van je geheugen</h1><p class="soft">In de eerste dagen vergeten we snel wat nieuw is. Na elke goede herhaling vergeten we minder snel.</p>`;
-  h+=`<section class="card"><h2>${D.length||nW?`Vandaag ${[D.length?vr(all):"",nW?wrd(nW):""].filter(Boolean).join(" en ")} herhalen`:"Vandaag is er geen herhaling"}</h2><p>${D.length?`${zd(n)}${nW?` en ${wrd(nW)}`:""}, ongeveer ${minW} minuten. ${all>R.SESSIE?"Eerst komt wat je nog niet goed kent. ":""}${R.wat(D)} ${new Set(pick.map(c=>R.blok(c[0]).vak)).size>1?"De vakken staan door elkaar. ":""}Na een fout komt het onderdeel morgen terug met een andere opdracht.`:nW?`Ongeveer ${minW} minuten. Eerst komt wat je het minst goed weet, dan komen er nieuwe woorden bij.`:`Volgende herhaling: ${esc(nice(dd(next)))}, ${vr(M.filter(s=>s.due===next).length)}.`}</p>${D.length?`<div class="go"><a class="btn main" href="toets.html#m=h">Start de herhaling, ${zd(n)}</a></div>`:nW?`<div class="go"><a class="btn main" href="zinnen.html#m=h">${W.bezig?"Verder":"Start"}, ${wrd(nW)}</a></div>`:""}</section>`;
+  h+=`<section class="card"><h2>${D.length||nW?`Vandaag ${[D.length?vr(all):"",nW?wrd(nW):""].filter(Boolean).join(" en ")} herhalen`:"Vandaag is er geen herhaling"}</h2><p>${D.length?`${zd(n)}${nW?` en ${wrd(nW)}`:""}, ongeveer ${minW} minuten. ${all>R.SESSIE?"Eerst komt wat je nog niet goed kent. ":""}${R.wat(D)} ${new Set(pick.map(c=>R.blok(c[0]).vak)).size>1?"De vakken staan door elkaar. ":""}Na een fout komt het onderdeel morgen terug met een andere opdracht.`:nW?`Ongeveer ${minW} minuten. Eerst komt wat je het minst goed weet, dan komen er nieuwe woorden bij.`:`Volgende herhaling: ${esc(nice(dd(next)))}, ${vr(R.rooster(M).filter(s=>s.due===next).length)}.`}</p>${D.length?`<div class="go"><a class="btn main" href="toets.html#m=h">Start de herhaling, ${zd(n)}</a></div>`:nW?`<div class="go"><a class="btn main" href="zinnen.html#m=h">${W.bezig?"Verder":"Start"}, ${wrd(nW)}</a></div>`:""}</section>`;
   const tabs=[...vaks,...(W?["w"]:[])]; if(tabs.length>1) h+=`<div class="tabs" role="group" aria-label="Vak">${tabs.map(v=>`<button type="button" data-vak="${v}" aria-pressed="${v===vak}">${v==="w"?"Woorden":VAK[v]||v}</button>`).join("")}</div>`;
   if(leeg) h+=`<section class="card"><p style="margin:0">Na de eerste woorden zie je hier een grafiek.</p></section>`;
   else h+=`<section class="card"><p class="big"><strong>${pc(nowR)} %</strong><span>${esc(ww?"Woorden":VAK[vak]||"")}: zoveel weet je nu nog, volgens de berekening</span></p><p>Over een week: ${pc(level(keep,now+7))}&nbsp;% met herhaling en ${pc(level(drop,now+7))}&nbsp;% zonder herhaling.</p>
