@@ -11,7 +11,8 @@
 <style>
 body[data-vak=nl]{--act:#0b6672;--pick:#dcf0f2}
 body[data-vak=fr]{--act:#7c3a86;--pick:#f4e2f6}
-@media (prefers-color-scheme:dark){body[data-vak=nl]{--act:#86d9e3;--pick:#1f4750} body[data-vak=fr]{--act:#e3b0ec;--pick:#4a2c54}}
+body[data-vak=ge]{--act:#5a3a2a;--pick:#f0e6dd}
+@media (prefers-color-scheme:dark){body[data-vak=nl]{--act:#86d9e3;--pick:#1f4750} body[data-vak=fr]{--act:#e3b0ec;--pick:#4a2c54} body[data-vak=ge]{--act:#ece3d6;--pick:#4a4038}}
 ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 .top{display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:center}
 .num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid var(--line);color:var(--soft)}
@@ -57,7 +58,7 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <body class="barred">
 <main id="app"><p class="soft">Wacht even…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Resultaten</a></div></div>
-<script src="gemeen.js?v=22"></script>
+<script src="gemeen.js?v=23"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
 let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(), gelezen=new Set(); // seen: ролик уже включали, gelezen: теорию открывали – теперь главное следующий шаг
@@ -72,7 +73,7 @@ function scoreLine(th){ const A=tries(th); if(!A.length) return ""; const a=A[0]
 function build(){
   const T=orde(), film=T.some(t=>t.video), les=blok&&T.some(t=>blok.opdrachten[t.id].leer); document.title=meta.naam; document.body.dataset.vak=meta.vak; TL=R.taal(meta.vak);
   app.innerHTML=`<p style="margin:14px 0 0"><a href="./" style="display:inline-flex;align-items:center;min-height:44px">Terug naar het begin</a></p><h1 style="margin-top:4px">${esc(meta.naam)}</h1><p class="soft">${esc(R.named(id))}. ${film?`De films duren samen ${total(T)} minuten. Met de opdrachten en de toets: ${esc(meta.tijd||"ongeveer 1 uur")}`:`Samen ${esc(meta.tijd||"ongeveer 30 minuten")}`}.</p>
-  <ol class="how">${film?`<li>Bekijk de film.</li>${les?"<li>Studeer de theorie: lees ze, leg je hand erop en zeg ze woord voor woord.</li>":""}<li>Maak de opdracht onder de film. ${les?"De film en de theorie gaan":"De film gaat"} dan dicht.</li><li>Verbeter je fouten met de regel. Na alle films maak je de toets.</li>`:blok&&!les&&!T.some(t=>blok.opdrachten[t.id].tekst)?`<li>Werk alleen en zonder boek. Zo zie je wat al klaar is.</li><li>Weet je iets niet? Laat het leeg.</li><li>Kies ‘Controleer’, lees de regel en verbeter je fouten.</li>`:`<li>Definities: studeer ze, sluit de theorie en schrijf alles woord voor woord uit je hoofd. We controleren elk woord.</li><li>Vraagstuk: vier stappen. Je berekening maak je op papier.</li><li>Je kiest zelf waar je begint.</li>`}</ol>
+  <ol class="how">${film?`<li>Bekijk de film.</li>${les?"<li>Studeer de theorie: lees ze, leg je hand erop en zeg ze woord voor woord.</li>":""}<li>Maak de opdracht onder de film. ${les?"De film en de theorie gaan":"De film gaat"} dan dicht.</li><li>Verbeter je fouten met de regel. Na alle films maak je de toets.</li>`:meta.vak==="ge"?`<li>Studeer de theorie. Dek ze af en zeg ze op.</li><li>Maak de opdracht. De theorie gaat dan dicht. Weet je iets niet? Laat het leeg.</li><li>Kies ‘Controleer’, lees de regel en verbeter je fouten.</li>`:blok&&!les&&!T.some(t=>blok.opdrachten[t.id].tekst)?`<li>Werk alleen en zonder boek. Zo zie je wat al klaar is.</li><li>Weet je iets niet? Laat het leeg.</li><li>Kies ‘Controleer’, lees de regel en verbeter je fouten.</li>`:`<li>Definities: studeer ze, sluit de theorie en schrijf alles woord voor woord uit je hoofd. We controleren elk woord.</li><li>Vraagstuk: vier stappen. Je berekening maak je op papier.</li><li>Je kiest zelf waar je begint.</li>`}</ol>
   ${blok?"":`<div class="card"><p>Je opent de opdrachten met de link van je ouders. Vraag hun die link.</p></div>`}
   ${T.map((t,i)=>`<section class="card item" id="i${t.id}" data-th="${t.id}"><div class="top"><div class="num">${i+1}</div><h3 lang="${TL}">${esc(t.nl)}</h3></div><div class="screen"></div>
    <div class="go">${t.video?`<button type="button" data-play>Bekijk de film, ${esc(t.duur)}</button>`:""}${blok&&blok.opdrachten[t.id].leer?`<button type="button" data-leer aria-expanded="false">Studeer de theorie</button>`:""}${blok?`<button type="button" data-open></button>`:""}</div><div class="leer" hidden></div>
@@ -93,7 +94,8 @@ function paint(){
 }
 // ---------- теория: точный текст из школьного списка, перед заданием закрывается ----------
 function leer(th,aan){ const el=document.getElementById("i"+th), p=el.querySelector(".leer"), b=el.querySelector("[data-leer]"); if(!b) return; p.hidden=!aan; b.textContent=aan?"Sluit de theorie":"Studeer de theorie"; b.setAttribute("aria-expanded",aan);
-  p.innerHTML=aan?`<p class="soft small">Op de toets schrijf je alles woord voor woord.</p>${lijst(blok.opdrachten[th].leer)}`:"" }
+  p.innerHTML=aan?`<p class="soft small">${meta.vak==="ge"?"Dek de uitleg af en zeg ze op. Lees dan of het klopt.":"Op de toets schrijf je alles woord voor woord."}</p>${plaat(blok.opdrachten[th])}${lijst(blok.opdrachten[th].leer)}`:"" }
+const plaat=o=>o.plaat?`<div class="fig">${o.plaat}</div>`:"";
 const lijst=L=>`<dl>${L.map(x=>`<dt lang="${TL}">${esc(x.t)}</dt><dd class="nl" lang="${TL}">${esc(x.nl)}</dd>${x.sy?`<dd class="sy" lang="${TL}">${esc(x.sy)}</dd>`:""}${x.kort?`<dd class="soft small" lang="${TL}">${esc(x.kort)}</dd>`:""}`).join("")}</dl>`;
 // ---------- задание ----------
 function openWork(th){ if(open&&open!==th) closeWork(); open=th; armed=0; pen="o"; R.plek(`d~${id}~${th}`); if(!draft(th)) keep(th,{s:0,g:vakken(blok.opdrachten[th]).map(()=>""),z:R.now()}); const el=document.getElementById("i"+th); el.querySelector(".screen").innerHTML=""; leer(th,false); renderWork(); paint(); el.querySelector(".work").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}) }
@@ -105,7 +107,7 @@ function renderWork(){
   const fb=i=>{ if(st(i)!=="no") return ""; return d.s===1?`<p class="fb">${R.bijna(V[i],d.f[i])?"Controleer de tekens op de letters":"Verbeter"}</p>`:`<p class="fb">Juist: <b lang="${TL}">${esc(show(V[i],V[i].ok[0]))}</b></p>` };
   const tek=v=>{ const S=V.filter(x=>x.di===v.di&&x.soort==="zin").flatMap(x=>x.ok).join(""), T=["°","é","ℕ","ℤ"].filter(c=>S.includes(c)).join(""); return T&&v.soort==="zin"?`data-tek="${T}"`:"" };
   const field=(v,i)=>{ if(v.soort) return groot(v,i); const L=locked(i)?"disabled":"", g=d.g[i], aria=esc((v.nr?v.nr+". ":"")+v.label.replace(/<[^>]+>/g,"")+(v.kop?", "+v.kop:""));
-    return `<div class="vak ${st(i)}">${v.kop?`<span class="kop" lang="${TL}">${esc(v.kop)}</span>`:""}${v.opties?`<div class="opts" role="group" aria-label="${aria}" lang="${TL}">${v.opties.map(x=>`<button type="button" data-i="${i}" data-o="${esc(x)}" aria-pressed="${g===x}" ${L}>${esc(x)}</button>`).join("")}</div>`:`<input data-i="${i}" value="${esc(g)}" ${v.cijfer?`inputmode="decimal"`:""} aria-label="${aria}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" ${L}>`}${fb(i)}</div>` };
+    return `<div class="vak ${st(i)}">${v.kop?`<span class="kop" lang="${TL}">${esc(v.kop)}</span>`:""}${v.opties?`<div class="opts" role="group" aria-label="${aria}" lang="${TL}">${v.opties.map(x=>`<button type="button" data-i="${i}" data-o="${esc(x)}" aria-pressed="${g===x}" ${L}>${esc(x)}</button>`).join("")}</div>`:`<input data-i="${i}" value="${esc(g)}" ${v.cijfer?`inputmode="decimal"`:""} ${v.tek?`data-tek="${v.tek}"`:""} aria-label="${aria}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" ${L}>`}${fb(i)}</div>` };
   // большие поля: определение целиком, решение, предложение-ответ, поле с цветами
   const groot=(v,i)=>{ const L=locked(i)?"disabled":"", g=d.g[i], s=st(i), veld=(rows,x="")=>`<textarea data-i="${i}" rows="${rows}" ${x} aria-label="${esc((v.kop||v.label).replace(/<[^>]+>/g,""))}" lang="${TL}" autocomplete="off" autocorrect="off" autocapitalize="${v.soort==="werk"?"off":"sentences"}" spellcheck="false" ${L}>${esc(g===R.PAPIER?"":g)}</textarea>`;
     if(v.soort==="zin"){ const e=d.s===1?d.f[i]:g, b=e?R.beste(v.ok,e):null, vgl=s==="no"?(d.s===1?e?`<div class="vgl" lang="${TL}">${R.verschil(v,e,false)}</div><p class="fb">${b.raak} van ${b.of} woorden juist. Verbeter uit je hoofd.</p>`:`<p class="fb">Hier staat nog niets. Denk na en schrijf.</p>`:`<div class="vgl" lang="${TL}">${e?R.verschil(v,e,true):esc(v.ok[0])}</div><p class="fb">${e?`${b.raak} van ${b.of} woorden juist. In dikke letters: wat ontbreekt.`:"Hier staat niets."}</p>`):b&&b.R.some(x=>x[0]==="typ")?`<p class="fb">Woord voor woord juist. Controleer de letters: ${b.R.filter(x=>x[0]==="typ").map(x=>`<span lang="${TL}">${esc(x[1])} → ${esc(x[2])}</span>`).join(", ")}</p>`:s==="ok"?`<p class="fb">Woord voor woord juist</p>`:"";
@@ -130,7 +132,7 @@ function renderWork(){
   else if(PR&&d.s) h+=`<div class="regel" id="regel"><b>Oplossing</b><p style="margin-bottom:0" lang="${TL}">${o.oplossing}</p></div><p class="soft">${o.tip}</p>`;
   else if(ZIN&&d.s===1) h+=`<p class="regel" id="regel"><s style="color:var(--r)">Doorstreept</s>: dit woord is te veel of fout. <span class="gat" style="color:var(--r);font-weight:700">▢</span>: hier ontbreekt een woord. Weet je het niet meer? Kies ‘Studeer de theorie’: je tekst blijft staan.</p>`;
   else if(ZIN&&d.s) h+=`<p class="soft" id="regel">${o.tip}</p>`;
-  else if(d.s&&o.leer) h+=`<div class="regel" id="regel">${lijst(o.leer)}<p class="soft small" style="margin-bottom:0">${esc(o.regelbron)}</p></div><p class="soft">${o.tip}</p>`;
+  else if(d.s&&o.leer) h+=`<div class="regel" id="regel">${plaat(o)}${lijst(o.leer)}<p class="soft small" style="margin-bottom:0">${esc(o.regelbron)}</p></div><p class="soft">${o.tip}</p>`;
   else if(d.s) h+=`<p class="regel" lang="nl" id="regel">${o.regel} <span class="soft small">${esc(o.regelbron)}</span></p><p class="soft">${o.tip}</p>`;
   h+=`<p class="hint" id="hint" role="status">${d.s===1?`${n} van ${of} juist. ${PR&&n===of?"Schrijf nog je berekening op.":PR?"Lees de tip en verbeter de rest.":ZIN?"Verbeter de rest. Morgen komt dit onderdeel terug in de herhaling.":"Lees de regel en verbeter de rest. Morgen komt dit onderdeel terug met een nieuwe opdracht."}`:d.s===2?(n===of?"Alles is juist.":`${n} van ${of} juist.`):""}</p>`;
   h+=d.s===2?`<div class="go"><button type="button" data-again>Opnieuw</button><button type="button" class="main" data-close>Verder</button></div>`:`<button type="button" class="main wide" data-check>${d.s?"Controleer je verbetering":"Controleer"}</button>`;

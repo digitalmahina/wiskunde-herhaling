@@ -21,7 +21,7 @@ const R=(()=>{
   const norm=s=>String(s??"").normalize("NFC").toLowerCase().replace(/ĳ/g,"ij").replace(/[’‘ʼ`´]/g,"'").replace(/' +/g,"'").replace(/…|\.{2,}/g," ").replace(/[.,!?;:\s]+$/,"").replace(/\s+/g," ").trim();
 
   // предметы: название, язык заданий
-  const VAK={get wi(){return zeg("Математика","Wiskunde")},get nl(){return zeg("Нидерландский","Nederlands")},get fr(){return zeg("Французский","Frans")}}, taal=vak=>vak==="fr"?"fr":"nl";
+  const VAK={get wi(){return zeg("Математика","Wiskunde")},get nl(){return zeg("Нидерландский","Nederlands")},get fr(){return zeg("Французский","Frans")},get ge(){return zeg("История","Geschiedenis")}}, taal=vak=>vak==="fr"?"fr":"nl";
   // ошибка только в знаках над буквами: etes вместо êtes
   const kaal=s=>norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g,""), bijna=(v,g)=>!v.mark&&!v.soort&&!v.opties&&!!g&&v.ok.some(o=>kaal(o)===kaal(g));
   // французские буквы под полем, в котором сейчас пишут
@@ -61,7 +61,7 @@ const R=(()=>{
   function vakken(o){
     const L=[]; o.delen.forEach((d,di)=>d.rijen.forEach((r,ri)=>{
       if(d.type==="markeer"){ const W=words(r.zin); for(const m of ["o","p"]) L.push({di,ri,mark:m,label:W.map(w=>w.t).join(" "),nr:r.nr,kop:m==="o"?"onderwerp":"persoonsvorm",ok:[W.map((w,i)=>w.m===m?i:-1).filter(i=>i>=0).join(",")],W}) }
-      else r.vakken.forEach((v,vi)=>L.push({di,ri,vi,label:r.label||d.kop||"",nr:r.nr,kop:v.kop||"",ok:v.ok||[""],opties:v.opties,cijfer:!v.opties&&!!v.ok&&v.ok.every(o=>/^\d+(,\d+)?$/.test(o)),een:r.vakken.length===1,...(v.soort?{soort:v.soort,moet:v.moet,hint:v.hint}:{})})) }));
+      else r.vakken.forEach((v,vi)=>L.push({di,ri,vi,label:r.label||d.kop||"",nr:r.nr,kop:v.kop||"",ok:v.ok||[""],opties:v.opties,cijfer:!v.opties&&!!v.ok&&v.ok.every(o=>/^\d+(,\d+)?$/.test(o)),een:r.vakken.length===1,...(v.tek?{tek:v.tek}:{}),...(v.soort?{soort:v.soort,moet:v.moet,hint:v.hint}:{})})) }));
     return L;
   }
 
@@ -206,7 +206,7 @@ const R=(()=>{
   // Темы, которых в классе ещё не было: одно понятие в день, по порядку из nieuw.bin. Пропущенный день ничего не съедает: очередь просто сдвигается.
   // На устройстве: [id, минута, 0 – первое знакомство | 1 – вопрос «Weet je nog?», верно, всего, [[номер вопроса, ответ], …]].
   // Срок: завтра, потом 3, 7, 16, 35 дней; ошибка возвращает на завтра. Первое знакомство сроком не награждает: объяснение только что было перед глазами.
-  const NIEUW="nieuw-v1", NID=/^(wi|nl|fr)-[a-z]{1,12}$/, OUDN=3;
+  const NIEUW="nieuw-v1", NID=/^(wi|nl|fr|ge)-[a-z]{1,12}$/, OUDN=3;
   function nieuwStand(L){ const M={}; for(const [k,t,wat,ok,of] of [...L].sort((a,b)=>a[1]-b[1])){ const x=dn(dayOf(t)), goed=ok===of, s=M[k]=M[k]||{k,vak:k.slice(0,2),box:0,due:null,n:0,w:1,t,ok,of};
       if(!wat||!goed||!s.box) s.box=1; else if(s.due<=x) s.box=Math.min(5,s.box+1); if(wat) s.n++; s.due=x+STEPS[s.box]; s.segs=[{x,k:goed?1:GOAL,iv:STEPS[s.box]}] }
     return Object.values(M) }
