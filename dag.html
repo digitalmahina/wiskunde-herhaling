@@ -8,6 +8,7 @@
 <title>Films en opdrachten</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6672'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="stijl.css?v=5">
+<link rel="stylesheet" href="logica.css?v=1">
 <style>
 body[data-vak=nl]{--act:#0b6672;--pick:#dcf0f2}
 body[data-vak=fr]{--act:#7c3a86;--pick:#f4e2f6}
@@ -59,6 +60,8 @@ ol.how{padding-left:22px;margin:14px 0 0} ol.how li{margin:4px 0}
 <main id="app"><p class="soft">Wacht even…</p></main>
 <div class="bar" id="bar" hidden><div><div><div class="dots" id="dots" aria-hidden="true"></div><div id="count" role="status"></div></div><a class="btn" href="./">Resultaten</a></div></div>
 <script src="gemeen.js?v=23"></script>
+<script src="extra.js?v=3"></script>
+<script src="logica.js?v=1"></script>
 <script>
 const app=document.getElementById("app"), {esc,vakken,good,show,level}=R, CONCEPT="dagen-concept";
 let TL="nl",meta,blok,open=0,pen="o",armed=0; const seen=new Set(), gelezen=new Set(); // seen: ролик уже включали, gelezen: теорию открывали – теперь главное следующий шаг
@@ -102,6 +105,15 @@ function openWork(th){ if(open&&open!==th) closeWork(); open=th; armed=0; pen="o
 function closeWork(){ if(!open) return; const w=document.querySelector(`#i${open} .work`); w.hidden=true; w.innerHTML=""; open=0; R.plek("l") }
 function renderWork(){
   const th=open, o=blok.opdrachten[th], V=vakken(o), d=draft(th), w=document.querySelector(`#i${th} .work`); w.hidden=false; R.vraag(d.s===0?`d~${id}~${th}`:""); // уходы считаем только до первой сдачи
+  if(o.model && typeof logica==="function" && typeof X!=="undefined"){
+    const thema=meta.themas.find(t=>t.id===+th);
+    return logica(w,o,thema.nl,d,()=>keep(th,d),check,()=>{keep(th,null);openWork(th)},()=>{
+      const next=w.closest(".item").nextElementSibling;
+      keep(th,null);closeWork();paint();
+      if(next?.dataset.th && !tries(+next.dataset.th).length) openWork(+next.dataset.th);
+      else document.getElementById("i"+th).scrollIntoView({block:"start"});
+    });
+  }
   const st=i=>d.s===0?"":good(V[i],d.s===1?d.f[i]:d.g[i])?"ok":"no";       // s: 0 решаем, 1 исправляем, 2 готово; f – ответы первой попытки
   const locked=i=>d.s===2||(d.s===1&&st(i)==="ok"&&V[i].soort!=="werk");
   const fb=i=>{ if(st(i)!=="no") return ""; return d.s===1?`<p class="fb">${R.bijna(V[i],d.f[i])?"Controleer de tekens op de letters":"Verbeter"}</p>`:`<p class="fb">Juist: <b lang="${TL}">${esc(show(V[i],V[i].ok[0]))}</b></p>` };
