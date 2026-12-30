@@ -36,17 +36,19 @@ table{border-collapse:collapse;width:100%;margin:18px 0} td{border-top:1px solid
 @media (max-width:380px){.kaarten.twee{grid-template-columns:1fr 1fr;gap:8px} .kaarten.twee>div{padding:12px 10px} .kaarten .rod{font-size:16.5px}}
 .breed{width:100%;margin-top:18px;min-height:54px;font-size:19px} summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--act);text-decoration:underline;text-underline-offset:3px} .hulp{margin-top:16px}
 .lijst a{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:60px;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none} .lijst a:first-child{border-top:0} .lijst small{display:block;color:var(--soft);font-size:15px}
+:root{--zon:#e8b13a} @media (prefers-color-scheme:dark){:root{--zon:#d9a83f}} .tag.nw{background:var(--zon);color:#1c1f3b}
 </style>
 </head>
 <body>
 <main id="app"><p class="soft">Wacht even…</p></main>
 <script src="gemeen.js?v=24"></script>
+<script src="nieuws.js?v=1"></script>
 <script src="extra.js?v=4"></script>
 <script src="extra-taal.js?v=2"></script>
 <script>
 // Окно для темы, которая не получается. Первый день: объяснение по шагам, после каждого шага новые задания. На другой день: 6 вопросов без подсказок.
 // Какая тема и когда сюда попадает, решает gemeen.js (extraStand) по ответам ученика.
-const app=document.getElementById("app"), {esc}=R, BEZIG="extra-bezig-v1"; let B, S;
+const app=document.getElementById("app"), {esc}=R, BEZIG="extra-bezig-v1"; let B, S, IX;
 const terugL=`<a class="terug" href="./">Terug naar het begin</a>`, alles=`<a class="terug" href="extra.html">Alle extra uitleg</a>`;
 const bewaar=a=>R.write(R.EXTRA,[...R.read(R.EXTRA,[]),a].slice(-600)), zaad=()=>X.start(crypto.getRandomValues(new Uint32Array(1))[0]);
 const nb=s=>s.replace(/ ([=·:+−]) (?=\S)/g,"\u00a0$1\u00a0").replace(/(^|[\s>(])-(?=[a-z])/g,"$1\u2011"); // 180° − 50° = 130° и окончание -ons не рвутся посередине
@@ -91,15 +93,15 @@ function einde(u,wat,ok,of){ const w=R.extraWacht(R.read(R.EXTRA,[]),u.id), vast
   app.innerHTML=`${terugL}<h1>${wat?`${ok} van ${of} juist`:"Klaar"}</h1><p>${wat?"Goed. Dit onderdeel komt nu weer in je herhaling.":vast?`${["","Morgen","Over 2 dagen"][w]||"Volgende week"} krijg je 6 nieuwe vragen, zonder uitleg.`:"Goed geoefend."}</p>${rus([wat?"Хорошо. Тема возвращается в обычное повторение.":vast?`${["","Завтра","Через 2 дня"][w]||"Через неделю"} будет 6 новых вопросов без подсказок.`:"Хорошая тренировка."])}
     ${L.length?`<a class="btn main breed" href="#u=${L[0].id}">Nu: ${esc(naam(L[0].id))}</a>`:""}<a class="btn ${L.length?"":"main "}breed" href="./">Verder met vandaag</a>`; scrollTo(0,0) }
 const naam=id=>(B.L.find(u=>u.id===id)||{naam:""}).naam, stand=()=>S=R.extraStand();
-function lijst(){ document.body.dataset.vak="wi"; const nu=new Set(S.nu.map(o=>o.id)), wacht=new Set(S.X.map(o=>o.id)), had=new Set(R.read(R.EXTRA,[]).filter(a=>R.dayOf(a[1])===R.today()).map(a=>a[0])), L=[...B.L].sort((a,b)=>nu.has(b.id)-nu.has(a.id)||wacht.has(b.id)-wacht.has(a.id));
-  app.innerHTML=`${terugL}<h1>Extra uitleg</h1><p>Lukt een onderdeel drie dagen niet? Dan komt het hier, met uitleg in twee talen en telkens nieuwe opdrachten.</p>${rus(["Если тема не получается три дня подряд, она появляется здесь: объяснение на двух языках и каждый раз новые задания. Открыть можно и самому, в любой день."])}
-    <section class="card lijst">${L.map(u=>`<a href="#u=${u.id}"><span><span lang="${R.taal(u.vak)}">${esc(u.naam)}</span><small lang="ru">${esc(u.ru)}</small></span>${had.has(u.id)?`<span class="tag g">klaar</span>`:nu.has(u.id)?`<span class="tag y">vandaag</span>`:wacht.has(u.id)?`<span class="tag y">daarna</span>`:""}</a>`).join("")}</section>`; scrollTo(0,0) }
+function lijst(){ document.body.dataset.vak="wi"; const nu=new Set(S.nu.map(o=>o.id)), wacht=new Set(S.X.map(o=>o.id)), had=new Set(R.read(R.EXTRA,[]).filter(a=>R.dayOf(a[1])===R.today()).map(a=>a[0])), vers=new Set(NIEUWS.ramen(IX,"o")), L=[...B.L].sort((a,b)=>nu.has(b.id)-nu.has(a.id)||vers.has(b.id)-vers.has(a.id)||wacht.has(b.id)-wacht.has(a.id));
+  NIEUWS.gezien(...[...vers].map(id=>"x/"+id)); app.innerHTML=`${terugL}<h1>Extra uitleg</h1><p>Lukt een onderdeel drie dagen niet? Dan komt het hier, met uitleg in twee talen en telkens nieuwe opdrachten.</p>${rus(["Если тема не получается три дня подряд, она появляется здесь: объяснение на двух языках и каждый раз новые задания. Открыть можно и самому, в любой день."])}
+    <section class="card lijst">${L.map(u=>`<a href="#u=${u.id}"><span><span lang="${R.taal(u.vak)}">${esc(u.naam)}</span><small lang="ru">${esc(u.ru)}</small></span>${had.has(u.id)?`<span class="tag g">klaar</span>`:nu.has(u.id)?`<span class="tag y">vandaag</span>`:vers.has(u.id)?`<span class="tag nw">nieuw</span>`:wacht.has(u.id)?`<span class="tag y">daarna</span>`:""}</a>`).join("")}</section>`; scrollTo(0,0) }
 // итог для Telegram, по-русски
 function bericht(u,wat){ const L=R.read(R.EXTRA,[]), a=L.filter(x=>x[0]===u.id).pop(), mis=R.extraMis(L,u.id), W=a[6]||[0,0], vast=S.X.some(o=>o.id===u.id);
   return `${R.nice(R.today())}, ${R.hm(a[1])}. Extra. ${u.ru}\n\n${wat?`Проверка без подсказок: верно ${a[3]} из ${a[4]}. ${R.raak(a)?"Тема возвращается в обычное повторение.":mis>1?`Так уже ${mis} ${R.plural(mis,"раз","раза","раз")} подряд: одного сайта мало, лучше разобрать эту тему вместе, 10 минут. Следующая проверка через неделю.`:"Сейчас объяснение повторяется, новая проверка через 2 дня."}`:`Объяснение пройдено. В новых заданиях верно ${a[3]} из ${a[4]}.${vast?` ${["","Завтра","Через 2 дня"][R.extraWacht(L,u.id)]||"Через неделю"} проверка без подсказок.`:""}`}${W[0]?`\nПока занимался, уходил со страницы: ${R.keer(W)}.`:"\nСо страницы не уходил."}`+R.foutTekst(a[5].map(([l,g,o])=>R.foutRij(l,g||"не знаю",o))) }
-async function boot(){ try{ await R.getIndex(); if(!await R.getKey()){ app.innerHTML=`${terugL}<h1>Extra uitleg</h1><p>Je opent de uitleg met de link van je ouders. Vraag hun die link.</p>`; return }
+async function boot(){ try{ IX=await R.getIndex(); if(!await R.getKey()){ app.innerHTML=`${terugL}<h1>Extra uitleg</h1><p>Je opent de uitleg met de link van je ouders. Vraag hun die link.</p>`; return }
     B=await R.bank("../extra"); X.zet(B.D); await R.regradeOwn(); stand(); const h=/^#u=([a-z]+)$/.exec(location.hash), u=h&&B.L.find(u=>u.id===h[1]); if(!u){ R.plek("l"); return lijst() }
-    document.body.dataset.vak=u.vak; R.plek("x"); R.vraag("x~"+u.id); const w=R.read(BEZIG,null); if(w&&w.id===u.id&&w.d===R.today()&&w.i<w.H.length&&w.H.every(i=>u.stappen[i])) return leer(u,w.H,w);
+    document.body.dataset.vak=u.vak; NIEUWS.gezien("o/"+u.id,"x/"+u.id); R.plek("x"); R.vraag("x~"+u.id); const w=R.read(BEZIG,null); if(w&&w.id===u.id&&w.d===R.today()&&w.i<w.H.length&&w.H.every(i=>u.stappen[i])) return leer(u,w.H,w);
     S.kijk.some(o=>o.id===u.id)?toets(u):leer(u)
   }catch(e){ app.innerHTML=`${terugL}<h1>Dat is niet gelukt</h1><p>${e&&e.name==="OperationError"?"De link is niet volledig. Vraag de link opnieuw aan je ouders.":"Controleer het internet en open de pagina opnieuw."}</p>` } }
 addEventListener("hashchange",boot); boot();
