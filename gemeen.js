@@ -61,7 +61,7 @@ const R=(()=>{
   function vakken(o){
     const L=[]; o.delen.forEach((d,di)=>d.rijen.forEach((r,ri)=>{
       if(d.type==="markeer"){ const W=words(r.zin); for(const m of ["o","p"]) L.push({di,ri,mark:m,label:W.map(w=>w.t).join(" "),nr:r.nr,kop:m==="o"?"onderwerp":"persoonsvorm",ok:[W.map((w,i)=>w.m===m?i:-1).filter(i=>i>=0).join(",")],W}) }
-      else r.vakken.forEach((v,vi)=>L.push({di,ri,vi,label:r.label||d.kop||"",nr:r.nr,kop:v.kop||"",ok:v.ok||[""],opties:v.opties,cijfer:!v.opties&&!!v.ok&&v.ok.every(o=>/^\d+(,\d+)?$/.test(o)),een:r.vakken.length===1,...(v.tek?{tek:v.tek}:{}),...(v.soort?{soort:v.soort,moet:v.moet,hint:v.hint}:{})})) }));
+      else r.vakken.forEach((v,vi)=>L.push({di,ri,vi,label:r.label||d.kop||"",nr:r.nr,kop:v.kop||"",ok:v.ok||[""],opties:v.opties,cijfer:!v.opties&&!!v.ok&&v.ok.every(o=>/^\d+([.,]\d+)?$/.test(o)),een:r.vakken.length===1,...(v.tek?{tek:v.tek}:{}),...(v.soort?{soort:v.soort,moet:v.moet,hint:v.hint}:{})})) }));
     return L;
   }
 
@@ -92,7 +92,10 @@ const R=(()=>{
   function reken(s){ const T=s.replace(/,/g,".").match(/\d+(?:\.\d+)?|[+\-·:/()^]/g)||[]; let i=0; const kop=()=>T[i], atoom=()=>{ if(kop()==="-"){ i++; return -macht() } if(kop()==="("){ i++; const v=som(); if(T[i++]!==")") throw 0; return v } const t=T[i++]; if(!/^\d/.test(t||"")) throw 0; return +t }, macht=()=>{ let v=atoom(); if(kop()==="^"){ i++; v=v**+T[i++] } return v }, prod=()=>{ let v=macht(); while(["·",":","/"].includes(kop())){ const o=T[i++], w=macht(); v=o==="·"?v*w:v/w } return v }, som=()=>{ let v=prod(); while(["+","-"].includes(kop())){ const o=T[i++], w=prod(); v=o==="+"?v+w:v-w } return v }; try{ const v=som(); return i===T.length&&isFinite(v)?v:null }catch(e){ return null } }
   // Тот же порядок для того же числа: перемешать можно заново, но пока задание открыто, строки стоят на местах.
   function meng(L,zaad){ let h=2166136261; for(const c of String(zaad)) h=Math.imul(h^c.charCodeAt(0),16777619); const w=()=>{ h=Math.imul(h^h>>>15,2246822507); h=Math.imul(h^h>>>13,3266489909); h^=h>>>16; return (h>>>0)/4294967296 }, A=[...L]; w(); for(let i=A.length-1;i>0;i--){ const j=Math.floor(w()*(i+1)); [A[i],A[j]]=[A[j],A[i]] } return A }
-  const good=(v,g)=>v.soort?goedSoort(v,g):v.mark?g===v.ok[0]:v.opties?v.ok.includes(g):v.ok.some(o=>norm(o)===(v.cijfer?norm(g).replace(".",","):norm(g))); // вариант сравниваем точно: Christendom и christendom – разное
+  // Где ждём число, важно значение, а не запись: 1,50 = 1,5 и drie = 3.
+  const TELWOORD="nul een twee drie vier vijf zes zeven acht negen tien elf twaalf dertien veertien vijftien zestien zeventien achttien negentien twintig".split(" ");
+  const waarde=g=>{ const s=norm(g).replace(/é/g,"e"), i=TELWOORD.indexOf(s); return i>=0?i:/^\d+([.,]\d+)?$/.test(s)?Number(s.replace(",",".")):NaN };
+  const good=(v,g)=>v.soort?goedSoort(v,g):v.mark?g===v.ok[0]:v.opties?v.ok.includes(g):v.ok.some(o=>norm(o)===norm(g)||v.cijfer&&waarde(o)===waarde(g)); // вариант сравниваем точно: Christendom и christendom – разное
   const show=(v,g)=>v.soort==="veld"?zeg("цветов {a}, рядов по три {b}","zonnebloemen: {a}, rijen van drie: {b}").replace("{a}",String(g||"").split(",").filter(Boolean).length).replace("{b}",rijenVan3(g).length):v.mark?(g?g.split(",").map(i=>v.W[+i]?v.W[+i].t.replace(/[.,!?]$/,""):"").join(" "):zeg("не отмечено","niets aangeduid")):(g||zeg("пусто","leeg"));
 
   // ---------- проверка из toets.html ----------

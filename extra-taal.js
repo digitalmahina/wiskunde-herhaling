@@ -99,6 +99,55 @@
   function uitOnd(z){ return g=>{ const U={nl:`Ja-neenvraag: ‘${janee(z,b(z.S))}’ Achter de persoonsvorm staat het onderwerp: ${b(z.S)}.`,ru:`Вопрос с ответом «да» или «нет»: ‘${janee(z,b(z.S))}’ Сразу за глаголом стоит подлежащее: ${b(z.S)}.`};
     return g===klein(z.T)?plus(U,`${i(Cap(g))} zegt wanneer.`,`${i(Cap(g))} говорит, когда.`):g===z.p?plus(U,`${i(Cap(g))} zegt waar.`,`${i(Cap(g))} говорит, где.`):g===z.o?plus(U,`${vraagO(z)} Niet ${i(g)}.`,`${vraagO(z)} Не ${i(g)}.`):U } }
 
-  Object.assign(X.MAAK,{erkies:ER.kies,erwie:ER.wie,ervert:ER.betekenis,ersamen:ER.samen,pavert:PA.betekenis,paenkel:PA.enkel,pameer:PA.meer,pasamen:PA.samen,stgewoon:ST.gewoon,stklank:ST.klank,stvz:ST.vz,stmix:ST.mix,ndpv:ND.pv,ndond:ND.ond,ndvraag:ND.vraagw,ndwgz:ND.wgz});
-  Object.assign(X.TOETS,{er:ER.toets,partir:PA.toets,stam:ST.toets,onderwerp:ND.toets}); X.er=er; X.pa=pa;
+  // ---------- степени сравнения: D.trap, правила – таблица на школьном листе ----------
+  const TRAP=["","vergrotende trap","overtreffende trap"], TRR=["","сравнительная степень","превосходная степень"], isMeest=k=>k==="st"||k==="isch"||k==="vd";
+  function uitTr(k,e,t){ const w=e[0], ok=e[t], er=/([aeou])\1/.exec(w)?.[1], l=w.slice(-1), W=i(Cap(w));
+    const U=k==="bijz"?{nl:`Dit woord leer je uit het hoofd: ${w}, ${t===1?b(e[1]):e[1]}, ${t===2?b(e[2]):e[2]}.`,ru:`Это слово-исключение, его запоминают: ${w}, ${t===1?b(e[1]):e[1]}, ${t===2?b(e[2]):e[2]}.`}
+      :k==="vd"?{nl:`${W} is een voltooid deelwoord (${e[3]}). Dan schrijf je ${t===1?b("meer"):b("het meest")}: ${b(ok)}.`,ru:`${W} – причастие от глагола ${e[3]}. С ним пишут ${t===1?b("meer"):b("het meest")}: ${b(ok)}.`}
+      :t===2&&isMeest(k)?{nl:`${W} eindigt op ${k==="isch"?"-isch":w.endsWith("sd")?"-sd":"-st"}. Dan schrijf je ${b("het meest")}: ${b(ok)}.`,ru:`${W} кончается на ${k==="isch"?"-isch":w.endsWith("sd")?"-sd":"-st"}. Тогда пишут ${b("het meest")}: ${b(ok)}.`}
+      :t===2?{nl:`Het + ${w} + -st = ${b(ok)}. Aan ${i(w)} verandert er niets.`,ru:`Het + ${w} + -st = ${b(ok)}. В самом слове ${i(w)} ничего не меняется.`}
+      :k==="r"?{nl:`${W} eindigt op -r. Dan komt er -der achter: ${w} + -der = ${b(ok)}.`,ru:`${W} кончается на -r. Тогда добавляют -der: ${w} + -der = ${b(ok)}.`}
+      :k==="lang"?{nl:`Je hoort een lange ${er}. Voor -er schrijf je maar één ${er}: ${b(ok)}.`,ru:`Слышен долгий звук ${er}. Перед -er пишется только одна ${er}: ${b(ok)}.`}
+      :k==="kort"?{nl:`Je hoort een korte ${w.slice(-2,-1)}. Voor -er schrijf je twee keer ${l}: ${b(ok)}.`,ru:`Слышен короткий звук ${w.slice(-2,-1)}. Перед -er пишутся две буквы ${l}: ${b(ok)}.`}
+      :k==="f"?{nl:`Voor -er wordt de f een v${er?`, en je schrijft maar één ${er}`:""}: ${b(ok)}.`,ru:`Перед -er буква f превращается в v${er?`, и остаётся только одна ${er}`:""}: ${b(ok)}.`}
+      :{nl:`Basisregel: ${w} + -er = ${b(ok)}.`,ru:`Основное правило: ${w} + -er = ${b(ok)}.`};
+    return g=>{ g=g.replace(/^het /,"").replace(/ dan$/,""); if(!g||g===plat(ok).replace(/^het /,"")) return U; const m=/^(meest|meer) (.+)$/.exec(g), ander=plat(e[3-t]).replace(/^het /,"");
+      if(g===ander) return plus(U,`Dat is de ${TRAP[3-t]}.`,`Это ${TRR[3-t]}.`); if(g===w) return plus(U,"Dat is de stellende trap.","Это положительная степень, само слово без изменений.");
+      if(m&&m[1]==="meest"&&m[2]!==w&&/st$/.test(m[2])) return t===2&&isMeest(k)?plus(U,`${b("Het meest")} is genoeg: de uitgang -st komt er niet meer bij.`,`${b("Het meest")} уже достаточно, окончание -st больше не нужно.`):plus(U,`${b("Meest")} en ${b("-st")} schrijf je nooit samen.`,`${b("Meest")} и ${b("-st")} вместе не пишут никогда.`); if(m&&m[1]==="meer"&&m[2]!==w&&/er$/.test(m[2])) return plus(U,`${b("Meer")} en ${b("-er")} schrijf je nooit samen.`,`${b("Meer")} и ${b("-er")} вместе не пишут никогда.`);
+      if(m&&k!=="bijz"&&!(t===2&&isMeest(k)||k==="vd")) return plus(U,m[1]==="meer"?"Met meer werkt het alleen bij een voltooid deelwoord.":"Met het meest werkt het alleen na -sd, -st, -isch en bij een voltooid deelwoord.",m[1]==="meer"?"Meer нужно только у причастий.":"Het meest нужно только после -sd, -st, -isch и у причастий.");
+      return U } }
+  function vraagTr(k,e,t){ const ok=e[t], kaal_=ok.replace(/^het /,""); return {k,e,t,...schrijf("nl",`${b(e[0])} → ${t===1?`${gat} dan`:`het ${gat}`}`,ok,`${e[0]} → ${t===1?"… dan":"het …"}`,uitTr(k,e,t),t===1?[ok+" dan"]:[kaal_]),onder:`Schrijf de ${TRAP[t]}.`} }
+  const uitTrap=(L,vorig,t)=>{ const had=vorig?vorig.had:[]; let k,e; do{ k=een(L); e=een(D.trap[k]) }while(had.includes(e)); return {...vraagTr(k,e,t),had:[...had,e].slice(-4)} }; // een woord komt niet terug binnen vier vragen
+  const TR={
+    basis(vorig){ const n=vorig?vorig.n+1:int(0,3); return {n,...uitTrap([["gewoon","r","gewoon","r"][n%4]],vorig,[2,1,1,2][n%4])} },
+    spel(vorig){ const n=vorig?vorig.n+1:int(0,5); return {n,...uitTrap([["lang","kort","f"][n%3]],vorig,n%6===3||n%6===2?2:1)} },
+    meest(vorig){ const n=vorig?vorig.n+1:int(0,5), [k,t]=[["st",2],["gewoon",2],["vd",1],["isch",2],["st",1],["vd",2]][n%6]; return {n,...uitTrap([k],vorig,t)} },
+    bijz(vorig){ const n=vorig?vorig.n+1:0; return {n,...(n%3<2?uitTrap(["bijz"],vorig,int(1,2)):uitTrap(["lang","f","r","st","isch","vd"],vorig,int(1,2)))} },
+    toets(){ const q=(s,k,t)=>({...uitTrap([k],null,t),stap:s}); return [q(0,een(["gewoon","r"]),2),q(0,"r",1),q(1,een(["lang","f"]),1),q(2,een(["st","isch"]),2),q(2,"vd",int(1,2)),q(3,"bijz",int(1,2))].map((x,n,L)=>n===0&&x.e===L[1].e?{...uitTrap(["gewoon"],null,2),stap:0}:x) } };
+
+  // ---------- французские артикли: D.zn – слова, D.zl – предложения ----------
+  const BEP=["le","la","l’","les"], ONB=["un","une","des"], H=/^h/i, vast=n=>klinker(n[0])||H.test(n[0]), onb=(n,mv)=>mv?"des":n[1]==="m"?"un":"une", bep=(n,mv)=>mv?"les":vast(n)?"l’":n[1]==="m"?"le":"la", woord=(n,mv)=>mv?n[2]:n[0];
+  const nlW=(n,mv,s)=>s==="een"?mv?n[4]:"een "+n[3].replace(/^(de|het) /,""):s==="wie"?mv?"de "+n[4]:n[3]:mv?n[4]:n[3].replace(/^(de|het) /,"");
+  // s: een – onbepaald, wie – bepaald, hou – na aimer, adorer, détester. Een fout tegen het soort lidwoord krijgt een ander antwoord dan een fout tegen het geslacht.
+  function uitLw(n,mv,s,los){ const w=i(Cap(woord(n,mv))), B=s!=="een", ok=B?bep(n,mv):onb(n,mv), V=mv?{nl:`${w} is meervoud: ${b(ok)}.`,ru:`${w} – множественное число: ${b(ok)}.`}:B&&vast(n)?{nl:`${w} begint met een ${H.test(n[0])?"doffe h":"klinker"}: ${b(ok)}.`,ru:`${w} начинается с ${H.test(n[0])?"немой h":"гласной"}: ${b(ok)}.`}:{nl:`${w} is ${n[1]==="m"?"masculin":"féminin"}: ${b(ok)}.`,ru:`${w} – ${n[1]==="m"?"мужского":"женского"} рода: ${b(ok)}.`};
+    const S=s==="hou"?{nl:"Na aimer, adorer en détester schrijf je le, la, l’ of les, ook als er in het Nederlands geen lidwoord staat.",ru:"После aimer, adorer, détester пишут le, la, l’ или les, даже если по-нидерландски артикля нет."}:B?{nl:`${i(Cap(nlW(n,mv,s).split(" ")[0]))} is een bepaald lidwoord. Kies le, la, l’ of les.`,ru:`${i(Cap(nlW(n,mv,s).split(" ")[0]))} – определённый артикль. Выбирай le, la, l’ или les.`}:mv?{nl:"Meervoud van een: in het Nederlands staat er niets, in het Frans des.",ru:"Множественное число от een: по-нидерландски артикля нет, а по-французски нужен des."}:{nl:`${i("Een")} is een onbepaald lidwoord. Kies un of une.`,ru:`${i("Een")} – неопределённый артикль. Выбирай un или une.`};
+    return g=>{ if(los) return V; g=g.replace(/'/g,"’"); const soort=BEP.includes(g)?1:ONB.includes(g)?0:-1; if(g&&soort===(B?1:0)) return V; if(g&&soort>=0&&g===(B?onb(n,mv):bep(n,mv))) return {nl:`${S.nl} Hier dus ${b(ok)}.`,ru:`${S.ru} Значит, здесь ${b(ok)}.`}; return plus(V,S.nl,S.ru) } }
+  const nietW=(L,niet)=>{ const K=L.filter(n=>!niet.includes(n)); return een(K.length?K:L) };
+  // предложение: тег слова подбирает и рамку, и слово
+  function zinLw(s,mv,niet,schr){ let n,t; if(s==="een"){ const k=een(["d","m","h","z","h"]); n=nietW(D.zn.filter(n=>n[6].includes(k)&&(!mv||n[2])&&(k!=="d"||!mv||n[6].includes("m"))),niet); t=een(D.zl.een[k]) } else if(s==="wie"){ n=nietW(D.zn.filter(n=>n[6].includes("w")&&(!mv||n[2])),niet); t=een(D.zl.wie[mv?"m":"e"]) } else { n=nietW(D.zn.filter(n=>n[6].includes(mv?"p":"q")),niet); t=een(D.zl.hou) }
+    const B=s!=="een", ok=B?bep(n,mv):onb(n,mv), v=fr(t.replace("@",gat).replace("#",woord(n,mv)).replace(" ?","\u00a0?")), lab=t.replace("@","…").replace("#",woord(n,mv)), onder=nlW(n,mv,s), uit=uitLw(n,mv,s), stap=g=>{ const G=plat(g).replace(/'/g,"’"), S=BEP.includes(G)?1:ONB.includes(G)?0:-1; return S!==(B?1:0)?s==="hou"?3:2:!mv&&B&&vast(n)?1:0 };
+    if(schr) return {n,mv,s,...schrijf("fr",v,ok,lab,uit,[`${ok}${ok==="l’"?"":" "}${woord(n,mv)}`]),onder,stap};
+    const o=mv?["des","les",een(["un","une"]),een(["le","la"])]:vast(n)?["un","une","l’",een(["le","la"])]:["un","une","le","la"]; return {n,mv,s,v,onder,o:o.sort((a,b)=>[...ONB,...BEP].indexOf(a)-[...ONB,...BEP].indexOf(b)),vier:1,fr:1,ok,lab,uit:g=>uit(plat(g)),stap} }
+  function losLw(B,mv,n){ const ok=B?bep(n,mv):onb(n,mv); return {n,mv,v:`${gat} ${fr(woord(n,mv))}`,groot:1,onder:nlW(n,mv,B?"wie":"een"),o:B?BEP:ONB,[B?"vier":"kort"]:1,fr:1,ok,lab:`… ${woord(n,mv)} (${nlW(n,mv,B?"wie":"een")})`,uit:uitLw(n,mv,B?"wie":"een",1)} }
+  const TELB=()=>D.zn.filter(n=>n[2]);
+  const had=q=>q?q.had:[], onthou=(vorig,q)=>({...q,had:[...had(vorig),q.n].slice(-5)});
+  const LW={
+    een(vorig){ const L=["m","f","mv","f","m"], c=vorig?vorig.c+1:int(0,4), k=L[c%5]; return onthou(vorig,{c,...losLw(false,k==="mv",nietW(TELB().filter(n=>k==="mv"||n[1]===k),had(vorig)))}) },
+    de(vorig){ const L=["l","f","l","mv","m"], c=vorig?vorig.c+1:int(0,4), k=L[c%5]; return onthou(vorig,{c,...losLw(true,k==="mv",nietW(TELB().filter(n=>k==="mv"||(k==="l")===vast(n)&&(k==="l"||n[1]===k)),had(vorig)))}) },
+    welk(vorig){ const c=vorig?vorig.c+1:int(0,4), [s,mv]=[["een",0],["wie",0],["een",1],["wie",1],["wie",0]][c%5]; return onthou(vorig,{c,...zinLw(s,!!mv,had(vorig))}) },
+    hou(vorig){ const c=vorig?vorig.c+1:0, [s,mv]=[["hou",0],["een",0],["hou",1],["wie",0],["hou",0],["een",1]][c%6]; return onthou(vorig,{c,...zinLw(s,!!mv,had(vorig),1)}) },
+    toets(){ const N=[], a=een(["m","f","f"]), c=een([vast,vast,n=>n[1]==="f"&&!vast(n)]), add=q=>{ N.push(q.n); return q }, los=(B,L,s)=>add({...losLw(B,false,nietW(L,N)),stap:s}); return [los(false,TELB().filter(f=>f[1]===a),0),los(true,TELB().filter(c),1),add(zinLw("een",kans(),N)),add(zinLw("wie",kans(),N)),add(zinLw("hou",false,N,1)),add(zinLw("hou",true,N,1))] } };
+
+  Object.assign(X.MAAK,{erkies:ER.kies,erwie:ER.wie,ervert:ER.betekenis,ersamen:ER.samen,pavert:PA.betekenis,paenkel:PA.enkel,pameer:PA.meer,pasamen:PA.samen,stgewoon:ST.gewoon,stklank:ST.klank,stvz:ST.vz,stmix:ST.mix,ndpv:ND.pv,ndond:ND.ond,ndvraag:ND.vraagw,ndwgz:ND.wgz,trbasis:TR.basis,trspel:TR.spel,trmeest:TR.meest,trbijz:TR.bijz,lween:LW.een,lwde:LW.de,lwwelk:LW.welk,lwhou:LW.hou});
+  Object.assign(X.TOETS,{er:ER.toets,partir:PA.toets,stam:ST.toets,onderwerp:ND.toets,trappen:TR.toets,lidwoord:LW.toets}); X.er=er; X.pa=pa;
 })();
