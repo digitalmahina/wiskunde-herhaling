@@ -7,17 +7,20 @@ const KAL=(()=>{
   async function laad(){ try{ const j=await (await fetch("kalender.json",{cache:"no-cache"})).json(), n=r=>({...r,van:dn(r.van),tot:dn(r.tot)}); nu=dn(R.today());
       K={start:dn(j.start),vakanties:j.vakanties.map(n),vrij:j.vrij.map(n),examens:{...n(j.examens),klaar:dn(j.examens.klaar)}}; return nu>=K.start&&nu<K.vakanties[K.vakanties.length-1].van }catch(e){ return false } }
   const dagen=(a,b)=>{ let n=0; for(let x=a;x<b;x++) if(school(x)) n++; return n };
-  const nog=n=>{ const w=Math.round(n/5); return n<10?`${n} ${meerv(n,"dag","dagen")} les`:`${w} ${meerv(w,"week","weken")} les` };
+  const nog=n=>`${n} ${meerv(n,"dag","dagen")} les`;
   const reeks=(a,b)=>{ const [d1,m1]=nice(dd(a)).split(" "), [d2,m2]=nice(dd(b)).split(" "); return `van ${d1}${m1===m2?"":" "+m1} tot en met ${d2} ${m2}` };
   function tekst(){ const E=K.examens, V=K.vakanties.find(v=>in_(v,nu)), W=K.vakanties.find(v=>v.van>nu), laatste=W===K.vakanties[K.vakanties.length-1];
     if(in_(E,nu)) return `Examens tot en met ${nice(dd(E.tot))}.`;
     if(nu>E.tot) return `De examens zijn gedaan. Vakantie vanaf ${nice(dd(W.van))}.`;
-    const n=dagen(nu,E.van), m=dagen(nu,W.van), e=E.van-nu===1?"Morgen beginnen de examens.":laatste?`Nog ${nog(n)} tot de examens.`:!m?`${W.naam} vanaf ${nice(dd(W.van))}. Nog ${nog(n)} tot de examens.`:`Nog ${nog(m)} tot de ${W.naam}, ${m<10?nog(n):Math.round(n/5)} tot de examens.`;
-    return (V?`${V.naam} tot en met ${nice(dd(V.tot))}. `:"")+e }
-  function strook(){ const a=K.start, b=K.vakanties[K.vakanties.length-1].van+7, p=x=>(100*(x-a)/(b-a)).toFixed(2), blok=(r,k)=>`<i class="${k}" style="left:${p(r.van)}%;width:${(100*(r.tot-r.van+1)/(b-a)).toFixed(2)}%"></i>`;
-    const E=K.examens, namen=K.vakanties.slice(0,-1);
-    return `<button type="button" class="strook" id="strook"><span class="baan" aria-hidden="true"><span>${blok({van:E.klaar,tot:E.van-1},"k")}${K.vakanties.map(v=>blok({van:v.van,tot:Math.min(v.tot,b-1)},"v")).join("")}${blok(E,"e")}</span><b style="left:${p(nu+.5)}%"></b></span>
-      <span class="namen" aria-hidden="true">${namen.map((v,i)=>`<span style="${i?`left:${p((v.van+v.tot+1)/2)}%;transform:translateX(-50%)`:"left:0"}">${v.kort}</span>`).join("")}<span style="right:0">Examens</span></span><span class="uitleg">${tekst()}</span></button>` }
+    const n=dagen(nu,E.van), m=dagen(nu,W.van), v=V?V.tot-nu+1:0, dan=V?"Dan":"Nog", e=E.van-nu===1?"Morgen beginnen de examens.":laatste?`${dan} ${nog(n)} tot de examens.`:!m?`${W.naam} vanaf ${nice(dd(W.van))}. Nog ${nog(n)} tot de examens.`:`${dan} ${nog(m)} tot de ${W.naam}, ${n} tot de examens.`;
+    return (V?v===1?"Vandaag is de laatste dag van de vakantie. ":`Nog ${v} dagen vakantie, tot en met ${nice(dd(V.tot))}. `:"")+e }
+  // Лента до лета. Столбик – пять учебных дней, промежуток – выходные; на широком экране видна черта каждого дня. Под названием – сколько дней осталось по календарю, учебные дни стоят в тексте ниже.
+  function strook(){ const E=K.examens, a=K.start, b=K.vakanties[K.vakanties.length-1].van+7, p=x=>(100*(x-a)/(b-a)).toFixed(2), soort=x=>examen(x)?"e":vrij(x)?"v":week(x)>4?"":klaar(x)?"k":"s", R_=[];
+    for(let x=a;x<b;x++){ const s=soort(x), kl=s&&s+(x<nu?" o":""), l=R_[R_.length-1]; if(l&&l[0]===kl) l[2]++; else R_.push([kl,x-a,1]) }
+    const n=K.vakanties.slice(0,-1).map(v=>({naam:v.kort,x:(v.van+v.tot+1)/2,d:in_(v,nu)?v.tot-nu+1:v.van-nu,af:nu>v.tot})), hoe=(v,i)=>v.rechts?"right:0":!i?"left:0":`left:${p(v.x)}%`+(v.ruim?";text-align:left":";transform:translateX(-50%)");
+    n.push({naam:"Voorbereiding",x:E.klaar,d:E.klaar-nu,af:nu>=E.van,ruim:1},{naam:"Examens",d:in_(E,nu)?E.tot-nu+1:E.van-nu,af:nu>E.tot,rechts:1});
+    return `<button type="button" class="strook" id="strook"><span class="baan" aria-hidden="true"><svg viewBox="0 0 ${b-a} 1" preserveAspectRatio="none">${R_.filter(r=>r[0]).map(([c,x,w])=>`<rect class="${c}" x="${x}" width="${w}" height="1"/>`).join("")}<path d="${[...Array(b-a-1)].map((_,i)=>`M${i+1} 0V1`).join("")}"/></svg><b style="left:${p(nu+.5)}%"></b></span>
+      <span class="namen">${n.map((v,i)=>`<span class="${v.af?"af":""}${v.ruim?" ruim":""}" style="${hoe(v,i)}">${v.naam}${!v.af&&v.d>0?` <span class="nog"><b>${v.d}</b> ${meerv(v.d,"dag","dagen")}</span>`:""}</span>`).join(" ")}</span><span class="uitleg">${tekst()}</span></button>` }
   const punten=x=>{ const L=(C.blokken[x]||[]).map(b=>{const s=C.stand(b); return [b.vak,s.af||!!s.run]}); if(C.gedaan.has(x)) L.push(["h",true]); else if(C.straks[x]) L.push(["h",false]); return L };
   function rooster(){ const v=K.vakanties[deel], w=K.vakanties[deel+1], a=ma(v.van), zomer=deel===K.vakanties.length-2, b=zomer?ma(w.van)+6:w.tot, soort=x=>examen(x)?"e":vrij(x)?"v":klaar(x)?"k":"";
     let o="", heeft=new Set(); for(let x=a;x<=b;x++){ const s=soort(x), P=punten(x), d=+dd(x).slice(8), t=d===1?`1 ${new Date(x*864e5).toLocaleDateString("nl",{month:"short",timeZone:"UTC"}).replace(".","")}`:d; if(s) heeft.add(s); P.forEach(p=>heeft.add(p[0]));
